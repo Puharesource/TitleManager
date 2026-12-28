@@ -3,16 +3,17 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
+import it.krzeminski.snakeyaml.engine.kmp.common.ScalarStyle
+import it.krzeminski.snakeyaml.engine.kmp.nodes.AnchorNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.MappingNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.Node
+import it.krzeminski.snakeyaml.engine.kmp.nodes.NodeTuple
+import it.krzeminski.snakeyaml.engine.kmp.nodes.ScalarNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.SequenceNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.Tag
 import kotlinx.serialization.Serializable
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
-import org.snakeyaml.engine.v2.common.ScalarStyle
-import org.snakeyaml.engine.v2.nodes.MappingNode
-import org.snakeyaml.engine.v2.nodes.Node
-import org.snakeyaml.engine.v2.nodes.NodeTuple
-import org.snakeyaml.engine.v2.nodes.ScalarNode
-import org.snakeyaml.engine.v2.nodes.SequenceNode
-import org.snakeyaml.engine.v2.nodes.Tag
 import java.nio.file.Path
 
 @Serializable
@@ -100,7 +101,7 @@ private fun MappingNode.setFormat(name: String, format: String) {
     if (existing < 0) {
         put(name, node)
     } else {
-        value[existing] = NodeTuple(value[existing].keyNode, node)
+        value = value.toMutableList().apply { set(existing, NodeTuple(get(existing).keyNode, node)) }
     }
 }
 
@@ -111,16 +112,23 @@ private val displayFields = setOf(
 
 private fun Node.editFields(path: String = "", key: String = "", edit: (String, String, String) -> String): Node {
     when (this) {
-        is MappingNode -> value.replaceAll { tuple ->
+        is MappingNode -> value = value.map { tuple ->
             val field = (tuple.keyNode as ScalarNode).value
-            if (path.isEmpty() && field == "extensions") return@replaceAll tuple
+            if (path.isEmpty() && field == "extensions") return@map tuple
             val location = if (path.isEmpty()) field else "$path.$field"
             NodeTuple(tuple.keyNode, tuple.valueNode.editFields(location, field, edit))
         }
 
-        is SequenceNode -> for (index in value.indices) {
-            value[index] = value[index].editFields("$path[$index]", key, edit)
+        is SequenceNode -> {
+            val children = value.mapIndexed { index, child -> child.editFields("$path[$index]", key, edit) }
+            return SequenceNode(tag, children, flowStyle).also {
+                it.inLineComments = inLineComments
+                it.blockComments = blockComments
+                it.endComments = endComments
+            }
         }
+
+        is AnchorNode -> return this
 
         is ScalarNode -> if (tag != Tag.NULL) {
             val text = edit(path, key, value)

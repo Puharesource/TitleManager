@@ -3,9 +3,8 @@ import com.networknt.schema.SpecificationVersion
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
+import dev.tarkan.titlemanager.bukkit.configuration.loadYamlValues
 import org.junit.jupiter.api.io.TempDir
-import org.snakeyaml.engine.v2.api.Load
-import org.snakeyaml.engine.v2.api.LoadSettings
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.nio.file.Path
@@ -28,7 +27,6 @@ class ConfigurationSchemaTest {
     private val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
     private val schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7)
     private val mapper = JsonMapper.builder().build()
-    private val yaml = Load(LoadSettings.builder().build())
 
     private val output by lazy {
         folder.resolve("schemas").also { generateConfigurationSchemas(System.getProperty("titleManagerVersion"), it) }
@@ -72,7 +70,7 @@ class ConfigurationSchemaTest {
     private fun assertAgreement(file: String, vararg cases: Pair<String, Boolean>) {
         val validator = schemas.getSchema(schema(file))
         for ((value, valid) in cases) {
-            assertEquals(valid, validator.validate(mapper.valueToTree(yaml.loadFromString(value))).isEmpty(), value)
+            assertEquals(valid, validator.validate(mapper.valueToTree(loadYamlValues(value))).isEmpty(), value)
             val root = folder.resolve("plugin-$file").createDirectories()
             root.resolve(file).writeText(value)
             if (valid) {
@@ -94,7 +92,7 @@ class ConfigurationSchemaTest {
         for ((name, examples) in files.groupBy { it.name }) {
             val validator = schemas.getSchema(schema(name))
             for (file in examples) {
-                val errors = validator.validate(mapper.valueToTree(yaml.loadFromString(file.readText())))
+                val errors = validator.validate(mapper.valueToTree(loadYamlValues(file.readText())))
                 assertTrue(errors.isEmpty(), "$file $errors")
             }
         }

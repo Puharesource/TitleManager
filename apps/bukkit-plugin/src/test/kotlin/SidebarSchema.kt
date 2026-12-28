@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlNode
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 // Metadata for the editor and generated guide only. Runtime decoding belongs to SidebarSource.
 @Serializable
@@ -10,7 +10,7 @@ internal abstract class SidebarSettings(
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
     val title: String? = null,
     val content: String? = null,
-    val rows: List<YamlNode>? = null,
+    val rows: List<JsonElement>? = null,
     val showScores: Boolean? = null,
     val scoreStyle: String? = null,
 )

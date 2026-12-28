@@ -1,17 +1,19 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import org.snakeyaml.engine.v2.api.Dump
-import org.snakeyaml.engine.v2.api.DumpSettings
-import org.snakeyaml.engine.v2.api.LoadSettings
-import org.snakeyaml.engine.v2.api.StreamDataWriter
-import org.snakeyaml.engine.v2.api.lowlevel.Compose
-import org.snakeyaml.engine.v2.common.FlowStyle
-import org.snakeyaml.engine.v2.common.ScalarStyle
-import org.snakeyaml.engine.v2.nodes.MappingNode
-import org.snakeyaml.engine.v2.nodes.Node
-import org.snakeyaml.engine.v2.nodes.NodeTuple
-import org.snakeyaml.engine.v2.nodes.ScalarNode
-import org.snakeyaml.engine.v2.nodes.Tag
+import it.krzeminski.snakeyaml.engine.kmp.api.Dump
+import it.krzeminski.snakeyaml.engine.kmp.api.DumpSettings
+import it.krzeminski.snakeyaml.engine.kmp.api.Load
+import it.krzeminski.snakeyaml.engine.kmp.api.LoadSettings
+import it.krzeminski.snakeyaml.engine.kmp.api.StreamDataWriter
+import it.krzeminski.snakeyaml.engine.kmp.api.lowlevel.Compose
+import it.krzeminski.snakeyaml.engine.kmp.common.FlowStyle
+import it.krzeminski.snakeyaml.engine.kmp.common.ScalarStyle
+import it.krzeminski.snakeyaml.engine.kmp.nodes.MappingNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.Node
+import it.krzeminski.snakeyaml.engine.kmp.nodes.NodeTuple
+import it.krzeminski.snakeyaml.engine.kmp.nodes.ScalarNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.Tag
+import it.krzeminski.snakeyaml.engine.kmp.schema.JsonSchema
 import java.io.StringWriter
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
@@ -27,11 +29,16 @@ import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
-internal fun parseMapping(source: String) = Compose(LoadSettings.builder().setParseComments(true).build()).composeString(source).get() as MappingNode
+// Match the JVM engine's JSON scalar rules for 2.x input and document edits.
+// CoreSchema would silently turn titles like 0x10, TRUE and Null into other values.
+private val conversionSchema = JsonSchema()
+
+internal fun loadYamlValues(source: String) = Load(LoadSettings(schema = conversionSchema)).loadOne(source)
+
+internal fun parseMapping(source: String) = Compose(LoadSettings(schema = conversionSchema, parseComments = true)).compose(source) as MappingNode
 
 internal fun MappingNode.renderYaml(): String {
-    val settings = DumpSettings.builder().setDumpComments(true).setSplitLines(false)
-        .setIndentWithIndicator(true).setIndicatorIndent(2).build()
+    val settings = DumpSettings(schema = conversionSchema, dumpComments = true, isSplitLines = false, indentWithIndicator = true, indicatorIndent = 2)
     val writer = object : StringWriter(), StreamDataWriter {
         override fun flush() = super<StringWriter>.flush()
     }
@@ -50,15 +57,24 @@ internal fun MappingNode.titleTimings(fadeIn: Int, stay: Int, fadeOut: Int) {
 
 internal fun quotedText(value: String) = ScalarNode(Tag.STR, value, ScalarStyle.DOUBLE_QUOTED)
 
-internal fun MappingNode.mapping(name: String) = put(name, MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)) as MappingNode
+internal fun MappingNode.mapping(name: String) = put(name, MappingNode(Tag.MAP, emptyList(), FlowStyle.BLOCK)) as MappingNode
+
+// Batch new named sections so a long world or schedule list is copied only once.
+internal fun MappingNode.appendMappings(names: Collection<String>, configure: MappingNode.(String) -> Unit) {
+    value = value + names.map { name ->
+        val child = MappingNode(Tag.MAP, emptyList(), FlowStyle.BLOCK)
+        child.configure(name)
+        NodeTuple(ScalarNode(Tag.STR, name, ScalarStyle.PLAIN), child)
+    }
+}
 
 internal fun MappingNode.put(name: String, node: Node): Node {
     val existing = value.firstOrNull { (it.keyNode as ScalarNode).value == name }
     if (existing != null) {
         if (existing.valueNode.tag != Tag.NULL) return existing.valueNode
-        value.remove(existing)
+        value = value - existing
     }
-    value.add(NodeTuple(ScalarNode(Tag.STR, name, ScalarStyle.PLAIN), node))
+    value = value + NodeTuple(ScalarNode(Tag.STR, name, ScalarStyle.PLAIN), node)
     return node
 }
 

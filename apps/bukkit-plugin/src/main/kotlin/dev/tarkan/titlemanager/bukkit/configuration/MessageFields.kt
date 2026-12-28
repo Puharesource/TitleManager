@@ -1,7 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.YamlNode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.bukkit.context.BossBarActivations.Reference
@@ -10,12 +8,6 @@ import dev.tarkan.titlemanager.minecraft.authoring.SourceLocation
 import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
-
-internal inline fun <reified T> YamlNode.decodeAt(path: String): T = try {
-    Yaml.default.decodeFromYamlNode<T>(this)
-} catch (error: Exception) {
-    throw IllegalArgumentException("$path: ${error.message}", error)
-}
 
 internal fun String.durationAt(path: String, positive: Boolean = false): TitleManagerDuration = try {
     TitleManagerDuration.parse(this).also {

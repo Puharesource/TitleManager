@@ -17,6 +17,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ShadowSettings
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.TimeUnit
 import dev.tarkan.titlemanager.bukkit.configuration.dynamic
+import dev.tarkan.titlemanager.bukkit.configuration.loadYamlValues
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import dev.tarkan.titlemanager.time.DisconnectPolicy
@@ -36,8 +37,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.serializer
-import org.snakeyaml.engine.v2.api.Load
-import org.snakeyaml.engine.v2.api.LoadSettings
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
@@ -61,13 +60,12 @@ private fun schemaName(file: String) = file.removeSuffix(".yml") + ".schema.json
 
 fun generateConfigurationSchemas(version: String, output: Path) {
     output.createDirectories()
-    val yaml = Load(LoadSettings.builder().build())
     val aliases = ConfigurationFiles.historicalNames.entries.associate { (current, historical) -> historical to current }
     for (file in ConfigurationFiles.acceptedNames) {
         val current = aliases[file] ?: file
         val model = configurationModels.getValue(current)
         val path = ConfigurationFiles.defaultResourcePath(current)
-        val example = ConfigurationFiles::class.java.classLoader.getResourceAsStream(path)?.use(yaml::loadFromInputStream)
+        val example = ConfigurationFiles::class.java.classLoader.getResourceAsStream(path)?.bufferedReader()?.use { loadYamlValues(it.readText()) }
         val schema = buildJsonObject {
             put("\$schema", "http://json-schema.org/draft-07/schema#")
             put("title", "TitleManager $version $file")
@@ -78,7 +76,7 @@ fun generateConfigurationSchemas(version: String, output: Path) {
 }
 
 private fun SerialDescriptor.schema(field: String = "", example: Any? = null, root: Boolean = false): JsonObject = buildJsonObject {
-    if (serialName.removeSuffix("?").substringAfterLast('.') == "YamlNode") {
+    if (serialName.removeSuffix("?").substringAfterLast('.') == "JsonElement") {
         yamlAlternatives(field)
         return@buildJsonObject
     }

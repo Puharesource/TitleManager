@@ -2,12 +2,12 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.minecraft.authoring.SplitActionbar
 import dev.tarkan.titlemanager.minecraft.authoring.SplitTitle
+import it.krzeminski.snakeyaml.engine.kmp.common.FlowStyle
+import it.krzeminski.snakeyaml.engine.kmp.common.ScalarStyle
+import it.krzeminski.snakeyaml.engine.kmp.nodes.MappingNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.ScalarNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.Tag
 import kotlinx.serialization.Serializable
-import org.snakeyaml.engine.v2.common.FlowStyle
-import org.snakeyaml.engine.v2.common.ScalarStyle
-import org.snakeyaml.engine.v2.nodes.MappingNode
-import org.snakeyaml.engine.v2.nodes.ScalarNode
-import org.snakeyaml.engine.v2.nodes.Tag
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.deleteIfExists
@@ -66,16 +66,14 @@ internal fun convertWelcome(config: ConfigurationManager, split: Map<String, Str
     root.mapping("firstJoin").greeting(title.firstJoin, bar.firstJoin)
     val worlds = title.worlds.keys + bar.worlds.keys
     if (worlds.isNotEmpty()) {
-        val entries = root.mapping("worlds")
-        for (name in worlds) {
-            val world = entries.mapping(name)
+        root.mapping("worlds").appendMappings(worlds) { name ->
             val worldTitle = title.worlds[name]
             val worldBar = bar.worlds[name]
             if (worldTitle != null && worldBar != null) {
-                world.greeting(worldTitle, worldBar)
+                greeting(worldTitle, worldBar)
             } else {
-                world.mapping("onJoin").greeting(title.onJoin(name), bar.onJoin(name))
-                world.mapping("onEnter").greeting(worldTitle, worldBar)
+                mapping("onJoin").greeting(title.onJoin(name), bar.onJoin(name))
+                mapping("onEnter").greeting(worldTitle, worldBar)
             }
         }
     }
@@ -89,7 +87,7 @@ private fun MappingNode.mergeExtensions(split: Map<String, String?>) {
         try {
             val extensions = parseMapping(source).value.firstOrNull { (it.keyNode as ScalarNode).value == "extensions" } ?: continue
             // Preserve each subtree. Reloading the staged file rejects duplicate provider ids.
-            mapping("extensions").value.addAll((extensions.valueNode as MappingNode).value)
+            mapping("extensions").apply { value = value + (extensions.valueNode as MappingNode).value }
         } catch (error: Exception) {
             throw ConfigurationLoadException(name, error)
         }

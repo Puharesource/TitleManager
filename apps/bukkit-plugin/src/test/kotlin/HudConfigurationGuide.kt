@@ -1,5 +1,3 @@
-import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.YamlConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarFile
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
@@ -22,10 +20,14 @@ import dev.tarkan.titlemanager.bukkit.configuration.TimeUnit
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeActionbarConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.WelcomeTitleConfiguration
+import dev.tarkan.titlemanager.bukkit.configuration.decodeSettings
 import dev.tarkan.titlemanager.bukkit.configuration.readDefaultConfiguration
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -320,7 +322,7 @@ private fun StringBuilder.section(file: String, resources: ConfigurationResource
 
 private fun <T> StringBuilder.section(file: String, resources: ConfigurationResourceProvider, model: KSerializer<T>) {
     val yaml = resources.readDefaultConfiguration(file).trimEnd().lines().joinToString("\n") { it.trimEnd() }
-    val shipped = Yaml.default.decodeFromString(model, yaml)
+    val shipped = YamlReader.read(file, yaml).decodeSettings(model)
     appendLine()
     appendLine("## `$file`")
     appendLine()
@@ -336,19 +338,18 @@ private fun <T> StringBuilder.section(file: String, resources: ConfigurationReso
     }
 }
 
-private val defaults = Yaml(configuration = YamlConfiguration(encodeDefaults = true))
+private val defaults = Json { encodeDefaults = true }
 
 private fun <T> StringBuilder.fallback(model: KSerializer<T>, label: String, shipped: T? = null) {
-    val empty = defaults.decodeFromString(model, "{}")
-    val values = defaults.encodeToString(model, empty)
-    // Kaml can decode the polymorphic message fields but cannot re-encode their YamlNodes.
-    if (shipped != null && shipped !is AnnouncerFile && values == defaults.encodeToString(model, shipped)) return
+    val empty = defaults.decodeFromJsonElement(model, JsonObject(emptyMap()))
+    val values = defaults.encodeToJsonElement(model, empty)
+    if (shipped != null && shipped !is AnnouncerFile && values == defaults.encodeToJsonElement(model, shipped)) return
 
     appendLine()
     appendLine(label)
     appendLine()
     appendLine("```text")
-    appendLine(values)
+    appendLine(values.renderDefaults(model.descriptor))
     appendLine("```")
 }
 
@@ -390,7 +391,7 @@ private fun SerialDescriptor.typeName(): String = when (kind) {
     StructureKind.LIST -> "list of ${getElementDescriptor(0).typeName()}"
 
     else -> when (val name = serialName.substringAfterLast('.').removeSuffix("?")) {
-        "YamlNode" -> "string or object"
+        "JsonElement" -> "string or object"
         else -> name
     }
 }

@@ -1,10 +1,10 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlNode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarAnimationMode
 import dev.tarkan.titlemanager.bukkit.context.ActionbarLifetime
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 open class MessageFields(
@@ -12,8 +12,8 @@ open class MessageFields(
     val subtitle: String? = null,
     val timings: MessageTimings? = null,
     @TimeUnit("ticks or elapsed") val delay: String? = null,
-    val actionbar: YamlNode? = null,
-    val bossBar: YamlNode? = null,
+    val actionbar: JsonElement? = null,
+    val bossBar: JsonElement? = null,
 )
 
 @Serializable
@@ -55,7 +55,7 @@ internal class BarFields(
     @TimeUnit("ticks or elapsed") val duration: String? = null,
     val color: String? = null,
     val style: String? = null,
-    val progress: YamlNode? = null,
+    val progress: JsonElement? = null,
     val effects: BossBarEffects? = null,
 )
 

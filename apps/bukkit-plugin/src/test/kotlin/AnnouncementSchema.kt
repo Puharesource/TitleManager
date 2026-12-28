@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlNode
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class AnnouncerFile(
@@ -38,7 +38,7 @@ data class AnnouncerTimingConfiguration(
 }
 
 @Serializable
-open class AnnouncementMessage(val chat: List<YamlNode>? = null) : MessageFields()
+open class AnnouncementMessage(val chat: List<JsonElement>? = null) : MessageFields()
 
 @Serializable
 internal open class EntryFields(val reference: String? = null, val id: String? = null) : AnnouncementMessage()
@@ -55,5 +55,5 @@ class AnnouncementSchedule(
     val avoidRepeats: Boolean = false,
     val persistSelection: Boolean = false,
     val defaults: MessageFields = MessageFields(),
-    val messages: List<YamlNode>,
+    val messages: List<JsonElement>,
 )

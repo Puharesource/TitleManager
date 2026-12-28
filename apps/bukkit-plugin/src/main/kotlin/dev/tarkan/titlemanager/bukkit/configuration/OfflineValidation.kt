@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlException
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.animation.animationSources
@@ -328,8 +327,7 @@ private fun ValidationReport.checkRuntime(config: ConfigurationManager, copy: Pa
 
 private fun ConfigurationLoadException.diagnostic(): Diagnostic {
     (cause as? SourceException)?.let { return it.diagnostic }
-    val yaml = cause as? YamlException
-    val location = SourceLocation(fileName, "", yaml?.line, yaml?.column)
+    val location = SourceLocation(fileName, "", null, null)
     return Diagnostic("source.invalid", Stage.STRUCTURAL, Severity.ERROR, location, fileName, message.orEmpty(), null)
 }
 

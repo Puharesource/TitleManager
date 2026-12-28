@@ -1,51 +1,38 @@
-# Can loading and migration share a YAML engine?
+# YAML loading and conversion
 
-**Keep strict typed loading and a separate node editor.** The [#773](https://github.com/Puharesource/TitleManager/issues/773) experiment found that both can use the SnakeYAML Engine KMP dependency already shipped with Kaml. Only the JVM SnakeYAML runtime dependency is a candidate for removal. Keep the existing implementation for now. This experiment changes no shipped code, dependencies or defaults.
+TitleManager uses SnakeYAML Engine KMP 5.0.0 for the JVM and JavaScript reader, the Bukkit plugin, the offline validator and schema tooling. The [original experiment for #773](https://github.com/Puharesource/TitleManager/blob/18f19c5e3ab38f0ea165996041fe328f174511a6/docs/yaml-evaluation.md) evaluated sharing an engine while keeping Kaml. This implementation removes both Kaml and the separate JVM SnakeYAML Engine.
 
-A map reader accepts a misspelled field. Re-encoding a typed model drops comments, changes quotes and can write an omitted property as `null`. These approaches lose information needed for [inheritance](adr/0025-share-definitions-across-authoring-formats.md) and [migration](adr/0026-version-configuration-independently-of-releases.md). The KMP node API retained the heading and quote style in the tested documents.
+## Compatibility
 
-## Reproduce
+- The [shared reader](../minecraft/yaml/README.md) consumes parser events before implicit type resolution. It retains source locations, omitted fields, explicit nulls and the spelling of numeric or boolean text. Invalid documents keep the structural diagnostic category. Error wording can change, and the reader limits nesting to 256 levels.
+- The plugin decodes settings from the same source tree using the existing Kotlin serialization models. Their descriptors determine field types and required properties. Omitted fields still use model defaults. The adapter builds a JSON tree in memory without writing or re-parsing text. Typed settings ignore tags on values, as before. Root tags, tagged keys and tags in documents with extensions remain invalid.
+- The 2.x migrator and the node editor use the engine's JSON schema for scalar resolution. The default core schema would change unquoted strings such as `TRUE`, `Null` and `0x10`. The editor reads comments and scalar styles and batches additions to named maps.
+- Parsing happens during configuration loading, validation and explicit edits. The plugin shares the resulting configuration across players. This change adds no per-tick work or packet delivery.
 
-Use Git, tar, Python 3.11+ and JDK 25 on `PATH`. From the repository root, run the [comparison](../scripts/yaml/compare.py) against the measured commit.
+## Results
+
+The baseline at `6f2f28e2` used Kaml 0.104.0, SnakeYAML Engine KMP 4.0.1 and JVM SnakeYAML Engine 3.2. The release JAR went from 23,487,221 to 22,980,170 bytes, a reduction of 507,051 bytes (2.16%). All 22 editor schemas matched byte for byte. The generated HUD guide and published JVM and JavaScript API signatures were unchanged.
+
+The packaged comparison produced byte-for-byte identical files and backups in all four pairs. The table shows the median of the four per-process medians on an Apple M5 Pro running macOS 27.2.1 and Temurin 25.0.5.1+2.
+
+| Operation | Baseline time | KMP 5 time | Baseline allocated bytes | KMP 5 allocated bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Load configuration | 1.90 ms | 1.91 ms | 1,286,904 | 1,208,040 |
+| Preview Sidebar conversion | 18.22 ms | 17.73 ms | 3,619,412 | 3,451,080 |
+
+The time ranges overlap. The probe consistently recorded fewer allocated bytes for both operations.
+
+## Reproduce the comparison
+
+Use JDK 25 and Python 3. Build the baseline in a separate checkout with `./gradlew preparePluginReleaseJar` and save its release JAR as `/tmp/titlemanager-before.jar`. From the candidate checkout run
 
 ```sh
-python3 scripts/yaml/compare.py 1c894f19f7052873ed35cc57997a5da4b8cb83ea
+./gradlew check :minecraft:yaml:allTests :minecraft:yaml:checkKotlinAbi \
+    :apps:bukkit-plugin:generateHudConfigurationGuide :apps:bukkit-plugin:bundleConfigurationSchemas \
+    preparePluginReleaseJar
+python3 scripts/yaml/compare.py /tmp/titlemanager-before.jar build/release-assets/TitleManager-3.0.0-SNAPSHOT.jar
 ```
 
-The first run needs Gradle, Kotlin/JS, Node and Yarn dependencies. Add `--offline` to pass Gradle's offline flag after warming the caches. The tests use local documents and require no live Minecraft server. Omit the revision to compare two copies of `HEAD`. Update the [experimental patch](../scripts/yaml/shared-engine.patch) if the application has moved since this measurement. The script uses temporary archives and ignores uncommitted changes to the application. It prints the distribution comparison, proposed file and per-process medians, then removes both builds.
+The [comparison](../scripts/yaml/compare.py) verifies the engine classes in the candidate and compares selected validation errors. It runs the [Java probe](../scripts/yaml/Probe.java) against each standalone JAR and compares the resulting directories byte for byte. Fixtures cover fresh installs, legacy migration, Sidebar preview and application, per-world overrides, comments, blank rows, backups and conversion of 200 announcements.
 
-- **Current** uses Kaml 0.104.0 for typed loading and JVM SnakeYAML Engine 3.2 for legacy maps and edits.
-- **Shared** keeps Kaml and promotes its existing SnakeYAML Engine KMP 4.0.1 dependency to a direct dependency. The disposable build switches the 2.x reader and the Sidebar, Announcement, Welcome and text converters to KMP. JVM SnakeYAML stays on the test classpath for schema generation and validation. The external [Java consumer](../scripts/yaml/Probe.java) runs against each shaded JAR alone so a test dependency cannot hide a missing runtime class.
-
-## What changed for authors?
-
-Both builds passed all 435 Bukkit plugin tests with none skipped and the [timed Sidebar conversion test](../testing/hud-simulation/src/test/kotlin/SidebarConversionTest.kt). The packaged consumer compared the resulting file trees byte for byte. The CLI comparison checked exit codes and error lists.
-
-| Input or operation | Observed in both builds |
-| --- | --- |
-| Fresh install | The bundled Sidebar had ten rows and hidden scores. |
-| Structured Sidebar with scores on | A world with an explicit `showScores: false` hid scores. An empty world inherited visible scores. |
-| 2.x `config.yml` | A disabled Sidebar remained disabled. The two lines kept their order. The original and `config.yml.legacy-backup` matched the source exactly. |
-| Unknown Sidebar field, malformed legacy sequence, duplicate legacy key | Each exited 1 without writing files. Errors named the unknown property, the sequence location at line 1 column 13, or the duplicate key. |
-| Multiline Sidebar with named worlds | Ordinary load and preview left the source intact. Apply matched the preview. Rows read Top, blank, Bottom. The main layout hid scores, Arena kept its legacy visible scores and the shop remained disabled. |
-| Formatting and backups | Both retained the header, single-quoted title, inline title comment and flow-style world mappings. Both dropped the comment attached to the replaced `content` block. Neither created a backup on explicit 3.x Sidebar apply. These two limitations remain for migration work. |
-| Simulated 1.20.4 Client | Before and after conversion, Alice saw the same repeated and blank rows, colours, custom value and animation change from First at tick 5 to Next at tick 15. The disabled world cleared the Sidebar. Reapplying made no edit. |
-
-The [portable checks](../scripts/yaml/PortableTest.kt) passed on JVM and Kotlin/JS under Node. They exercised legacy maps, a small serializable Sidebar model, multiline text, named worlds, omissions, unknown fields and a comment-preserving node round trip. The full plugin models, filesystem operations, semantic validation and HUD simulation ran on JVM only. Browser, native, live provider availability and actual server delivery remain unverified.
-
-## Cost and decision
-
-Measured on Apple M5 Pro, macOS 27.2.1, Temurin 25.0.5.1+2 and Gradle 9.9.4. The shaded release JAR fell from **25,244,925 to 24,915,757 bytes**, saving 329,168 bytes (1.30%). The [distribution report's package accounting](../.github/scripts/distribution.py) attributed 258,770 fewer compressed bytes to JVM SnakeYAML, 68,762 fewer to ZIP overhead and 3,361 fewer to resources. TitleManager classes grew by 1,725 bytes. The only removed shipped dependency was `org.snakeyaml:snakeyaml-engine:3.2`. No dependencies were added to the release. Kaml, KMP, Okio and URL encoder remained packaged.
-
-Each pair used two fresh Java processes with 10 warmups and 21 measured iterations each. Each value is the median elapsed time in milliseconds per operation. Load constructs the complete configuration from existing files. Preview runs the offline Sidebar conversion including temporary copies, validation, reloading and cleanup. It excludes applying the edit. The operations run during configuration work and scale with document size and layout count.
-
-| Pair and order | Current load | Shared load | Current preview | Shared preview |
-| --- | ---: | ---: | ---: | ---: |
-| 1 current first | 1.737 | 1.735 | 21.367 | 22.577 |
-| 2 shared first | 1.890 | 1.788 | 21.314 | 20.282 |
-| 3 current first | 1.751 | 1.869 | 21.142 | 22.311 |
-| 4 shared first | 1.688 | 1.766 | 22.722 | 21.043 |
-
-Timing ranges overlap. With concurrent builds a repeat produced preview medians of 25.859–37.158 ms current and 24.930–34.117 ms shared. Filesystem load and JVM warmup limit interpretation. These results establish no speed advantage. Startup, allocations, retained memory and server ticks were outside this non-runtime evaluation.
-
-Sharing one engine reduces shipped code and removes one runtime version to track. It couples edits to Kaml's engine version and requires a stream writer and replacement of read-only node lists. The prototype copies lists on each insertion, so large named maps could incur quadratic copying. Before adopting it, batch those edits, exercise large maps and aliases, review notices and rerun the [runtime comparisons](agents/performance.md). Keep the node editor isolated from the presentation engine.
+Each of four pairs alternates which revision runs first. Each JVM warms up ten times and records 21 samples. The probe measures elapsed time and bytes allocated on the calling thread for a directory load and an offline Sidebar preview. Preview includes temporary directory I/O. These measurements do not establish retained heap, live tick cost or server performance. Follow the [runtime comparison requirements](agents/performance.md) before opening a PR.
