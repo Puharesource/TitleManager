@@ -1,14 +1,14 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
+import it.krzeminski.snakeyaml.engine.kmp.common.FlowStyle
+import it.krzeminski.snakeyaml.engine.kmp.common.ScalarStyle
+import it.krzeminski.snakeyaml.engine.kmp.nodes.MappingNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.NodeTuple
+import it.krzeminski.snakeyaml.engine.kmp.nodes.ScalarNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.SequenceNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.Tag
 import kotlinx.serialization.Serializable
-import org.snakeyaml.engine.v2.common.FlowStyle
-import org.snakeyaml.engine.v2.common.ScalarStyle
-import org.snakeyaml.engine.v2.nodes.MappingNode
-import org.snakeyaml.engine.v2.nodes.NodeTuple
-import org.snakeyaml.engine.v2.nodes.ScalarNode
-import org.snakeyaml.engine.v2.nodes.SequenceNode
-import org.snakeyaml.engine.v2.nodes.Tag
 
 @Serializable
 data class SidebarConversion(val proposed: String, val comparisons: List<String>, val applied: Boolean, val fileName: String)
@@ -86,7 +86,7 @@ private fun MappingNode.convertRows(layout: ScoreboardConfigurationPart) {
     key.blockComments = old.keyNode.blockComments.orEmpty() + old.valueNode.blockComments.orEmpty()
     key.inLineComments = old.keyNode.inLineComments.orEmpty() + old.valueNode.inLineComments.orEmpty()
     rows.endComments = old.valueNode.endComments
-    value[index] = NodeTuple(key, rows)
+    value = value.toMutableList().apply { set(index, NodeTuple(key, rows)) }
 }
 
 private fun bool(value: Boolean) = ScalarNode(Tag.BOOL, value.toString(), ScalarStyle.PLAIN)

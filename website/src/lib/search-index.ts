@@ -1,6 +1,7 @@
 import { commandActions, commandPages } from "./commands"
 import { optionalFiles } from "./settings"
 import { support, supportLink, type Capability } from "./compatibility"
+import manual from "../generated/manual.json"
 import ref from "../generated/reference.json"
 import { destinations, designs } from "./content"
 import { features } from "./features"
@@ -29,6 +30,7 @@ const pages = [
   ...commandActions.map((action) => [action.permission, action.href, "Permission"]),
   ["titlemanager.update.notify", "/docs/commands/#update-notify", "Permission"],
   ...designs.map((name) => [name, "/showcase/?design=" + name, "Showcase"]),
+  ...manual.map(({ title, id }) => [title, "/manual/" + id + "/", "Manual"]),
 ]
 const settings = [
   ...optionalFiles.flatMap(([file, { entries }]) =>

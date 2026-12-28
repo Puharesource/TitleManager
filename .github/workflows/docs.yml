@@ -46,24 +46,21 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.4'
+          bun-version: '1.5.0'
 
       - name: Build the plugin, Viewer and API references
         env:
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
-          ./gradlew buildDocsSite preparePluginReleaseJar syncPublicMavenRepository bundleBrowserPackages \
-            :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
-            :minecraft:core:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationHtml \
-            :platforms:bukkit:api:dokkaGeneratePublicationJavadoc :testing:hud-client:compileProductionExecutableKotlinJs
-          sh website/import-plugin.sh
+          ./gradlew buildDocsSite syncPublicMavenRepository \
+            :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest
 
       - name: Verify the website and its examples against this build
         working-directory: website
         env:
           TITLEMANAGER_SITE_BUILD: '1'
+          TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
-          bun install --frozen-lockfile
           bunx playwright install --with-deps chromium
           bun verify-gradients.ts
           python3 ../scripts/contracts/presentation.py --jvm-browser
@@ -72,7 +69,7 @@ jobs:
           ../gradlew -p snippets classes
           bun stage-pages.ts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pages
           path: build/pages
@@ -85,7 +82,7 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: pages
           path: build/pages

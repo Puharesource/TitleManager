@@ -239,7 +239,7 @@ class ScopeTest(unittest.TestCase):
     def test_application_changes_select_consumers_and_web_projects(self):
         for path in (
             "apps/bukkit-plugin/src/Plugin.kt",
-            "docs/site/page.md",
+            "website/manual/page.mdx",
             "website/src/Page.astro",
         ):
             self.write(path)
@@ -247,7 +247,7 @@ class ScopeTest(unittest.TestCase):
         scope = self.preview()
         self.assertEqual(
             scope["verify_projects"],
-            ["apps/bukkit-plugin", "docs/site", "testing/hud-simulation", "website"],
+            ["apps/bukkit-plugin", "testing/hud-simulation", "website"],
         )
         self.assertEqual(scope["writable"], ["apps/bukkit-plugin/src/Plugin.kt"])
 

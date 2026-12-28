@@ -1,6 +1,8 @@
+import topics from "../generated/manual.json"
 import { guides } from "./guides"
 
 export const descriptions: Record<string, string> = {
+  ...Object.fromEntries(topics.map(({ id, description }) => ["/manual/" + id + "/", description])),
   "/": "Customize your Minecraft server with TitleManager. Preview animated titles, actionbars, sidebars, boss bars and player lists, then download the free plugin.",
   "/showcase/":
     "Explore Minecraft server designs and built-in TitleManager animations. Preview the complete HUD and download the configuration for your server.",

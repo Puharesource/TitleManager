@@ -4,7 +4,7 @@ Check for updates to Gradle dependencies, GitHub Actions, the two npm sites and 
 
 - Check the programmatic catalog in `settings.gradle.kts`, versions from properties and nonstandard build logic. Review vulnerabilities separately from version updates.
 - Match the wrapper JAR and `distributionSha256Sum` in [wrapper properties](../gradle/wrapper/gradle-wrapper.properties) to the [published Gradle checksums](https://gradle.org/release-checksums/). Both matched 9.9.4 in the pilot. Review changes to the scripts and distribution URL too. Keep existing Gradle setup in CI.
-- Review `package-lock.json` alongside the manifest in `apps/web-viewer` and `docs/site`. Keep `npm ci` in both builds and the existing Viewer production `npm audit`. Review the website's text `bun.lock` with its manifest and retain `bun install --frozen-lockfile`.
+- Review `package-lock.json` alongside the manifest in `apps/web-viewer`. Keep `npm ci` in that build and the existing Viewer production `npm audit`. Review the website's text `bun.lock` with its manifest and retain `bun install --frozen-lockfile`.
 
 ## Gradle integrity pilot
 

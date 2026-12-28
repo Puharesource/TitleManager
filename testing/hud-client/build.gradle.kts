@@ -22,7 +22,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":minecraft:core"))
-            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
         }
 
         commonTest.dependencies {
@@ -37,8 +37,8 @@ tasks.register<Sync>("viewerDistribution") {
         include("*.js")
     }
     from("src/jsMain/resources")
-    from(rootProject.file("docs/site/static/img/titlemanager_logo.svg"))
-    from(rootProject.file("docs/site/static/fonts/minecraft")) {
+    from(rootProject.file("website/public/img/titlemanager_logo.svg"))
+    from(rootProject.file("website/public/fonts/minecraft")) {
         into("fonts")
     }
     into(layout.buildDirectory.dir("viewer"))

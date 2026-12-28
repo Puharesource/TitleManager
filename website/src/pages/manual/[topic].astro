@@ -1,0 +1,116 @@
+---
+import Page from "../../layouts/Page.astro"
+import "../../manual/manual.css"
+import topics from "../../generated/manual.json"
+import type { MDXInstance } from "astro"
+
+export function getStaticPaths() {
+  const sources = import.meta.glob<MDXInstance<Record<string, string>>>("../../../manual/*.mdx")
+  return topics.map(({ id, title }) => ({
+    params: { topic: id },
+    props: { title, load: sources["../../../manual/" + id + ".mdx"] },
+  }))
+}
+
+const { title, load } = Astro.props
+const { Content, getHeadings } = await load()
+const headings = getHeadings().filter(({ depth }) => depth === 2)
+const current = topics.findIndex(({ id }) => id === Astro.params.topic)
+---
+
+<Page title={title + " · Manual"}>
+  <div class="manual-layout">
+    <aside>
+      <nav aria-label="Manual">
+        <a href="/docs/">Documentation</a>
+        <details open>
+          <summary>Plugin manual</summary>
+          {topics.map(({ id, title }, i) => (
+            <a href={"/manual/" + id + "/"} aria-current={i === current ? "page" : undefined}>
+              {title}
+            </a>
+          ))}
+        </details>
+      </nav>
+    </aside>
+    <article>
+      <h1>{title}</h1>
+      {headings.length > 2 && (
+        <details class="contents">
+          <summary>On this page</summary>
+          <ul>
+            {headings.map(({ slug, text }) => (
+              <li>
+                <a href={"#" + slug}>{text}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <Content />
+      <nav aria-label="More topics" class="mt-10 flex flex-wrap justify-between gap-4">
+        {[current - 1, current + 1].map(
+          (i) =>
+            topics[i] && (
+              <a href={"/manual/" + topics[i].id + "/"} rel={i < current ? "prev" : "next"}>
+                {i < current ? "Previous" : "Next"} · {topics[i].title}
+              </a>
+            ),
+        )}
+      </nav>
+    </article>
+  </div>
+</Page>
+<script>
+  import "@ui-sdk/web/segmented-control"
+  const contents = document.querySelector<HTMLDetailsElement>(".manual-layout nav details")!
+  contents.open = matchMedia("(min-width: 861px)").matches
+  if (contents.open) {
+    const current = contents.querySelector<HTMLElement>('[aria-current="page"]')!
+    const scroller = contents.closest("aside")!
+    scroller.scrollTop = current.offsetTop - scroller.clientHeight / 2
+  }
+  for (const heading of document.querySelectorAll<HTMLElement>(
+    ".manual-layout article :is(h2,h3,h4)[id]",
+  )) {
+    const link = document.createElement("a")
+    link.href = "#" + heading.id
+    link.textContent = "#"
+    link.setAttribute("aria-label", "Link to " + heading.textContent)
+    heading.append(link)
+  }
+  document.querySelectorAll<HTMLPreElement>(".manual-layout article pre").forEach((pre, i) => {
+    pre.id ||= "manual-example-" + i
+    const tools = document.createElement("ui-button")
+    tools.setAttribute("data-agent-confirm", "Replace the clipboard contents with this example?")
+    const button = document.createElement("button")
+    button.type = "button"
+    button.dataset.copy = pre.id
+    button.className = "plain"
+    button.textContent = "Copy"
+    tools.append(button)
+    const example = document.createElement("div")
+    example.className = "manual-example"
+    pre.before(example)
+    example.append(tools, pre)
+  })
+  for (const group of document.querySelectorAll("[data-tabs]")) {
+    const panels = group.querySelectorAll<HTMLElement>(":scope > [data-tab]")
+    const controls = document.createElement("ui-segmented-control")
+    controls.setAttribute("aria-label", "Example format")
+    controls.setAttribute("default-value", "0")
+    panels.forEach((panel, i) => {
+      const item = document.createElement("ui-segmented-control-item")
+      item.setAttribute("value", String(i))
+      item.textContent = panel.dataset.tab!
+      controls.append(item)
+      panel.hidden = i !== 0
+    })
+    controls.addEventListener("valuechange", ({ detail }) => {
+      panels.forEach((panel, i) => {
+        panel.hidden = i !== Number(detail.value)
+      })
+    })
+    group.prepend(controls)
+  }
+</script>

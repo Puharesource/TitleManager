@@ -47,10 +47,10 @@ fun File.serverBuild(): String = JarFile(this).use {
 
 dependencies {
     compileOnly(paper.serverJar())
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation(files(legacyPackets))
     implementation("org.apache.commons:commons-compress:1.28.0")
-    implementation("io.netty:netty-codec:4.1.97.Final")
+    implementation("io.netty:netty-codec:4.2.22.Final")
     implementation(project(":testing:hud-client"))
     implementation(project(":apps:bukkit-plugin"))
     implementation(project(":platforms:bukkit:api"))
@@ -66,8 +66,6 @@ dependencies {
     testImplementation(project(":engine:playback"))
     testImplementation(project(":minecraft:platform"))
     testImplementation(project(":testing:platform-conformance"))
-    // Boss bar fixtures call constructors and copy methods with defaulted YamlNode parameters.
-    testImplementation(libs.kaml)
 }
 
 kotlin {
@@ -147,7 +145,7 @@ tasks.register<Sync>("prepareHudPreview") {
     description = "Bundle the Viewer and the version-specific sample replays for the documentation site."
     from(prepareViewer) { exclude("scenario.js") }
     from(sampleReplays)
-    into(rootProject.layout.projectDirectory.dir("docs/site/static/hud-preview"))
+    into(rootProject.layout.buildDirectory.dir("docs/hud-preview"))
 }
 
 val spigot17 = sourceSets.create("spigot17") {

@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlInput
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -21,8 +20,7 @@ internal object ActionbarDurationSerializer : KSerializer<TitleManagerDuration> 
         return try {
             parseActionbarDuration(input)
         } catch (failure: IllegalArgumentException) {
-            val setting = (decoder as? YamlInput)?.getCurrentPath()?.toHumanReadableString() ?: "duration"
-            throw SerializationException("Invalid $setting '$input'. ${failure.message}", failure)
+            throw SerializationException("Invalid duration '$input'. ${failure.message}", failure)
         }
     }
 

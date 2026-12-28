@@ -1,6 +1,6 @@
 # TitleManager Doctor
 
-Run from the root with Git, Python 3.11+, JDK 25, Node 26 and Bun 1.4.4.
+Run from the root with Git, Python 3.11+, JDK 25, Node 26 and Bun 1.5.0.
 Install the [pinned native tools and website dependencies](native.md).
 The [detekt pilot](../../docs/detekt.md) downloads and verifies its CLI on first use.
 

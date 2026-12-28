@@ -204,16 +204,18 @@ tasks.register<Zip>("bundleApiReferenceDocs") {
     dependsOn("syncApiReferenceDocs")
     archiveFileName.set("titlemanager-api-reference-${project.version}.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
-    from(layout.projectDirectory.dir("docs/site/static/api"))
+    from(layout.buildDirectory.dir("docs/api"))
 }
 
 tasks.register<Zip>("bundleDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Bundle the generated Docusaurus docs site for GitHub Release assets."
+    description = "Bundle the Astro website for GitHub Release assets."
     dependsOn("buildDocsSite")
     archiveFileName.set("titlemanager-docs-site-${project.version}.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
-    from(layout.projectDirectory.dir("docs/site/build"))
+    from(layout.buildDirectory.dir("pages"))
+    // File servers and extracted release archives cannot interpret Cloudflare redirects.
+    from(layout.buildDirectory.dir("docs/aliases"))
 }
 
 tasks.register<Copy>("preparePluginReleaseJar") {
@@ -230,7 +232,7 @@ val prepareHudDesigner = tasks.register<Sync>("prepareHudDesigner") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Stage the installable skill and chat downloads served by the release docs."
     dependsOn("buildDocsSite")
-    from("docs/site/build/hud-designer") {
+    from(layout.buildDirectory.dir("pages/hud-designer")) {
         include(
             "titlemanager-minecraft-config.zip",
             "titlemanager-hud-prompt.txt",
@@ -283,33 +285,25 @@ val buildWebViewer = tasks.register<Exec>("buildWebViewer") {
     outputs.dir(layout.projectDirectory.dir("apps/web-viewer/dist"))
 }
 
+val website = layout.projectDirectory.dir("website")
 val installDocsSite = tasks.register<Exec>("installDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Install the TitleManager Docusaurus documentation site npm dependencies."
-    workingDir = layout.projectDirectory.dir("docs/site").asFile
-    commandLine(npmCommand, "ci", "--quiet")
-
-    inputs.files(
-        layout.projectDirectory.file("docs/site/package.json"),
-        layout.projectDirectory.file("docs/site/package-lock.json"),
-    )
-    outputs.dir(layout.projectDirectory.dir("docs/site/node_modules"))
+    description = "Install the locked Astro website dependencies."
+    workingDir = website.asFile
+    commandLine("bun", "install", "--frozen-lockfile")
+    inputs.files(website.file("package.json"), website.file("bun.lock"), website.dir("vendor"))
+    outputs.file(website.file("node_modules/.bin/astro"))
 }
 
-val copyDocsSiteCore = tasks.register<Exec>("copyDocsSiteCore") {
+tasks.register("copyDocsSiteCore") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Copy the generated Kotlin/JS core package into the Docusaurus docs site workspace."
-    dependsOn(":minecraft:core:jsNodeProductionLibraryDistribution")
-    workingDir = layout.projectDirectory.dir("docs/site").asFile
-    commandLine("node", "scripts/copy-core.mjs")
-
-    inputs.dir(layout.projectDirectory.dir("minecraft/core/build/dist/js/productionLibrary"))
-    outputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
+    description = "Prepare the browser libraries used by the Astro site and animation previews."
+    dependsOn("bundleBrowserPackages", ":testing:hud-client:compileProductionExecutableKotlinJs")
 }
 
 val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Generate and copy JavaDoc and Dokka Kotlin API reference docs into the Docusaurus static directory."
+    description = "Generate and copy JavaDoc and Dokka Kotlin API reference docs for the website and release archives."
     dependsOn(
         ":engine:animation:dokkaGeneratePublicationHtml",
         ":engine:color:dokkaGeneratePublicationHtml",
@@ -326,7 +320,7 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
         ":platforms:bukkit:api:dokkaGeneratePublicationJavadoc",
     )
 
-    into(layout.projectDirectory.dir("docs/site/static/api"))
+    into(layout.buildDirectory.dir("docs/api"))
     into("kotlin") {
         from(layout.projectDirectory.dir("platforms/bukkit/api/build/dokka/html"))
     }
@@ -370,31 +364,40 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
 
 val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Build the TitleManager Docusaurus docs site and Vite/Rolldown/Oxc preview entry."
-    dependsOn(installDocsSite, copyDocsSiteCore, syncApiReferenceDocs)
+    description = "Build and verify the Astro site, Viewer, plugin manual and release downloads."
+    dependsOn(installDocsSite, "copyDocsSiteCore", syncApiReferenceDocs, "preparePluginReleaseJar")
     dependsOn(":testing:hud-simulation:prepareHudPreview")
-    workingDir = layout.projectDirectory.dir("docs/site").asFile
-    commandLine(npmCommand, "run", "check")
+    workingDir = website.asFile
+    commandLine("bun", "run", "build:release")
 
     val hudVersion = providers.gradleProperty("titleManagerJvmVersion").get()
+    environment("TITLEMANAGER_SITE_BUILD", "1")
     environment("TITLEMANAGER_JVM_VERSION", hudVersion)
+    environment("TITLEMANAGER_CORE_VERSION", project.version.toString())
     inputs.property("hudVersion", hudVersion)
+    inputs.property("coreVersion", project.version.toString())
     inputs.property("hudReleaseTag", providers.environmentVariable("TITLEMANAGER_RELEASE_TAG").orElse(""))
-    inputs.dir(layout.projectDirectory.dir("skills/titlemanager-minecraft-config"))
-    inputs.files(fileTree("docs/site/scripts"))
-    outputs.files(
-        "docs/site/.generated/hud-chat.json",
-        "docs/site/static/hud-designer/titlemanager-minecraft-config.zip",
-        "docs/site/static/hud-designer/titlemanager-hud-prompt.txt",
-        "docs/site/static/hud-designer/titlemanager-hud-browse.txt",
-        "docs/site/static/hud-designer/titlemanager-hud-reference.md",
+    inputs.files(
+        fileTree(website) {
+            exclude("node_modules/**", "dist/**", ".astro/**", "test-results/**", "src/generated/**")
+            exclude("public/api/**", "public/hud-preview/**", "public/builds/**", "public/examples/**", "public/hud-designer/**")
+            exclude("public/Minecraft-font-LICENSE.txt", "public/titlemanager-minecraft-config.zip", "public/configuration.md")
+            exclude("snippets/build/**", "snippets/.gradle/**", "snippets/.kotlin/**")
+        },
     )
-    inputs.files(fileTree("docs/site/docs"), fileTree("docs/site/src"), "docs/site/index.html", "docs/site/sidebars.ts", "docs/site/docusaurus.config.ts", "docs/site/tsconfig.json", "docs/site/vite.config.mts")
-    inputs.dir(layout.projectDirectory.dir("docs/site/.generated/titlemanager-core"))
-    inputs.dir(layout.projectDirectory.dir("docs/site/static/api"))
-    inputs.dir(layout.projectDirectory.dir("docs/site/static/hud-preview"))
-    outputs.dir(layout.projectDirectory.dir("docs/site/build"))
-    outputs.dir(layout.projectDirectory.dir("docs/site/vite-dist"))
+    inputs.files("gradle.properties", "docs/performance/reviewed.md")
+    inputs.dir("skills/titlemanager-minecraft-config")
+    inputs.dir("apps/bukkit-plugin/src/main/resources")
+    inputs.dir("testing/hud-client/src/jsMain/resources")
+    inputs.dir("testing/hud-client/build/compileSync/js/main/productionExecutable/kotlin")
+    inputs.dir(layout.buildDirectory.dir("docs/api"))
+    inputs.dir(layout.buildDirectory.dir("docs/hud-preview"))
+    inputs.file(layout.buildDirectory.file("release-assets/TitleManager-$hudVersion.jar"))
+    inputs.file(layout.buildDirectory.file("distributions/titlemanager-browser-${project.version}.zip"))
+    outputs.dir(layout.buildDirectory.dir("pages"))
+    outputs.dir(layout.buildDirectory.dir("docs/aliases"))
+    outputs.dir(website.dir("dist"))
+    outputs.file(website.file("src/generated/hud-chat.json"))
 }
 
 val auditWebViewer = tasks.register<Exec>("auditWebViewer") {

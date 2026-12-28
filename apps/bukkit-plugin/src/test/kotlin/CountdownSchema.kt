@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlNode
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 class CountdownFile(
@@ -23,7 +23,7 @@ class CountdownSettings(
     val format: String = "mm:ss",
     val inactiveText: String = "",
     val completedText: String? = null,
-    val milestones: Map<String, YamlNode> = emptyMap(),
-    val onComplete: YamlNode? = null,
-    val onCancel: YamlNode? = null,
+    val milestones: Map<String, JsonElement> = emptyMap(),
+    val onComplete: JsonElement? = null,
+    val onCancel: JsonElement? = null,
 )

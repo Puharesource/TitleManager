@@ -89,7 +89,7 @@ python3 scripts/contracts/check.py
 ./gradlew bundlePublicMavenRepository bundleBrowserPackages preparePluginReleaseJar \
   :testing:hud-simulation:bundleHudViewer :apps:bukkit-plugin:bundleConfigurationSchemas \
   :apps:bukkit-plugin:checkPackagedSqlite
-node docs/site/scripts/schema-package.test.mjs build/distributions/titlemanager-schemas-*.zip
+node website/scripts/schema-package.test.mjs build/distributions/titlemanager-schemas-*.zip
 scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
 (cd website && bun verify-gradients.ts)
 python3 scripts/contracts/presentation.py

@@ -1,15 +1,12 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.Yaml
 import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
 import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
+import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
 import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
-import kotlinx.serialization.decodeFromString
-import org.snakeyaml.engine.v2.api.Load
-import org.snakeyaml.engine.v2.api.LoadSettings
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -95,7 +92,7 @@ class LegacyConfigurationMigrator(
     }
 
     private fun loadYaml(contents: String): Map<String, Any?> {
-        val loaded = Load(LoadSettings.builder().build()).loadFromString(contents)
+        val loaded = loadYamlValues(contents)
 
         require(loaded is Map<*, *>) { "Legacy ${ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME} must contain a YAML object at the root." }
 
@@ -268,16 +265,17 @@ class LegacyConfigurationMigrator(
 
     private fun validateMigratedFiles(files: Map<String, String>) {
         for ((fileName, contents) in files) {
+            val source = YamlReader.read(fileName, contents)
             when (fileName) {
-                ConfigurationManager.ADVANCED_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<AdvancedConfiguration>(contents)
-                ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> PlayerListSource(YamlReader.read(fileName, contents)).resolve(TextMode.LEGACY)
-                ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<PlaceholderConfiguration>(contents)
-                ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(YamlReader.read(fileName, contents)).titles()
-                ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(YamlReader.read(fileName, contents)).actionbars()
-                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> YamlReader.sidebar(fileName, contents).resolve()
-                ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<GradientsConfiguration>(contents)
-                ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> AnnouncementSource(YamlReader.read(fileName, contents)).resolve(MessageLibrary())
-                ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> Yaml.default.decodeFromString<HooksConfiguration>(contents)
+                ConfigurationManager.ADVANCED_CONFIGURATION_FILE_NAME -> source.decodeSettings<AdvancedConfiguration>()
+                ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> PlayerListSource(source).resolve(TextMode.LEGACY)
+                ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> source.decodeSettings<PlaceholderConfiguration>()
+                ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(source).titles()
+                ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(source).actionbars()
+                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> SidebarSource(source).resolve()
+                ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> source.decodeSettings<GradientsConfiguration>()
+                ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> AnnouncementSource(source).resolve(MessageLibrary())
+                ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> source.decodeSettings<HooksConfiguration>()
             }
         }
     }

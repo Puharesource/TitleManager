@@ -2,13 +2,13 @@ package dev.tarkan.titlemanager.bukkit.configuration
 
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
 import dev.tarkan.titlemanager.minecraft.authoring.LegacyAnnouncement
+import it.krzeminski.snakeyaml.engine.kmp.common.FlowStyle
+import it.krzeminski.snakeyaml.engine.kmp.nodes.MappingNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.NodeTuple
+import it.krzeminski.snakeyaml.engine.kmp.nodes.ScalarNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.SequenceNode
+import it.krzeminski.snakeyaml.engine.kmp.nodes.Tag
 import kotlinx.serialization.Serializable
-import org.snakeyaml.engine.v2.common.FlowStyle
-import org.snakeyaml.engine.v2.nodes.MappingNode
-import org.snakeyaml.engine.v2.nodes.NodeTuple
-import org.snakeyaml.engine.v2.nodes.ScalarNode
-import org.snakeyaml.engine.v2.nodes.SequenceNode
-import org.snakeyaml.engine.v2.nodes.Tag
 
 @Serializable
 data class AnnouncementConversion(val proposed: String, val applied: Boolean, val fileName: String)
@@ -18,30 +18,30 @@ internal fun convertAnnouncements(source: String, config: AnnouncerConfiguration
     val original = root.value.toList()
     val legacySection = original.single { (it.keyNode as ScalarNode).value == "announcements" }
     val existing = original.find { (it.keyNode as ScalarNode).value == "schedules" }
-    root.value.remove(legacySection)
+    root.value = root.value - legacySection
     val schedules = root.mapping("schedules")
-    for ((id, legacy) in config.announcements) {
+    schedules.appendMappings(config.announcements.keys) { id ->
+        val legacy = config.announcements.getValue(id)
         require(id !in config.schedules) { "Rename announcements.$id before conversion. schedules.$id already exists." }
-        val schedule = schedules.mapping(id)
         // The file declares seconds even though the old scheduler internally counted ticks.
-        schedule.put("interval", duration("${legacy.interval}s"))
-        schedule.mapping("defaults").titleTimings(legacy.timings.fadeIn, legacy.timings.stay, legacy.timings.fadeOut)
+        put("interval", duration("${legacy.interval}s"))
+        mapping("defaults").titleTimings(legacy.timings.fadeIn, legacy.timings.stay, legacy.timings.fadeOut)
         val entries = legacy.messages()
-        schedule.put("messages", SequenceNode(Tag.SEQ, entries, FlowStyle.BLOCK))
+        put("messages", SequenceNode(Tag.SEQ, entries, FlowStyle.BLOCK))
     }
     // Keep unrelated settings and comments outside the emitted schedules.
     if (root.flowStyle == FlowStyle.FLOW) return source.replaceFlow(legacySection, existing, schedules)
     val lines = source.lines().toMutableList()
     val replacement = MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)
     replacement.put("schedules", schedules)
-    val changes = listOfNotNull(legacySection, existing).sortedByDescending { it.keyNode.startMark.get().line }
+    val changes = listOfNotNull(legacySection, existing).sortedByDescending { it.keyNode.startMark!!.line }
     for (section in changes) {
-        val mark = section.keyNode.startMark.get()
+        val mark = section.keyNode.startMark!!
         val start = mark.line
         val indent = lines[start].take(mark.column)
         require(indent.isBlank()) { "Use one root setting per line before conversion" }
         val next = original.getOrNull(original.indexOf(section) + 1)
-        var end = next?.keyNode?.startMark?.get()?.line ?: lines.size
+        var end = next?.keyNode?.startMark?.line ?: lines.size
         while (end > start && (lines[end - 1].isBlank() || lines[end - 1].trimStart().startsWith('#') || lines[end - 1].startsWith("..."))) end--
         lines.subList(start, end).clear()
         if (section === (existing ?: legacySection)) {
@@ -67,9 +67,9 @@ private fun String.replaceFlow(legacy: NodeTuple, existing: NodeTuple?, schedule
     val rendered = schedules.renderYaml().trimEnd()
     val result = StringBuilder(this)
     // SnakeYAML marks count Unicode code points. Apply edits from the end so earlier offsets stay valid.
-    for (section in listOfNotNull(legacy, existing).sortedByDescending { it.keyNode.startMark.get().index }) {
-        val start = offsetByCodePoints(0, section.keyNode.startMark.get().index)
-        val end = offsetByCodePoints(0, section.valueNode.endMark.get().index)
+    for (section in listOfNotNull(legacy, existing).sortedByDescending { it.keyNode.startMark!!.index }) {
+        val start = offsetByCodePoints(0, section.keyNode.startMark!!.index)
+        val end = offsetByCodePoints(0, section.valueNode.endMark!!.index)
         if (section === (existing ?: legacy)) {
             result.replace(start, end, "schedules: $rendered")
         } else {

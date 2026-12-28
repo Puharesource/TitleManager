@@ -1,7 +1,5 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.YamlMap
 import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.validHeadSource
 import dev.tarkan.titlemanager.bukkit.api.internal.validSpriteKey
@@ -12,6 +10,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.engine.placeholder.Literal
 import dev.tarkan.titlemanager.engine.placeholder.Variable
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.text.InlineObject
@@ -114,11 +113,11 @@ internal class NamedIcon(
     }
 }
 
-internal fun loadIcons(folder: Path, settings: (Path) -> YamlMap): Map<String, NamedIcon> {
+internal fun loadIcons(folder: Path, settings: (Path) -> SourceValue.Mapping): Map<String, NamedIcon> {
     val file = folder.resolve(ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME)
     if (file.notExists()) return emptyMap()
     try {
-        val icons = Yaml.default.decodeFromYamlNode<IconsConfiguration>(settings(file)).icons
+        val icons = settings(file).decodeSettings<IconsConfiguration>().icons
         for ((name, icon) in icons) icon.validate("icons.$name")
         return icons
     } catch (error: Exception) {

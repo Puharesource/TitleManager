@@ -23,7 +23,7 @@ kotlin {
 
     sourceSets.commonMain.dependencies {
         api(project(":minecraft:authoring"))
-        implementation(libs.kaml)
+        implementation(libs.snakeyaml)
     }
     sourceSets.commonTest.dependencies {
         implementation(kotlin("test"))

@@ -1393,7 +1393,7 @@ test("published TypeScript Shop matches the JVM Sidebar frames and can seek back
       "TitleManager-minecraft-sidebar.mjs",
     ]) {
       const path = "@titlemanager/sidebar/" + file
-      expect(readFileSync("node_modules/" + path).equals(files[path])).toBe(true)
+      expect(readFileSync("src/generated/sidebar/" + file).equals(files[path])).toBe(true)
     }
   }
   const board = example.locator(".mc-sidebar")

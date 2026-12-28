@@ -84,9 +84,8 @@ def verification(base, paths):
     projects = {
         "/".join(path.split("/")[:2]) for path in paths if path.startswith(("apps/", "testing/"))
     }
-    for site in ("website", "docs/site"):
-        if any(path.startswith(f"{site}/") for path in paths):
-            projects.add(site)
+    if any(path.startswith("website/") for path in paths):
+        projects.add("website")
     if "apps/bukkit-plugin" in projects:
         projects.add("testing/hud-simulation")
     return sorted(projects)

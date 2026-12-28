@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "compilerOptions": { "types": ["bun", "astro/client"] },
+  "compilerOptions": { "jsx": "react-jsx", "types": ["bun", "astro/client"] },
   "include": [".astro/types.d.ts", "src/**/*", "*.ts"],
   "exclude": ["dist", "public", "vendor", "node_modules"]
 }

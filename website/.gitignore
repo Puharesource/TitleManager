@@ -2,6 +2,8 @@ node_modules/
 dist/
 .astro/
 src/generated/
+public/hud-designer/
+.generated/
 public/api/
 public/titlemanager-minecraft-config.zip
 public/configuration.md
@@ -9,3 +11,4 @@ test-results/
 public/Minecraft-font-LICENSE.txt
 public/examples/
 public/builds/
+public/hud-preview/

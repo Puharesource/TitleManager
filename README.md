@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/site/static/img/titlemanager_logo.svg" alt="TitleManager" width="160" />
+  <img src="website/public/img/titlemanager_logo.svg" alt="TitleManager" width="160" />
 </p>
 
 <h1 align="center">TitleManager</h1>
@@ -100,7 +100,7 @@ Use `--json` for one JSON object on standard output, including on failure. The i
 
 ### Preview legacy text conversion
 
-Back up your 3.x installation and work on a copy. Run `java -jar TitleManager.jar ./candidate --text-format=preview` to see the proposed YAML. Stop here to cancel. Review warnings by file and field, then use `--text-format=apply` to write the validated changes. Normal upgrades and validation leave formatting alone. See the [migration guide](docs/site/docs/configuration.mdx#convert-legacy-text) for shared animations and combined conversions.
+Back up your 3.x installation and work on a copy. Run `java -jar TitleManager.jar ./candidate --text-format=preview` to see the proposed YAML. Stop here to cancel. Review warnings by file and field, then use `--text-format=apply` to write the validated changes. Normal upgrades and validation leave formatting alone. See the [migration guide](website/manual/configuration.mdx#convert-legacy-text) for shared animations and combined conversions.
 
 ## Configuration preview
 
@@ -166,7 +166,7 @@ For migration details, see the [2.x to 3.0 migration guide](https://titlemanager
 
 ## Build locally
 
-Use JDK 25 and Node.js 26 with npm. The Gradle wrapper downloads the project's Gradle version.
+Use JDK 25, Node.js 26 with npm and Bun 1.5. The Gradle wrapper downloads the project's Gradle version.
 
 ```bash
 ./gradlew check buildDocsSite :apps:bukkit-plugin:shadowJar prepareReleaseAssets
@@ -176,8 +176,8 @@ Useful outputs:
 
 - Plugin jar: `apps/bukkit-plugin/build/libs/bukkit-plugin-<version>-all.jar`
 - [Website and Pages build](website/README.md): `build/pages/`
-- Legacy documentation release bundle: `docs/site/build/`
-- Browser preview bundle: `docs/site/vite-dist/`
+- Astro documentation archive in `build/distributions/titlemanager-docs-site-<version>.zip`
+- [Animation previews](website/manual/animation-playground.mdx) in `build/pages/manual/animation-playground/`
 - HUD Designer skill ZIP and chat downloads: `build/release-assets/hud-designer/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
@@ -208,8 +208,7 @@ platforms/bukkit/           Public Bukkit API, adapters and version-specific NMS
 apps/bukkit-plugin          Bukkit/Paper application and bundled defaults
 apps/web-viewer             Local animation web viewer
 testing/                    Conformance, simulation, packet writers and load tests
-website/                    Astro website and Playground
-docs/site                   Docusaurus documentation site
+website/                    Astro website, documentation and Playground
 ```
 
 ## Release channels

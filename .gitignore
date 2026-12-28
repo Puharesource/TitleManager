@@ -11,14 +11,6 @@ kotlin-js-store/
 node_modules/
 apps/web-viewer/.generated/
 apps/web-viewer/dist/
-docs/site/.docusaurus/
-docs/site/.generated/
-docs/site/build/
-docs/site/static/api/
-docs/site/static/hud-designer/
-docs/site/static/hud-preview/
-docs/site/node_modules/
-docs/site/vite-dist/
 ### IntelliJ IDEA ###
 .idea/
 .idea/modules.xml

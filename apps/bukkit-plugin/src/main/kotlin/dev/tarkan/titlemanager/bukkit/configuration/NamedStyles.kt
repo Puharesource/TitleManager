@@ -1,19 +1,19 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.YamlMap
-import com.charleskorn.kaml.YamlNode
-import com.charleskorn.kaml.YamlScalar
 import dev.tarkan.titlemanager.bukkit.api.HudText
 import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.miniMessage
 import dev.tarkan.titlemanager.bukkit.api.internal.toComponent
 import dev.tarkan.titlemanager.bukkit.api.internal.visualTags
 import dev.tarkan.titlemanager.bukkit.text.createLint
+import dev.tarkan.titlemanager.minecraft.authoring.SourceValue
 import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.TextShadow
 import dev.tarkan.titlemanager.text.richText
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
@@ -31,12 +31,16 @@ internal class StylesConfiguration(val styles: Map<String, NamedStyle>)
 @Serializable
 internal class ShadowSettings(val color: String, val opacity: Double = 0.25)
 
-private fun YamlNode.toShadow(): TextShadow {
-    if (this is YamlScalar) {
+private fun JsonElement.toShadow(): TextShadow {
+    if (this is JsonPrimitive) {
         require(content.equals("false", ignoreCase = true)) { "Use shadow: false or specify shadow.color and optional shadow.opacity." }
         return TextShadow.disabled()
     }
-    val settings = decodeAt<ShadowSettings>("shadow")
+    val settings = try {
+        Json.decodeFromJsonElement(ShadowSettings.serializer(), this)
+    } catch (error: IllegalArgumentException) {
+        throw IllegalArgumentException("shadow: ${error.message}", error)
+    }
     return HudText.shadow(settings.color, settings.opacity)
 }
 
@@ -49,7 +53,7 @@ internal class NamedStyle(
     val underlined: Boolean? = null,
     val strikethrough: Boolean? = null,
     val obfuscated: Boolean? = null,
-    val shadow: YamlNode? = null,
+    val shadow: JsonElement? = null,
     val fallback: FontFallback? = null,
 ) {
     fun tag(): Tag {
@@ -82,7 +86,7 @@ internal class NamedStyle(
 }
 
 /** Compile once per reload. All players and features share the same immutable tags. */
-internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settings: (Path) -> YamlMap) {
+internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settings: (Path) -> SourceValue.Mapping) {
     val icons = loadIcons(folder, settings)
     val parser: MiniMessage
     val validationTags: TagResolver
@@ -95,7 +99,7 @@ internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settin
             val styles = if (file.notExists()) {
                 emptyMap()
             } else {
-                Yaml.default.decodeFromYamlNode<StylesConfiguration>(settings(file)).styles
+                settings(file).decodeSettings<StylesConfiguration>().styles
             }
             val rules = advanced.fontFallbacks.toMutableMap()
             val tags = styles.mapValues { (name, style) ->

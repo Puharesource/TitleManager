@@ -2,18 +2,22 @@
 
 Run `bun install --frozen-lockfile` and `bun run dev` from this directory. The Astro site reads the configuration skill and reviewed performance report from the parent checkout. Local website work needs no JDK. Without the release JAR, the install page explains how to build it from source.
 
+## Documentation and releases
+
+Astro builds the main guides, the [plugin manual](manual/introduction.mdx) and the [Viewer walkthrough](manual/web-viewer.mdx). Add a manual topic under `manual/` and register its ID in `prepare.ts`. Preserve existing heading IDs for bookmarks. The animation examples use the Kotlin/JS HUD bundle. The default configuration reference and HUD Designer downloads are generated during preparation.
+
+From the repository root, `./gradlew buildDocsSite` stages the deployable site in `build/pages/`. Use `./gradlew bundleDocsSite` to build `build/distributions/titlemanager-docs-site-<version>.zip`. Serve the extracted directory at the root of a static HTTP server. The archive includes the old flat HTML filenames for servers without Cloudflare redirects. The public website uses the redirects in [stage-pages.ts](stage-pages.ts).
+
+Gradle supplies the current plugin JAR, Kotlin/JS libraries, API documentation, Viewer and replay data. Local development uses the checked-in browser libraries and links to the hosted sample. Both modes use the same Astro pages. The release build leaves the checked-in development bundles untouched.
+
 ## Pages publication
 
 The Docs workflow checks pull requests and main. It builds the plugin, standalone Viewer, API references, browser ZIP and Maven repository together. The stable channel stays selected by default. To reproduce the publication checks, run from the repository root with Java 25, Node 26, Python 3 and Bun installed.
 
 ```sh
-./gradlew buildDocsSite preparePluginReleaseJar syncPublicMavenRepository bundleBrowserPackages \
-  :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
-  :minecraft:core:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationHtml \
-  :platforms:bukkit:api:dokkaGeneratePublicationJavadoc :testing:hud-client:compileProductionExecutableKotlinJs
-sh website/import-plugin.sh
+./gradlew buildDocsSite syncPublicMavenRepository \
+  :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest
 cd website
-bun install --frozen-lockfile
 bunx playwright install chromium
 bun verify-gradients.ts
 python3 ../scripts/contracts/presentation.py --jvm-browser
@@ -25,7 +29,7 @@ bun stage-pages.ts
 
 The plugin CLI checks the rendered configuration packages locally. The standalone [snippet build](snippets/build.gradle.kts) compiles the Java and Kotlin examples against the staged BOM and Bukkit API. Only the local Maven repository supplies TitleManager libraries.
 
-The [TypeScript Shop example](src/lib/shop.ts) is both the displayed source and the module executed by the Sidebar guide. The strict site check covers its types. Playwright compares Alice and Bob at 175 ms against the JVM [reference frames](../scripts/contracts/sidebar.txt), steps backwards and checks the published browser ZIP against the installed package. The Playground also uses this package to switch score capabilities without changing copied YAML. Live data, whole-configuration validation and Scenarios stay outside the website.
+The [TypeScript Shop example](src/lib/shop.ts) is both the displayed source and the module executed by the Sidebar guide. The strict site check covers its types. Playwright compares Alice and Bob at 175 ms against the JVM [reference frames](../scripts/contracts/sidebar.txt), steps backwards and checks the published browser ZIP against the module used by the release build. The Playground also uses this package to switch score capabilities without changing copied YAML. Live data, whole-configuration validation and Scenarios stay outside the website.
 
 The Pages artifact in `build/pages/` contains Astro, the standalone Viewer, plugin and browser downloads, HUD Designer packages, Minecraft fonts, API references and redirects. Run `bunx wrangler@4 pages dev ../build/pages` from this directory for a local preview. Only the gated workflow publishes it.
 

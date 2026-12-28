@@ -1,9 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import com.charleskorn.kaml.YamlNode
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 class BossBarsConfigurationFile(
@@ -22,7 +22,7 @@ class WorldBossBarConfigurationFile(
     val text: String? = null,
     val color: String? = null,
     val style: String? = null,
-    val progress: YamlNode? = null,
+    val progress: JsonElement? = null,
     val effects: WorldBossBarEffectsFile? = null,
 )
 
@@ -58,7 +58,7 @@ data class BossBarDefinitionFile(
     val text: String,
     val color: String = "white",
     val style: String = "solid",
-    val progress: YamlNode? = null,
+    val progress: JsonElement? = null,
     val effects: BossBarEffects = BossBarEffects(),
     val worlds: Map<String, WorldBossBarConfigurationFile> = emptyMap(),
 )

@@ -15,7 +15,7 @@ class HudDesignerReferenceTest {
     @Test
     fun `the portable mining Sidebar uses the same files in the docs and HUD Designer`() {
         val example = Path.of("../../skills/titlemanager-minecraft-config/examples/mining")
-        val page = Path.of("../../docs/site/docs/title-messages.mdx").readText()
+        val page = Path.of("../../website/manual/title-messages.mdx").readText()
         for (file in listOf("sidebar.yml", "icons.yml", "animations/target.txt")) {
             assertContains(reference, "(../examples/mining/$file)")
             assertContains(page, example.resolve(file).readText().trimEnd())

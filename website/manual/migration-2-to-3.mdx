@@ -1,0 +1,63 @@
+---
+id: migration-2-to-3
+title: Migrating from 2.x to 3.0
+description: Move from a single 2.x configuration to the split files in 3.0, check the migrated settings and keep a copy for rollback.
+---
+
+TitleManager 3.0 is a clean-cut release. It modernizes the codebase, documentation, release process, and public API layout.
+
+## Java and Kotlin API imports
+
+The Bukkit API package changed from the old `dev.tarkan.titlemanager.bukkitplugin.api` namespace to:
+
+```kotlin
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+```
+
+The public type names remain stable:
+
+- `TitleManagerApi`
+- `TitleManagerSession`
+- `TitleManagerSessionType`
+- `TitleManagerServices`
+
+No compatibility aliases are published for the old package.
+
+## Maven coordinates
+
+The public Bukkit API artifact remains platform-explicit:
+
+```kotlin
+dependencies {
+    compileOnly("dev.tarkan.titlemanager:titlemanager-bukkit-api:3.0.0-SNAPSHOT")
+}
+```
+
+`titlemanager-core` is published to the same Maven repository and is resolved as a dependency of the API artifact.
+
+## Configuration files
+
+TitleManager 3.0 uses split YAML configuration files under `plugins/TitleManager/` instead of a single legacy `config.yml` file. Default configuration and animation files are shipped from the shared defaults module and installed on first run.
+
+Back up the whole data folder and let the plugin migrate `config.yml` before installing new examples. It backs up the legacy file and fills missing or empty split files. An existing Sidebar in `scoreboard.yml` or `sidebar.yml` takes precedence. [Check both names](/manual/configuration/#which-file-to-edit) for the Sidebar, Announcements and Integrations.
+
+Migration creates `welcome-title.yml` and `welcome-actionbar.yml` before TitleManager chooses a Welcome source. Keep using those files or [preview a unified Welcome](/manual/configuration/#convert-split-welcomes). A supplied non-empty `welcome.yml` takes precedence.
+
+For the Sidebar, migration keeps up to the first 15 entries from `scoreboard.lines` in bottom-first `content`, including blank lines. It preserves disabled worlds. Check the original order, colours and scores before optionally [previewing structured rows](/manual/scoreboard/#preview-and-convert-a-multiline-sidebar). Formatting and row conversion are separate choices.
+
+Migration preserves the Player list and Sidebar update intervals. TitleManager always skips redundant packets, so the old `bandwidth.prevent-duplicate-packets` switch has no effect.
+
+If your existing `advanced.yml` contains `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+
+## Minecraft support floor
+
+Minecraft 1.7.10 support was removed. The 3.0 support floor is Minecraft 1.8.
+
+## Documentation and releases
+
+Documentation is now built with Astro and published at `https://titlemanager.tarkan.dev`. Release channels use SemVer:
+
+- `vX.Y.Z` → Release
+- `vX.Y.Z-beta.N` → Beta
+- `vX.Y.Z-alpha.N` → Alpha
+- `main` builds → Snapshot

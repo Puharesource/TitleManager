@@ -1,5 +1,5 @@
 import { previewSidebar } from "./sidebar"
-import { HudPreview } from "../../vendor/hud-3.0.0-SNAPSHOT.mjs"
+import { HudPreview } from "../generated/hud.mjs"
 import type { render } from "./examples"
 import { sample, players, latency } from "./sample"
 export { HudPreview, sample }

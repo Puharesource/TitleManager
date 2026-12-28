@@ -62,9 +62,9 @@ include("testing:hud-simulation")
 dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
-            version("okio", "3.18.2")
+            version("okio", "3.19.0")
             version("kotlinx-coroutines", "1.11.0")
-            version("kotlinx-datetime", "0.8.0")
+            version("kotlinx-datetime", "0.9.1")
             version("junit", "6.1.3")
             version("mockk", "1.14.13")
             version("mockbukkit", "4.134.1")
@@ -81,8 +81,7 @@ dependencyResolutionManagement {
             library("junit-jupiter-params", "org.junit.jupiter", "junit-jupiter-params").versionRef("junit")
             library("mockk", "io.mockk", "mockk").versionRef("mockk")
             library("mockbukkit", "org.mockbukkit.mockbukkit", "mockbukkit-v26.3").versionRef("mockbukkit")
-            library("kaml", "com.charleskorn.kaml", "kaml").version("0.104.0")
-            library("snakeyaml", "org.snakeyaml", "snakeyaml-engine").version("3.2")
+            library("snakeyaml", "it.krzeminski", "snakeyaml-engine-kmp").version("5.0.0")
             library("i18n4k", "de.comahe.i18n4k", "i18n4k-core-jvm").version("0.11.2")
             library("sqlite-jdbc", "org.xerial", "sqlite-jdbc").versionRef("sqlite-jdbc")
             library("slf4j-nop", "org.slf4j", "slf4j-nop").versionRef("slf4j")

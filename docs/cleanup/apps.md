@@ -1,6 +1,6 @@
 # Application and automation cleanup
 
-The [initial cleanup](https://github.com/Puharesource/TitleManager/issues/767) used Doctor for Kotlin and the Astro website, the docs site's Vite Plus for maintained Docusaurus and web Viewer sources, and Ruff for Python. The Viewer has no separate formatter. Scope excluded release data, assets, generated sources, legacy substitution templates, lockfiles, fixtures and authored Markdown and YAML. The [native checks](../../scripts/doctor/native.md) cover workflows, shell scripts and Python. The packaged Viewer smoke test now checks for a single executable launcher before starting the preview.
+The [initial cleanup](https://github.com/Puharesource/TitleManager/issues/767) used Doctor for Kotlin and the Astro website, Vite Plus for the documentation and web Viewer sources, and Ruff for Python. The Viewer has no separate formatter. Scope excluded release data, assets, generated sources, legacy substitution templates, lockfiles, fixtures and authored Markdown and YAML. The [native checks](../../scripts/doctor/native.md) cover workflows, shell scripts and Python. The packaged Viewer smoke test now checks for a single executable launcher before starting the preview.
 
 Five simulation files retain version identifiers in their package names. The adapters discover the server revision and load CraftBukkit classes by name. Changing `v1_17_R1`, `v1_20_R2` or `v1_20_R3` would invalidate those fixtures. The exception in each file covers only ktlint's package name rule. Each version of `CraftPlayer` now has its own directory.
 

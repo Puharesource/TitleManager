@@ -65,8 +65,6 @@ tasks {
             include(dependency("org.jetbrains.kotlinx:.*"))
             include(dependency("org.bstats:.*"))
             include(dependency("net.kyori:.*"))
-            include(dependency("com.charleskorn.kaml:.*"))
-            include(dependency("org.snakeyaml:.*"))
             include(dependency("it.krzeminski:.*"))
             include(dependency("net.thauvin.erik.urlencoder:.*"))
             include(dependency("com.squareup.okio:.*"))
@@ -89,8 +87,6 @@ tasks {
         relocate("_COROUTINE", "dev.tarkan.titlemanager.shaded._COROUTINE")
         relocate("org.jetbrains", "dev.tarkan.titlemanager.shaded.org.jetbrains")
         relocate("org.bstats", "dev.tarkan.titlemanager.shaded.org.bstats")
-        relocate("com.charleskorn.kaml", "dev.tarkan.titlemanager.shaded.com.charleskorn.kaml")
-        relocate("org.snakeyaml", "dev.tarkan.titlemanager.shaded.org.snakeyaml")
         relocate("it.krzeminski", "dev.tarkan.titlemanager.shaded.it.krzeminski")
         relocate("net.thauvin.erik.urlencoder", "dev.tarkan.titlemanager.shaded.net.thauvin.erik.urlencoder")
         relocate("okio", "dev.tarkan.titlemanager.shaded.okio")
@@ -173,7 +169,6 @@ tasks {
                 .filter { entry ->
                     listOf(
                         "_COROUTINE/",
-                        "com/charleskorn/kaml/",
                         "de/comahe/i18n4k/",
                         "it/krzeminski/",
                         "kotlin/",
@@ -183,7 +178,6 @@ tasks {
                         "org/bstats/",
                         "org/jetbrains/",
                         "org/slf4j/",
-                        "org/snakeyaml/",
                         "net/kyori/",
                     ).any(entry::startsWith)
                 }
@@ -273,7 +267,7 @@ tasks {
                 "Shadow jar does not contain relocated Adventure API classes required by runtime contracts on legacy servers"
             }
             check(containsSnakeYamlEngineKmpClass) {
-                "Shadow jar does not contain relocated SnakeYAML Engine KMP classes required by kaml"
+                "Shadow jar does not contain relocated SnakeYAML Engine KMP classes"
             }
             check(containsUrlEncoderClass) {
                 "Shadow jar does not contain relocated URL encoder classes required by SnakeYAML Engine KMP"
@@ -409,8 +403,7 @@ dependencies {
         implementation(project(nmsProject.path))
     }
     implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kaml)
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation(libs.snakeyaml)
     implementation(libs.i18n4k)
     implementation(libs.sqlite.jdbc)
@@ -425,7 +418,10 @@ dependencies {
     testImplementation(libs.mockbukkit)
     testImplementation(libs.vault.api)
     testImplementation(libs.placeholderapi)
-    testImplementation("com.networknt:json-schema-validator:1.5.6")
+    testImplementation("com.networknt:json-schema-validator:3.0.9") {
+        // Schema tests pass JSON trees after parsing YAML with the plugin's engine.
+        exclude(group = "tools.jackson.dataformat", module = "jackson-dataformat-yaml")
+    }
 }
 
 kotlin {
@@ -481,6 +477,6 @@ tasks.test {
     inputs.file(pluginJar)
     systemProperty("validator.jar", pluginJar.get().asFile.absolutePath)
     inputs.dir(hudSkill)
-    inputs.file(rootProject.file("docs/site/docs/title-messages.mdx"))
+    inputs.file(rootProject.file("website/manual/title-messages.mdx"))
     systemProperty("titleManagerVersion", project.version.toString())
 }

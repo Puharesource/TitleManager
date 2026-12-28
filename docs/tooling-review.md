@@ -15,12 +15,12 @@ The baseline JAR is **25,240,841 bytes (24.07 MiB)**. The following figures sum 
 | Kotlin standard library | 1.695 | Retain and isolate it in the server distribution. Test separately compiled Kotlin consumers against the packaged JAR. |
 | Coroutines | 1.380 | Keep structured cancellation and scheduling where used. Let basic colours, text and timeline evaluation work without a mandatory Flow API. |
 | Apache Commons packages | 1.271 | Remove unused Imaging and narrow the Shadow inclusion rule. Keep the simulation's independent ZIP dependency. |
-| Kaml, SnakeYAML KMP, Okio and URL encoder | 0.925 | Keep for typed configuration decoding. Keep these out of the presentation engine. |
+| Kaml, SnakeYAML KMP, Okio and URL encoder | 0.925 | The [YAML migration](yaml-evaluation.md) removed Kaml. The remaining libraries stay outside the presentation engine. |
 | Adventure and other Kyori classes | 0.672 | Retain at the Minecraft boundary. Use the supported Adventure behaviour as the formatting reference. |
 | Kotlin serialization | 0.592 | Keep for JSON state, configuration and validator output. Keep serialization models separate from public Definitions. |
 | i18n4k, immutable collections and atomicfu | 0.511 | [Keep i18n4k for command messages](localization.md). |
 | Koin | 0.390 | Replace global wiring with explicit construction as part of runtime isolation. Measure startup and reload separately. |
-| JVM SnakeYAML Engine | 0.247 | Retain for migration. The [shared YAML experiment](yaml-evaluation.md) tested switching the node editor to KMP. |
+| JVM SnakeYAML Engine | 0.247 | The [YAML migration](yaml-evaluation.md) moved legacy files and document edits to the KMP engine. |
 | SLF4J packages and bStats | 0.078 | Keep logging bindings isolated. Keep metrics in the standalone application and opt-in for embedded hosts. |
 
 SQLite's native binaries alone account for **12,135,006 bytes**, 48.08% of the archive. They cover multiple systems. Trimming to the build machine's architecture would break portability. A separate storage artifact lets hosts omit it, but a self-contained universal plugin still pays for it. Avoid adding a download at server startup solely to shrink the release file.
@@ -185,8 +185,8 @@ end_of_line = crlf
 | Existing Gradle analysis plugins | See the [scanner follow-up](#qodana) for Qodana and Sonar. Kover is declared with `apply false`. Add coverage reporting only for a decision it will inform. |
 | Build and release | Keep Kotlin Multiplatform, Gradle wrapper, JDK toolchain resolver, Shadow packaging checks, Paperweight where NMS requires it, Dokka and Hangar publishing. Replace unused no-op convention plugins with actual shared conventions or remove them. Investigate Gradle 10 deprecations for project properties and task-time project access. |
 | Testing | Keep Kotlin Test, Jupiter, MockK, MockBukkit, coroutine tests and schema checks scoped to tests. Retain the independent packet simulation, Netty and Commons Compress there. The Java Aspire host and Python harness remain separate from normal CI. Preserve the [Paper prerequisites](../testing/load-test/README.md). |
-| Website | Keep Astro, Bun, Vite Plus formatting and linting, template checks, TypeScript, unit tests and Playwright. Run `bun run verify` in `website/` for full checks, including example validation separately as in [Docs CI](../.github/workflows/docs.yml). React Doctor fits the React code in `docs/site/` only. |
-| Viewer and legacy docs | Keep the Viewer TypeScript and Vite checks. Verify any external use of its `typescript-language-server` dev dependency. Retain Docusaurus and its YAML language server while publication and schema tests depend on their outputs. Remove the duplicate site pipeline only after replacing those consumers. |
+| Website | Keep Astro, Bun, Vite Plus formatting and linting, template checks, TypeScript, unit tests and Playwright. Run `bun run verify` in `website/` for full checks, including example validation separately as in [Docs CI](../.github/workflows/docs.yml). The manual uses Astro MDX with interactive React examples. |
+| Viewer and schemas | Keep the Viewer TypeScript and Vite checks. Verify any external use of its `typescript-language-server` dev dependency. The website tests use the YAML language server to check packaged schemas and editor completions offline. |
 | Automation | Consider actionlint for workflow edits, ShellCheck for shell changes and Ruff for Python helpers. Keep these out of the plugin. Run the existing comparison-rule tests for benchmark tooling. |
 
 ## TitleManager Doctor

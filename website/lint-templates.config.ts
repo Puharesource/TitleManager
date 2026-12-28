@@ -6,6 +6,7 @@ const scopedStyles = {
   "components/FeatureScenes": "panorama encounter description interaction view",
   "components/HudSample": "sample",
   "components/WelcomeFrame": "mc-welcome", // From the shared Minecraft HUD stylesheet.
+  "pages/manual/*": "manual-layout contents",
   "pages/ai": "row",
   "components/DocCode": "snippet tools filename",
   "layouts/Guide": "guide jump pager topic",

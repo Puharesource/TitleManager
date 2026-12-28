@@ -21,7 +21,7 @@ interface Props {
 const { title, home } = Astro.props
 const nav = Object.entries(destinations)
 const path = Astro.url.pathname.replace(/\/?$/, "/")
-const inGuide = guides.some(({ url }) => path.startsWith(url))
+const inGuide = path.startsWith("/manual/") || guides.some(({ url }) => path.startsWith(url))
 const description =
   title === "Page not found" ? "Find TitleManager settings and documentation." : descriptions[path]
 const canonical = new URL(path, Astro.site).href

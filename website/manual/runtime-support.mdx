@@ -1,0 +1,56 @@
+---
+id: runtime-support
+title: Runtime Support Matrix
+description: Check which Minecraft versions support each TitleManager feature and where client fallbacks apply.
+---
+
+The plugin requires **Java 25** or later and builds against Paper 26.3. The older adapters below require a server build that can run on Java 25.
+
+TitleManager Next prefers stable Bukkit/Spigot/Paper APIs whenever they expose every runtime feature TitleManager needs: titles, actionbar, player-list header/footer, and sidebar output. Direct NMS modules are selected only when the API fallback is incomplete for the detected runtime key. Unsupported old versions still fail closed when neither an API fallback nor a direct module can cover the required feature set.
+
+| Runtime                                                                           | Current status                                             | Notes                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Minecraft 1.17 through 26.3                                                                   | Supported through `bukkit-api`                             | Uses Bukkit titles, player list and scoreboard APIs. Actionbars use Paper when available and Spigot otherwise. This complete non-NMS fallback is preferred even when a matching exact NMS module is present.               |
+| Minecraft 1.20.2 / `v1_20_R2` and Minecraft 1.20.4 / `v1_20_R3`                   | Exact NMS modules packaged but not selected by default     | The exact modules remain service-loadable and packet-tested, but runtime selection chooses `bukkit-api` because the non-NMS API fallback already covers every required feature.             |
+| Minecraft 1.16.2 through 1.16.5 | Supported through `legacy-spigot-api` | [Spigot uses `v1_16_R2` for 1.16.2–3 and `v1_16_R3` for 1.16.4–5](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-1-16/). Both use the Spigot string header/footer API. Neither needs a packaged NMS module. |
+| Minecraft 1.12 through 1.16.1 / original NMS keys `v1_12_R1` through `v1_16_R1` | Supported through per-version `titlemanager-nms-*` modules | The existing version-keyed modules send player-list header/footer directly. Titles, actionbar, and sidebar continue to delegate to stable non-NMS APIs. |
+| Minecraft 1.8 through 1.11.2 / original NMS keys `v1_8_R1` through `v1_11_R1`   | Supported through per-version `titlemanager-nms-*` modules | Direct, version-keyed NMS code covers title packets, title timings, actionbar packets, and player-list header/footer. Sidebar still uses the Bukkit scoreboard API.                         |
+
+Spigot exposes `setPlayerListHeaderFooter` on the sampled 1.13 and later builds.
+The plugin retains its existing mixed routes through 1.16.1 for compatibility.
+The complete legacy API fallback is enabled specifically for `v1_16_R2` and
+`v1_16_R3`. The HUD simulation verifies every surface on 1.16.3 and 1.16.5,
+and checks selection on 1.16.2 and 1.16.4. These checks do not establish that
+an old server distribution can start on Java 25.
+
+The [HUD compatibility matrix](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/MATRIX.md)
+distinguishes runtime selection from packet delivery. It lists 32 matching
+server and client targets, the builds used for conversion and the gaps
+between verified releases.
+
+Use `/tm diagnostics` to confirm what the running server selected. The `direct-nms` capability reports whether any direct packet path is active; its detail lists which outputs are direct and, for partial modules, which outputs still delegate to fallback APIs.
+
+After the first actionbar send on Spigot, the `actionbar` detail identifies the Spigot ChatMessageType API if the Paper method was unavailable. The HUD diagnostics also report the first sidebar heading and row clipped to fit the server limits. A row that fits across the prefix and suffix produces no clipping warning.
+
+If startup enters safe mode after a runtime module was selected, diagnostics still reports that selected module and its capability statuses so the failing feature can be mapped back to the runtime support table. Earlier configuration-load failures, where no runtime module has been selected yet, report the runtime as inactive.
+
+## Direct NMS module rules
+
+Runtime selection must prefer a complete non-NMS fallback over any direct module. Direct factories are consulted only after the fallback reports at least one required runtime capability as unavailable.
+
+NMS factories must stay safe to load on every server version. Service discovery happens before runtime compatibility checks, so factory classes must not statically reference `net.minecraft`, CraftBukkit, or Mojang server classes. Keep server internals behind classes that are only constructed after the exact runtime key matches.
+
+Minecraft 1.20.2 / `v1_20_R2` and Minecraft 1.20.4 / `v1_20_R3` use `paperweight-userdev` to compile against version-specific internals and wire the reobfuscated outputs into the universal shadow jar. The universal plugin jar must not bundle `net.minecraft/**`, `com.mojang/**`, CraftBukkit, or Paper server classes; those come from the target server runtime.
+
+The legacy direct NMS modules cover the original TitleManager runtime keys `v1_8_R1`, `v1_8_R2`, `v1_8_R3`, `v1_9_R1`, `v1_9_R2`, `v1_10_R1`, `v1_11_R1`, `v1_12_R1`, `v1_13_R1`, `v1_13_R2`, `v1_14_R1`, `v1_15_R1`, and `v1_16_R1`. Each runtime key has its own Gradle module and compiles against the matching real Spigot server artifact from the ElMakers Maven mirror; there is no shared stub jar. Reflection is isolated to cached private-field writes for legacy `PacketPlayOutPlayerListHeaderFooter`, where Spigot did not expose a constructor or setter for header/footer components.
+
+## Adding old-version support
+
+Do not add NMS for a server line when Bukkit/Spigot/Paper already exposes all required features. When a direct module is needed:
+
+- implement a module for the exact NMS/runtime key;
+- keep ServiceLoader factories free of server-internal class references;
+- delegate surfaces with complete non-NMS APIs instead of replacing them with packet code;
+- mark unsupported surfaces unavailable rather than pretending they work;
+- add selector tests for the exact runtime key, adjacent non-matching versions, and API-preference behavior;
+- add MockBukkit or module-level tests proving diagnostics cannot report `direct-nms=available` until direct packet paths are actually implemented.

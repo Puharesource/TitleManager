@@ -1,0 +1,30 @@
+---
+id: api-reference
+title: API Reference
+description: Browse the generated Java and Kotlin references for TitleManager and learn how to build them locally.
+---
+
+TitleManager publishes local API reference sites as part of the Astro build.
+
+- <a href="/api/javadoc/index.html">JavaDoc reference</a> uses Dokka's JavaDoc publication for
+  Java-oriented Bukkit plugin integrations.
+- <a href="/api/bukkit/index.html">Dokka Kotlin reference</a> uses Dokka's HTML publication for
+  Kotlin-oriented Bukkit plugin integrations.
+- <a href="/api/core/index.html">Dokka Kotlin core reference</a> documents the
+  shared `titlemanager-core` artifact used by the Bukkit API and browser previews.
+
+The references are generated from `titlemanager-bukkit-api` and `titlemanager-core`, then copied into `build/docs/api/` by `./gradlew buildDocsSite`.
+
+## Build locally
+
+```bash
+./gradlew syncApiReferenceDocs buildDocsSite
+```
+
+The generated static routes are:
+
+| Reference         | Route                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| JavaDoc           | <a href="/api/javadoc/index.html">`/api/javadoc/index.html`</a>                                   |
+| Dokka Kotlin      | <a href="/api/bukkit/index.html">`/api/bukkit/index.html`</a>                                     |
+| Dokka Kotlin Core | <a href="/api/core/index.html">`/api/core/index.html`</a> |

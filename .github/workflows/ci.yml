@@ -38,7 +38,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.4'
+          bun-version: '1.5.0'
 
       - name: Install Doctor tools
         run: |
@@ -90,7 +90,7 @@ jobs:
         run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :testing:hud-simulation:bundleHudViewer
 
       - name: Check offline YAML completion against the packaged release
-        run: node docs/site/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
+        run: node website/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
 
       - name: Replay and export from the distributed Viewer
         run: scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip

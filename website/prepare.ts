@@ -1,3 +1,5 @@
+import "./scripts/generate-hud-chat.mjs"
+import "./scripts/generate-default-docs.mjs"
 import { createHash } from "node:crypto"
 import {
   rmSync,
@@ -16,7 +18,60 @@ const read = (p: string) => readFileSync(p, "utf8")
 const save = (name: string, data: unknown) =>
   writeFileSync("src/generated/" + name + ".json", JSON.stringify(data))
 mkdirSync("src/generated", { recursive: true })
-const apiVersion = read("../gradle.properties").match(/^titleManagerJvmVersion=(\S+)/m)?.[1]
+const topics = [
+  "introduction",
+  "configure-with-ai",
+  "migration-2-to-3",
+  "timings",
+  "timings-syntax",
+  "commands",
+  "broadcast-title-command",
+  "message-title-command",
+  "broadcast-actionbar-message-command",
+  "message-actionbar-command",
+  "scoreboard-toggle-command",
+  "list-animations-command",
+  "reload-command",
+  "version-command",
+  "server-administrators",
+  "setup",
+  "configuration",
+  "generated-defaults",
+  "placeholders",
+  "gradient-colors",
+  "permissions",
+  "animations",
+  "built-in-animation-examples",
+  "animation-playground",
+  "scripts",
+  "troubleshooting",
+  "developers",
+  "getting-started",
+  "title-messages",
+  "actionbar-messages",
+  "player-list",
+  "scoreboard",
+  "web-viewer",
+  "api-reference",
+  "runtime-support",
+]
+save(
+  "manual",
+  topics.map((id) => {
+    const source = read("manual/" + id + ".mdx")
+    const metadata = parse(source.split("---", 3)[1]) as {
+      id: string
+      title: string
+      description: string
+    }
+    if (metadata.id !== id || !metadata.title || !metadata.description)
+      throw Error("Invalid manual topic " + id)
+    return metadata
+  }),
+)
+const apiVersion =
+  process.env.TITLEMANAGER_JVM_VERSION ||
+  read("../gradle.properties").match(/^titleManagerJvmVersion=(\S+)/m)?.[1]
 if (!apiVersion) throw Error("Missing titleManagerJvmVersion in gradle.properties")
 // Only package the same build the publication job will run the examples against.
 rmSync("public/builds", { recursive: true, force: true })
@@ -27,9 +82,11 @@ function download(name: string, bytes: Uint8Array) {
   writeFileSync("public" + path, bytes)
   return path
 }
+const coreVersion = process.env.TITLEMANAGER_CORE_VERSION || apiVersion
+const release = process.env.TITLEMANAGER_SITE_BUILD === "1"
 let jar = ""
 let browser = ""
-if (process.env.TITLEMANAGER_SITE_BUILD === "1") {
+if (release) {
   const name = "TitleManager-" + apiVersion + ".jar"
   const bytes = readFileSync("../build/release-assets/" + name)
   const manifest = unzipSync(bytes, {
@@ -41,10 +98,40 @@ if (process.env.TITLEMANAGER_SITE_BUILD === "1") {
   )
     throw Error("Incompatible documentation build")
   jar = download(name, bytes)
-  const archive = "titlemanager-browser-" + apiVersion + ".zip"
-  browser = download(archive, readFileSync("../build/distributions/" + archive))
+  const archive = "titlemanager-browser-" + coreVersion + ".zip"
+  const packages = readFileSync("../build/distributions/" + archive)
+  browser = download(archive, packages)
+  // Use this revision's Kotlin/JS output without changing the checked-in development bundle.
+  const result = await Bun.build({ entrypoints: ["hud-entry.js"], target: "browser", minify: true })
+  if (!result.success) throw new AggregateError(result.logs, "HUD bundle failed")
+  await Bun.write("src/generated/hud.mjs", result.outputs[0])
+  const sidebar = unzipSync(packages, {
+    filter: ({ name }) => name.startsWith("@titlemanager/sidebar/"),
+  })
+  mkdirSync("src/generated/sidebar", { recursive: true })
+  for (const file of [
+    "TitleManager-minecraft-sidebar.mjs",
+    "TitleManager-minecraft-sidebar.d.mts",
+    "package.json",
+  ]) {
+    writeFileSync("src/generated/sidebar/" + file, sidebar["@titlemanager/sidebar/" + file])
+  }
+} else {
+  cpSync("vendor/hud-" + coreVersion + ".mjs", "src/generated/hud.mjs")
 }
-save("bukkit-api", { version: apiVersion, jar, browser })
+writeFileSync("src/generated/hud.d.mts", 'export * from "../../vendor/hud-3.0.0-SNAPSHOT.mjs"\n')
+save("bukkit-api", { version: apiVersion, jar, browser, coreVersion })
+rmSync("public/hud-preview", { recursive: true, force: true })
+if (release) {
+  cpSync("../build/docs/hud-preview", "public/hud-preview", { recursive: true })
+} else {
+  mkdirSync("public/hud-preview")
+  const sample = "https://titlemanager.tarkan.dev/hud-preview/"
+  writeFileSync(
+    "public/hud-preview/index.html",
+    `<!doctype html><title>HUD Viewer</title><meta http-equiv="refresh" content="0;url=${sample}"><a href="${sample}">Open the sample Viewer</a>`,
+  )
+}
 // The website and local Viewer use the very same HUD geometry, fonts and license.
 const viewer = "../testing/hud-client/src/jsMain/resources/"
 writeFileSync(
@@ -52,13 +139,20 @@ writeFileSync(
   read(viewer + "hud-dom.js") + "\nexport { drawBoard, drawBars, drawList }\n",
 )
 cpSync(viewer + "minecraft-hud.css", "src/generated/minecraft-hud.css")
-cpSync("../docs/site/static/fonts/minecraft", "src/generated/fonts", { recursive: true })
-cpSync("../docs/site/static/fonts/minecraft/LICENSE", "public/Minecraft-font-LICENSE.txt")
-for (const part of ["javadoc", "core", "bukkit"]) {
+cpSync("public/fonts/minecraft", "src/generated/fonts", { recursive: true })
+cpSync("public/fonts/minecraft/LICENSE", "public/Minecraft-font-LICENSE.txt")
+for (const part of ["javadoc", "core", "bukkit"] as const) {
   rmSync("public/api/" + part, { recursive: true, force: true })
-  for (const [name, bytes] of Object.entries(
-    unzipSync(readFileSync("vendor/" + part + "-" + apiVersion + ".zip")),
-  )) {
+  const api =
+    part === "bukkit"
+      ? "../platforms/bukkit/api/build/dokka/html"
+      : "../build/docs/api/" + (part === "core" ? "kotlin/titlemanager-core" : "javadoc")
+  const entries = release
+    ? readdirSync(api, { recursive: true, encoding: "utf8" })
+        .filter((file) => statSync(api + "/" + file).isFile())
+        .map((file) => [file.replaceAll("\\", "/"), readFileSync(api + "/" + file)] as const)
+    : Object.entries(unzipSync(readFileSync("vendor/" + part + "-" + coreVersion + ".zip")))
+  for (const [name, bytes] of entries) {
     if (name.endsWith("/") || name.includes("..") || name.startsWith("/")) continue
     const file = "public/api/" + part + "/" + name
     mkdirSync(file.slice(0, file.lastIndexOf("/")), { recursive: true })
