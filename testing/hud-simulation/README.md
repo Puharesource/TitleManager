@@ -224,7 +224,7 @@ a single stalled update and repeat the comparison without sleeping.
 ## Replay an Actionbar handoff
 
 Use the [four example files](../../skills/titlemanager-minecraft-config/examples/actionbar)
-with `usingConfig: true` in `advanced.yml`. The [Viewer walkthrough](../../docs/site/docs/web-viewer.mdx#replay-an-actionbar-handoff)
+with `usingConfig: true` in `advanced.yml`. The [Viewer walkthrough](../../website/manual/web-viewer.mdx#replay-an-actionbar-handoff)
 covers the Welcome, the scheduled replacement and suspension. A suspension affects only the selected
 player and ends on disconnect. Try sending a five-second message during ten seconds of suspension.
 
@@ -369,7 +369,7 @@ the supplied files, the viewer reports the error and tries defaults.
 
 ## Verify the browser sample
 
-`./gradlew :testing:hud-simulation:prepareHudPreview` creates `docs/site/static/hud-preview/`.
+`./gradlew :testing:hud-simulation:prepareHudPreview` creates `build/docs/hud-preview/`.
 Open its `index.html` directly or use `/hud-preview/` in the built docs. The docs build runs this task
 and packages only the Viewer assets and a set of precomputed Viewer responses.
 Each version gets a fresh run of the same [Scenario](src/main/kotlin/SamplePreview.kt)

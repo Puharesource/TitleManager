@@ -145,7 +145,7 @@ tasks.register<Sync>("prepareHudPreview") {
     description = "Bundle the Viewer and the version-specific sample replays for the documentation site."
     from(prepareViewer) { exclude("scenario.js") }
     from(sampleReplays)
-    into(rootProject.layout.projectDirectory.dir("docs/site/static/hud-preview"))
+    into(rootProject.layout.buildDirectory.dir("docs/hud-preview"))
 }
 
 val spigot17 = sourceSets.create("spigot17") {

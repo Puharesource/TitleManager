@@ -1,0 +1,54 @@
+.prompt {
+  margin-bottom: 1rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.actions button {
+  background: var(--key-rose);
+  color: white;
+  padding: 0.7rem 1rem;
+  font: inherit;
+  font-weight: bold;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: var(--rose);
+}
+
+.prompt summary {
+  margin-top: 0.5rem;
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.prompt :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.prompt button:focus-visible {
+  outline-color: var(--ink);
+}
+
+.prompt textarea {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  width: 100%;
+  resize: vertical;
+  font: 0.9rem/1.5 var(--font-mono);
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun prepare.ts && astro dev",
     "build": "bun prepare.ts && astro build",
+    "build:release": "bun run build && node --test scripts/hud-chat.test.mjs && bun stage-pages.ts && node --test scripts/manual.test.mjs",
     "preview": "vp preview",
     "lighthouse": "node lighthouse.mjs",
     "test": "bun prepare.ts && vp test run",
@@ -17,6 +18,8 @@
     "verify": "vp run check && vp run test && vp run test:browser"
   },
   "dependencies": {
+    "@astrojs/mdx": "8.2.1",
+    "@astrojs/react": "7.1.11",
     "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource/bricolage-grotesque": "^6.0.1",
     "@fontsource/jetbrains-mono": "^6.0.1",
@@ -29,6 +32,8 @@
     "@ui-sdk/web": "^0.1.0-beta.26",
     "astro": "^7.5.3",
     "fflate": "^0.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "shiki": "4.8.2",
     "tailwindcss": "^4.3.5",
     "yaml": "^2.9.1"
@@ -41,9 +46,12 @@
     "@shadcn/lint": "^0.2.5",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "entities": "9.0.0",
     "typescript": "7.1.2",
-    "vite-plus": "1.12.0"
+    "vite-plus": "1.12.0",
+    "yaml-language-server": "2.0.0"
   },
   "overrides": {
     "css-what": "8.1.0",

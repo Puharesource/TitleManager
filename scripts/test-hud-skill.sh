@@ -9,7 +9,7 @@ if [ "$#" -gt 0 ]; then
   # The release ZIP is the CLI source, independent of the current branch.
   HUD_RELEASE_ASSETS=$(cd "$1" && pwd)
   export HUD_RELEASE_ASSETS
-  node --test docs/site/scripts/hud-chat.test.mjs
+  node --test website/scripts/hud-chat.test.mjs
   unzip -q "$HUD_RELEASE_ASSETS/$skill.zip" -d "$staging/project"
   source_dir="./$skill"
   expected="$source_dir"

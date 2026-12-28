@@ -37,8 +37,8 @@ tasks.register<Sync>("viewerDistribution") {
         include("*.js")
     }
     from("src/jsMain/resources")
-    from(rootProject.file("docs/site/static/img/titlemanager_logo.svg"))
-    from(rootProject.file("docs/site/static/fonts/minecraft")) {
+    from(rootProject.file("website/public/img/titlemanager_logo.svg"))
+    from(rootProject.file("website/public/fonts/minecraft")) {
         into("fonts")
     }
     into(layout.buildDirectory.dir("viewer"))

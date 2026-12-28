@@ -52,18 +52,15 @@ jobs:
         env:
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
-          ./gradlew buildDocsSite preparePluginReleaseJar syncPublicMavenRepository bundleBrowserPackages \
-            :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest \
-            :minecraft:core:dokkaGeneratePublicationHtml :platforms:bukkit:api:dokkaGeneratePublicationHtml \
-            :platforms:bukkit:api:dokkaGeneratePublicationJavadoc :testing:hud-client:compileProductionExecutableKotlinJs
-          sh website/import-plugin.sh
+          ./gradlew buildDocsSite syncPublicMavenRepository \
+            :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest
 
       - name: Verify the website and its examples against this build
         working-directory: website
         env:
           TITLEMANAGER_SITE_BUILD: '1'
+          TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
-          bun install --frozen-lockfile
           bunx playwright install --with-deps chromium
           bun verify-gradients.ts
           python3 ../scripts/contracts/presentation.py --jvm-browser

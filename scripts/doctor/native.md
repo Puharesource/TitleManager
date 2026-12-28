@@ -32,7 +32,7 @@ projects when a shared dependency changes.
   retains the full browser tests, build and snippet verification.
 - Viewer changes rerun Gradle's `buildWebViewer` against the generated
   Kotlin/JS library, including `tsc --noEmit` and Vite. Keep the existing
-  Docusaurus and packaged schema verification in [CI](../../.github/workflows/ci.yml).
+  Astro manual and packaged schema verification in [CI](../../.github/workflows/ci.yml).
 
 Exit 0 means the selected checks succeeded or the scanner explicitly reported
 no applicable checks. Exit 1 means a check failed. Exit 2 reports a usage

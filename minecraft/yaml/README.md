@@ -44,6 +44,6 @@ Mappings require scalar keys. A `<<` merge accepts a mapping or sequence of mapp
 
 ## Migration and verification
 
-Reading never rewrites a file. For a server installation, use the [offline conversion](../../docs/site/docs/scoreboard.mdx#preview-and-convert-a-multiline-sidebar) to preview row order and score visibility in each world. The converter reverses only legacy content. Reapplying leaves structured layouts intact.
+Reading never rewrites a file. For a server installation, use the [offline conversion](../../website/manual/scoreboard.mdx#preview-and-convert-a-multiline-sidebar) to preview row order and score visibility in each world. The converter reverses only legacy content. Reapplying leaves structured layouts intact.
 
 Run `./gradlew :minecraft:yaml:allTests` for JVM and Node, then `python3 scripts/contracts/check.py` for the published example.

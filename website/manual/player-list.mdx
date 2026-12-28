@@ -1,0 +1,56 @@
+---
+id: player-list
+title: Player List
+description: Update player list headers and footers in Java or Kotlin with the TitleManager API.
+---
+
+
+The player-list header and footer are displayed above and below the <kbd>TAB</kbd> player list.
+
+## Setting the header and footer
+
+<div data-tabs="">
+<section data-tab="Java">
+
+```java
+TitleManagerSession session = api.setPlayerListHeaderAndFooter(
+                player,
+                "My Server",
+                "Online: %{online}/%{max}"
+            );
+```
+
+</section>
+<section data-tab="Kotlin">
+
+```kotlin
+val session = api.setPlayerListHeaderAndFooter(
+                player,
+                header = "My Server",
+                footer = "Online: %{online}/%{max}"
+            )
+```
+
+</section>
+</div>
+
+## Clearing the header and footer
+
+<div data-tabs="">
+<section data-tab="Java">
+
+```java
+api.clearPlayerListHeaderAndFooter(player);
+```
+
+</section>
+<section data-tab="Kotlin">
+
+```kotlin
+api.clearPlayerListHeaderAndFooter(player)
+```
+
+</section>
+</div>
+
+Closing the returned session clears the player-list text if that session is still active.

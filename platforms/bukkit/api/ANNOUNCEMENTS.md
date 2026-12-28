@@ -19,7 +19,7 @@ val events = notices.register("events", options)
 events.next()
 ```
 
-This sends chat after two ticks, then repeats the activation every five elapsed minutes. Register the options under a different id to start a second clock with its own selection history. Closing `events` stops that schedule and its pending deliveries. The [Java and Kotlin examples](../../../docs/site/docs/developers.mdx#send-and-schedule-announcements) cover named overrides, selection and on-demand sends. The [external consumers](../../../scripts/contracts/consumer/bukkit/src/main) run against the packaged plugin.
+This sends chat after two ticks, then repeats the activation every five elapsed minutes. Register the options under a different id to start a second clock with its own selection history. Closing `events` stops that schedule and its pending deliveries. The [Java and Kotlin examples](../../../website/manual/developers.mdx#send-and-schedule-announcements) cover named overrides, selection and on-demand sends. The [external consumers](../../../scripts/contracts/consumer/bukkit/src/main) run against the packaged plugin.
 
 ## Resolve a design for live use or preview
 

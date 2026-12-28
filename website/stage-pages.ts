@@ -7,10 +7,12 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs"
-import { browser, jar, version } from "./src/generated/bukkit-api.json"
+import { browser, jar, version, coreVersion } from "./src/generated/bukkit-api.json"
 import { dokkaPage } from "./api-pages"
 
-const legacy = "../docs/site/build"
+import topics from "./src/generated/manual.json"
+
+const aliases = "../build/docs/aliases"
 const output = "../build/pages"
 const redirects: Record<string, string> = {
   "actionbar-messages": "docs/actionbar",
@@ -81,22 +83,8 @@ for (const name of new Bun.Glob("**/*.html").scanSync(output)) {
   const hints = Array.from(modules, (src) => `<link rel="modulepreload" href="${src}">`).join("")
   writeFileSync(file, html.replace("</head>", hints + "</head>"))
 }
-// Keep the full standalone Viewer and existing release and API URLs. Astro owns all other pages.
-for (const asset of [
-  "web-viewer.html",
-  "assets",
-  "fonts",
-  "img",
-  "hud-preview",
-  "hud-designer",
-  "api/kotlin",
-]) {
-  cpSync(legacy + "/" + asset, output + "/" + asset, {
-    recursive: true,
-    force: false,
-    errorOnExist: true,
-  })
-}
+// Keep the original API addresses alongside the current per-module URLs.
+cpSync("../build/docs/api/kotlin", output + "/api/kotlin", { recursive: true })
 // The old Kotlin links still serve Dokka pages. Give them the same initial
 // tab state and signature layout as the current API docs.
 for (const name of new Bun.Glob("**/*.html").scanSync(output + "/api/kotlin")) {
@@ -105,16 +93,8 @@ for (const name of new Bun.Glob("**/*.html").scanSync(output + "/api/kotlin")) {
   writeFileSync(file, dokkaPage(readFileSync(file, "utf8")))
 }
 
-// The legacy Web Viewer header has a fixed logo height but measures its width
-// from the SVG. Reserve its square footprint before the image arrives.
-const webViewer = output + "/web-viewer.html"
-writeFileSync(
-  webViewer,
-  readFileSync(webViewer, "utf8").replace(
-    "</head>",
-    "<style>.navbar__logo { aspect-ratio: 1 }</style></head>",
-  ),
-)
+// The public URL has no trailing slash. Keep the same file in the release ZIP.
+cpSync(output + "/manual/web-viewer/index.html", output + "/web-viewer.html")
 
 // Pages serves only the sample replay. The standalone viewer can also connect
 // to a live server and must keep its own controls.
@@ -138,11 +118,21 @@ writeFileSync(
     </style></head>`,
     ),
 )
-for (const file of readdirSync(legacy)) {
-  if (!file.endsWith(".html") || ["404.html", "web-viewer.html"].includes(file)) continue
-  const slug = file.slice(0, -5)
-  if (!(slug in redirects) && !existsSync(output + "/" + slug + "/index.html") && slug !== "index")
-    throw Error("Unmapped legacy page " + file)
+// Cloudflare uses the existing redirects. Static release hosts can serve the
+// original flat filenames directly, including their in-page bookmarks.
+rmSync(aliases, { recursive: true, force: true })
+for (const { id } of topics) {
+  if (id === "introduction" || id === "web-viewer") continue
+  if (!(id in redirects) && !existsSync(output + "/" + id + "/index.html"))
+    throw Error("Unmapped manual page " + id)
+  cpSync(output + "/manual/" + id + "/index.html", aliases + "/" + id + ".html")
+}
+for (const name of ["dokka", "javadoc"]) {
+  const target = "/" + redirects[name] + "/index.html"
+  writeFileSync(
+    aliases + "/" + name + ".html",
+    `<!doctype html><meta charset="utf-8"><title>TitleManager API</title><a href="${target}">Open API reference</a><iframe title="API reference" src="${target}" style="width:100%;height:92vh;border:none"></iframe>`,
+  )
 }
 const rules: string[] = []
 for (const [from, to] of Object.entries(redirects)) {
@@ -161,7 +151,7 @@ if (
 if (
   !browser ||
   !readFileSync(output + browser).equals(
-    readFileSync("../build/distributions/titlemanager-browser-" + version + ".zip"),
+    readFileSync("../build/distributions/titlemanager-browser-" + coreVersion + ".zip"),
   )
 )
   throw Error("Pages must ship the tested browser packages")

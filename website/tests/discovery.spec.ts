@@ -24,6 +24,7 @@ test("the sitemap covers every page and each canonical URL resolves to distinct 
       !file.endsWith("/navigation.html") &&
       !redirects.has(file) &&
       file !== "404.html" &&
+      file !== "hud-preview/index.html" &&
       file !== "features/index.html" &&
       !file.startsWith("learn/"),
   )
