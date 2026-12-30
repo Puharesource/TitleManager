@@ -224,55 +224,133 @@ jobs:
           path: build/spigot/
           if-no-files-found: error
 
-  marketplaces:
-    name: Publish to ${{ matrix.site }}
+  # Separate jobs keep each runner limited to a single site's credential.
+  # Only CurseForge and Voxel Shop need to record deployments for retries.
+  hangar:
+    name: Publish to Hangar
     needs: publish
     if: >-
       ${{ !cancelled() && vars.ENABLE_PUBLISHING == 'true' &&
-      ((needs.publish.result == 'success' && needs.publish.outputs.marketplace_tag != '') ||
+      ((needs.publish.result == 'success' && needs.publish.outputs.marketplace_tag != '' &&
+      contains(fromJSON(needs.publish.outputs.destinations || '[]'), 'hangar')) ||
       (inputs.operation == 'retry-marketplace' && github.ref == 'refs/heads/main' &&
-      contains(fromJSON('["hangar","modrinth","curseforge","voxel-shop"]'), inputs.destination))) }}
-    strategy:
-      fail-fast: false
-      matrix:
-        site: ${{ fromJSON(inputs.operation == 'retry-marketplace' && format('[{0}]', toJSON(inputs.destination)) || needs.publish.outputs.destinations) }}
+      inputs.destination == 'hangar')) }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 12
     concurrency:
-      group: marketplace-${{ matrix.site }}-${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+      group: marketplace-hangar-${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - &checkout-site
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check switch and publish the verified original JAR
+        shell: bash
+        env:
+          SITE: hangar
+          RELEASE_TAG: ${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+          OPERATION: ${{ inputs.operation }}
+          ENABLED: ${{ vars.ENABLE_HANGAR_PUBLISHING }}
+          PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          SITE_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+        run: &publish-site |
+          echo "### $SITE" >> "$GITHUB_STEP_SUMMARY"
+          python3 -B .github/scripts/marketplaces.py "$SITE" "$RELEASE_TAG" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  modrinth:
+    name: Publish to Modrinth
+    needs: publish
+    if: >-
+      ${{ !cancelled() && vars.ENABLE_PUBLISHING == 'true' &&
+      ((needs.publish.result == 'success' && needs.publish.outputs.marketplace_tag != '' &&
+      contains(fromJSON(needs.publish.outputs.destinations || '[]'), 'modrinth')) ||
+      (inputs.operation == 'retry-marketplace' && github.ref == 'refs/heads/main' &&
+      inputs.destination == 'modrinth')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 12
+    concurrency:
+      group: marketplace-modrinth-${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - *checkout-site
+      - name: Check switch and publish the verified original JAR
+        shell: bash
+        env:
+          SITE: modrinth
+          RELEASE_TAG: ${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+          OPERATION: ${{ inputs.operation }}
+          ENABLED: ${{ vars.ENABLE_MODRINTH_PUBLISHING }}
+          PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          SITE_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: *publish-site
+
+  curseforge:
+    name: Publish to CurseForge
+    needs: publish
+    if: >-
+      ${{ !cancelled() && vars.ENABLE_PUBLISHING == 'true' &&
+      ((needs.publish.result == 'success' && needs.publish.outputs.marketplace_tag != '' &&
+      contains(fromJSON(needs.publish.outputs.destinations || '[]'), 'curseforge')) ||
+      (inputs.operation == 'retry-marketplace' && github.ref == 'refs/heads/main' &&
+      inputs.destination == 'curseforge')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 12
+    concurrency:
+      group: marketplace-curseforge-${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
       cancel-in-progress: false
     permissions:
       contents: read
       deployments: write
-    env:
-      SITE: ${{ matrix.site }}
-      RELEASE_TAG: ${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
+      - *checkout-site
       - name: Check switch and publish the verified original JAR
-        env:
-          ENABLED: >-
-            ${{ vars[matrix.site == 'hangar' && 'ENABLE_HANGAR_PUBLISHING' ||
-            matrix.site == 'modrinth' && 'ENABLE_MODRINTH_PUBLISHING' ||
-            matrix.site == 'curseforge' && 'ENABLE_CURSEFORGE_PUBLISHING' ||
-            'ENABLE_VOXEL_SHOP_PUBLISHING'] }}
-          OPERATION: ${{ inputs.operation }}
-          PROJECT_ID: >-
-            ${{ vars[matrix.site == 'hangar' && 'HANGAR_PROJECT_ID' ||
-            matrix.site == 'modrinth' && 'MODRINTH_PROJECT_ID' ||
-            matrix.site == 'curseforge' && 'CURSEFORGE_PROJECT_ID' ||
-            'VOXEL_SHOP_RESOURCE_ID'] }}
-          SITE_TOKEN: >-
-            ${{ secrets[matrix.site == 'hangar' && 'HANGAR_API_TOKEN' ||
-            matrix.site == 'modrinth' && 'MODRINTH_TOKEN' ||
-            matrix.site == 'curseforge' && 'CURSEFORGE_TOKEN' ||
-            'VOXEL_SHOP_API_KEY'] }}
-          GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: |
-          echo "### $SITE" >> "$GITHUB_STEP_SUMMARY"
-          python3 -B .github/scripts/marketplaces.py "$SITE" "$RELEASE_TAG" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          SITE: curseforge
+          RELEASE_TAG: ${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+          OPERATION: ${{ inputs.operation }}
+          ENABLED: ${{ vars.ENABLE_CURSEFORGE_PUBLISHING }}
+          PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          SITE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: *publish-site
+
+  voxel-shop:
+    name: Publish to Voxel Shop
+    needs: publish
+    if: >-
+      ${{ !cancelled() && vars.ENABLE_PUBLISHING == 'true' &&
+      ((needs.publish.result == 'success' && needs.publish.outputs.marketplace_tag != '' &&
+      contains(fromJSON(needs.publish.outputs.destinations || '[]'), 'voxel-shop')) ||
+      (inputs.operation == 'retry-marketplace' && github.ref == 'refs/heads/main' &&
+      inputs.destination == 'voxel-shop')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 12
+    concurrency:
+      group: marketplace-voxel-shop-${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - *checkout-site
+      - name: Check switch and publish the verified original JAR
+        shell: bash
+        env:
+          SITE: voxel-shop
+          RELEASE_TAG: ${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+          OPERATION: ${{ inputs.operation }}
+          ENABLED: ${{ vars.ENABLE_VOXEL_SHOP_PUBLISHING }}
+          PROJECT_ID: ${{ vars.VOXEL_SHOP_RESOURCE_ID }}
+          SITE_TOKEN: ${{ secrets.VOXEL_SHOP_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: *publish-site

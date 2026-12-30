@@ -52,31 +52,46 @@ jobs:
           path: build/listings/
           if-no-files-found: error
 
-  synchronize:
+  hangar:
+    name: Sync Hangar description
     needs: render
     if: vars.ENABLE_PUBLISHING == 'true'
     runs-on: ubuntu-latest
     environment: production
-    strategy:
-      fail-fast: false
-      matrix:
-        site: [modrinth, hangar]
-    env:
-      SITE: ${{ matrix.site }}
     steps:
-      - uses: actions/checkout@v7
+      - &checkout-site
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Apply only the enabled project description
         shell: bash
         env:
-          ENABLED: ${{ vars[matrix.site == 'hangar' && 'ENABLE_HANGAR_LISTING_SYNC' || 'ENABLE_MODRINTH_LISTING_SYNC'] }}
-          PROJECT_ID: ${{ vars[matrix.site == 'hangar' && 'HANGAR_PROJECT_ID' || 'MODRINTH_PROJECT_ID'] }}
-          SITE_TOKEN: ${{ secrets[matrix.site == 'hangar' && 'HANGAR_API_TOKEN' || 'MODRINTH_TOKEN'] }}
+          SITE: hangar
+          ENABLED: ${{ vars.ENABLE_HANGAR_LISTING_SYNC }}
+          PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
+          SITE_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
           MEDIA_URL: ${{ needs.render.outputs.media }}
-        run: |
+        run: &sync-description |
           if [[ "$ENABLED" != true ]]; then
             echo "Skipped $SITE description sync because it is disabled." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           python3 -B .github/scripts/sync_listings.py "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  modrinth:
+    name: Sync Modrinth description
+    needs: render
+    if: vars.ENABLE_PUBLISHING == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - *checkout-site
+      - name: Apply only the enabled project description
+        shell: bash
+        env:
+          SITE: modrinth
+          ENABLED: ${{ vars.ENABLE_MODRINTH_LISTING_SYNC }}
+          PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          SITE_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MEDIA_URL: ${{ needs.render.outputs.media }}
+        run: *sync-description
