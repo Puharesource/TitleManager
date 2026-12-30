@@ -6,7 +6,7 @@ import re
 import sys
 
 VERSION_RE = re.compile(
-    r"^v?(?P<version>\d+\.\d+\.\d+(?:-(?P<channel>alpha|beta)\.\d+)?)$"
+    r"^v(?P<version>\d+\.\d+\.\d+(?:-(?P<channel>alpha|beta)\.\d+)?)$"
 )
 SHORT_SHA = os.environ.get("GITHUB_SHA", "")[:7]
 REF_TYPE = os.environ.get("GITHUB_REF_TYPE", "")

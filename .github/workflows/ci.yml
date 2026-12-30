@@ -56,6 +56,13 @@ jobs:
       - name: Check HUD performance comparison rules
         run: python3 .github/scripts/test_compare_hud.py
 
+      - name: Test release routing and simulated uploads offline
+        run: |
+          python3 -B .github/scripts/test_publishing.py
+          python3 -B .github/scripts/test_spigot.py
+          python3 -B .github/scripts/test_marketplaces.py
+          python3 -B .github/scripts/test_listings.py
+
       - name: Install only the public HUD Designer skill
         run: scripts/test-hud-skill.sh
 
@@ -89,11 +96,40 @@ jobs:
       - name: Package verified outputs
         run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :testing:hud-simulation:bundleHudViewer
 
+      - name: Preview the packaged JAR and stable release notes without publishing
+        run: |
+          tag=$(awk '/^## 3\.[0-9]+\.[0-9]+( |$)/ { print "v" $2; exit }' CHANGELOG.md)
+          python3 -B .github/scripts/spigot.py "$tag" build/spigot-preview --preview >> "$GITHUB_STEP_SUMMARY"
+          python3 -B .github/scripts/marketplaces.py --preview "$tag" build/marketplace-preview build/release-assets/TitleManager-*.jar >> "$GITHUB_STEP_SUMMARY"
+          cp -R build/spigot-preview build/marketplace-preview/spigotmc
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: marketplace-preview
+          path: build/marketplace-preview/
+          if-no-files-found: error
+
       - name: Check offline YAML completion against the packaged release
         run: node website/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
 
       - name: Replay and export from the distributed Viewer
         run: scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
+
+      - name: Capture the five homepage examples for marketplace listings
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          (cd website && bun run build && ./node_modules/.bin/playwright install chromium --only-shell)
+          NODE_PATH="$PWD/website/node_modules" node scripts/capture-listings.cjs build/listing-preview
+          python3 -B .github/scripts/listings.py build/listing-preview
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: listing-preview
+          path: build/listing-preview/
+          if-no-files-found: error
 
       - name: Install and verify the archived skill
         run: scripts/test-hud-skill.sh build/release-assets/hud-designer

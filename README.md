@@ -218,7 +218,7 @@ website/                    Astro website, documentation and Playground
 - `vX.Y.Z-beta.N` publishes a Beta release.
 - `vX.Y.Z` publishes a stable release.
 
-Publishing is intentionally gated by repository configuration so the imported `main` branch can be validated before public deploys are switched on.
+Publishing requires the repository publishing switch. Numbered 3.x releases can upload the same verified JAR to Modrinth, CurseForge and Voxel Shop. Each destination is enabled separately. See [publishing on plugin sites](docs/plugin-publishing.md) for setup, previews, retries and manual SpigotMC submission.
 
 ## License
 

@@ -1,0 +1,82 @@
+name: Marketplace listings
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/marketplace/**'
+      - '.github/scripts/listings.py'
+      - '.github/scripts/sync_listings.py'
+      - '.github/scripts/marketplaces.py'
+      - '.github/scripts/release_notes.py'
+      - 'gradle.properties'
+      - 'apps/bukkit-plugin/build.gradle.kts'
+      - 'LICENSE.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-listings
+  cancel-in-progress: false
+
+jobs:
+  render:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      media: ${{ steps.render.outputs.media }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - name: Render manual listings with reviewed media
+        id: render
+        run: |
+          revision=$(git log -1 --format=%H -- docs/marketplace/media)
+          test -n "$revision"
+          media="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$revision/docs/marketplace/media"
+          mkdir -p build/listings
+          cp -R docs/marketplace/media build/listings/
+          python3 -B .github/scripts/listings.py build/listings --media-url "$media"
+          echo "media=$media" >> "$GITHUB_OUTPUT"
+          echo 'Review the listings artifact for CurseForge, Voxel Shop, SpigotMC and optional BuiltByBit. No JAR was published.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: listings
+          path: build/listings/
+          if-no-files-found: error
+
+  synchronize:
+    needs: render
+    if: vars.ENABLE_PUBLISHING == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [modrinth, hangar]
+    env:
+      SITE: ${{ matrix.site }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Apply only the enabled project description
+        shell: bash
+        env:
+          ENABLED: ${{ vars[matrix.site == 'hangar' && 'ENABLE_HANGAR_LISTING_SYNC' || 'ENABLE_MODRINTH_LISTING_SYNC'] }}
+          PROJECT_ID: ${{ vars[matrix.site == 'hangar' && 'HANGAR_PROJECT_ID' || 'MODRINTH_PROJECT_ID'] }}
+          SITE_TOKEN: ${{ secrets[matrix.site == 'hangar' && 'HANGAR_API_TOKEN' || 'MODRINTH_TOKEN'] }}
+          MEDIA_URL: ${{ needs.render.outputs.media }}
+        run: |
+          if [[ "$ENABLED" != true ]]; then
+            echo "Skipped $SITE description sync because it is disabled." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 -B .github/scripts/sync_listings.py "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

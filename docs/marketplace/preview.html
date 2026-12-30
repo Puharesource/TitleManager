@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TitleManager · Listing preview</title>
+<style>
+  :root { color-scheme: dark; font: 17px/1.6 system-ui, sans-serif; background: #040613; color: #bfc8ec; }
+  body { max-width: 800px; margin: auto; padding: 1rem 5% 3rem; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1em;
+    font: bold .8rem system-ui; text-transform: uppercase; letter-spacing: .1em; color: #9abfff; }
+  button { background: transparent; border: 1px solid #556294; border-radius: 6px; padding: .6em 1em; cursor: pointer; }
+  button:hover, button:focus-visible { background: #374675; }
+  h2 { color: #ffb5c2; line-height: 1.2; margin-top: 1.6em; }
+  ul { padding-left: 1.25em; }
+  li { margin: .45em 0; }
+  li::marker { color: #ff859a; }
+  strong { color: #f7f8ff; }
+  a { color: #9abfff; text-underline-offset: .15em; }
+  code { font-size: .92em; color: #f7f8ff; overflow-wrap: anywhere; }
+  pre { background: #101630; padding: 1em; overflow: auto; }
+  img, canvas { display: block; width: 100%; height: auto; margin-bottom: 1.8rem; }
+  canvas, .still img[src$=".gif"] { display: none; }
+  .still canvas { display: block; }
+</style>
+<header>Listing preview <button hidden>Show stills</button></header>
+<main>
+<!-- listing -->
+</main>
+<script>
+  const button = document.querySelector("button");
+  function motion(still) {
+    document.body.classList.toggle("still", still);
+    button.textContent = still ? "Play animations" : "Show stills";
+  }
+  for (const image of document.querySelectorAll('img[src$=".gif"]')) {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", image.alt);
+    image.after(canvas);
+    image.decode().then(() => {
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext("2d").drawImage(image, 0, 0);
+    });
+  }
+  button.hidden = !document.querySelector("canvas");
+  button.onclick = () => motion(!document.body.classList.contains("still"));
+  motion(matchMedia("(prefers-reduced-motion: reduce)").matches);
+</script>
+</html>
