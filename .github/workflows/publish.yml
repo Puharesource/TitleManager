@@ -6,24 +6,57 @@ on:
       - main
     tags:
       - 'v*'
+    paths-ignore:
+      - 'docs/marketplace/**'
+      - 'docs/plugin-publishing.md'
+      - '.github/workflows/listings.yml'
+      - '.github/scripts/sync_listings.py'
+      - '.github/scripts/listings.py'
+      - '.github/scripts/test_listings.py'
+      - 'scripts/capture-listings.cjs'
   workflow_dispatch:
     inputs:
-      publish_spigot:
-        description: 'Publish to SpigotMC using SPIGOT_* secrets/variables'
+      operation:
+        description: Action to run
+        required: true
+        type: choice
+        options:
+          - prepare-spigot
+          - retry-marketplace
+          - publish
+      destination:
+        description: Site for retry-marketplace
+        type: choice
+        options:
+          - hangar
+          - modrinth
+          - curseforge
+          - voxel-shop
+      marketplace_tag:
+        description: Existing public 3.x tag or Hangar snapshot tag
+        type: string
+      spigot_tag:
+        description: Existing stable tag for prepare-spigot (e.g. v3.0.0)
         required: false
-        default: false
-        type: boolean
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: publish-${{ github.ref_type == 'tag' && github.ref_name || 'main-snapshot' }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  group: publish-${{ inputs.operation == 'retry-marketplace' && github.run_id || inputs.operation == 'prepare-spigot' && 'spigot-preparation' || github.ref_type == 'tag' && github.ref_name || 'main-snapshot' }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' && inputs.operation != 'retry-marketplace' }}
 
 jobs:
   publish:
-    if: vars.ENABLE_PUBLISHING == 'true'
+    concurrency:
+      group: github-release-${{ github.ref_type == 'tag' && 'numbered' || 'snapshot' }}
+      cancel-in-progress: false
+    if: vars.ENABLE_PUBLISHING == 'true' && (github.event_name == 'push' || inputs.operation == 'publish')
+    outputs:
+      marketplace_tag: ${{ steps.public.outputs.marketplace_tag }}
+      destinations: ${{ steps.public.outputs.destinations }}
+      spigot_tag: ${{ steps.public.outputs.spigot_tag }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -50,10 +83,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-
       - name: Derive release context
         id: context
         run: python3 .github/scripts/derive-release-context.py >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release notes
+        env:
+          VERSION: ${{ steps.context.outputs.version }}
+          SNAPSHOT: ${{ steps.context.outputs.snapshot }}
+        run: |
+          mkdir -p build
+          if [ "$SNAPSHOT" = "true" ]; then
+            git log -1 --pretty=%B > build/release-notes.md
+          else
+            python3 .github/scripts/release_notes.py "$VERSION" > build/release-notes.md
+          fi
 
       - name: Validate publishing configuration
         env:
@@ -61,15 +105,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
-          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
         run: |
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID repository variable"; exit 1; }
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
           test -n "$R2_ACCESS_KEY_ID" || { echo "Missing R2_ACCESS_KEY_ID secret"; exit 1; }
           test -n "$R2_SECRET_ACCESS_KEY" || { echo "Missing R2_SECRET_ACCESS_KEY secret"; exit 1; }
-          test -n "$HANGAR_PROJECT_ID" || { echo "Missing HANGAR_PROJECT_ID repository variable"; exit 1; }
-          test -n "$HANGAR_API_TOKEN" || { echo "Missing HANGAR_API_TOKEN secret"; exit 1; }
 
       - name: Generate the release-specific HUD Designer reference
         run: >-
@@ -101,59 +141,32 @@ jobs:
           scripts/test-hud-viewer.sh build/github-release-assets/titlemanager-viewer-${{ steps.context.outputs.gradle_version }}.zip
           python3 .github/scripts/write-checksums.py build/github-release-assets/*
 
-      - name: Prepare release notes
-        id: notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
-          SNAPSHOT: ${{ steps.context.outputs.snapshot }}
-        run: |
-          if [ "$SNAPSHOT" = "true" ]; then
-            git log -1 --pretty=%B > build/release-notes.md
-          elif gh release view "$RELEASE_TAG" --json body --jq .body > build/release-notes.md 2>/dev/null; then
-            true
-          else
-            gh api repos/${{ github.repository }}/releases/generate-notes -f tag_name="$RELEASE_TAG" --jq .body > build/release-notes.md
-          fi
-          {
-            echo 'body<<EOF'
-            cat build/release-notes.md
-            echo EOF
-          } >> "$GITHUB_OUTPUT"
-
       - name: Create snapshot tag if needed
         if: steps.context.outputs.snapshot == 'true'
         run: |
           if git rev-parse "refs/tags/${{ steps.context.outputs.release_tag }}" >/dev/null 2>&1; then
-            echo "Snapshot tag already exists locally"
+            echo "Checking the existing snapshot tag."
           elif git ls-remote --exit-code --tags origin "refs/tags/${{ steps.context.outputs.release_tag }}" >/dev/null 2>&1; then
             git fetch origin "refs/tags/${{ steps.context.outputs.release_tag }}:refs/tags/${{ steps.context.outputs.release_tag }}"
           else
             git tag "${{ steps.context.outputs.release_tag }}" "$GITHUB_SHA"
             git push origin "refs/tags/${{ steps.context.outputs.release_tag }}"
           fi
+          test "$(git rev-parse 'refs/tags/${{ steps.context.outputs.release_tag }}^{commit}')" = "$GITHUB_SHA"
 
-      - name: Create or update GitHub Release
+      - name: Create a new GitHub draft with verified assets
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
           RELEASE_NAME: ${{ steps.context.outputs.release_name }}
           PRERELEASE: ${{ steps.context.outputs.prerelease }}
-          SNAPSHOT: ${{ steps.context.outputs.snapshot }}
         run: |
-          release_args=()
-          if [ "$PRERELEASE" = "true" ]; then
-            release_args+=(--prerelease)
-          fi
-          if [ "$SNAPSHOT" != "true" ]; then
-            release_args+=(--draft)
-          fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --title "$RELEASE_NAME" --notes-file build/release-notes.md "${release_args[@]}"
-          else
-            gh release create "$RELEASE_TAG" --title "$RELEASE_NAME" --notes-file build/release-notes.md "${release_args[@]}"
+            echo "Release $RELEASE_TAG exists. Check the original release before retrying a destination."
+            exit 1
           fi
-          gh release upload "$RELEASE_TAG" build/github-release-assets/* --clobber
+          gh release create "$RELEASE_TAG" --verify-tag --draft --prerelease="$PRERELEASE" \
+            --title "$RELEASE_NAME" --notes-file build/release-notes.md build/github-release-assets/*
 
       - name: Publish Maven repository to R2
         env:
@@ -176,48 +189,90 @@ jobs:
           SNAPSHOT_RETAIN_COUNT: '20'
         run: python3 .github/scripts/prune-r2-snapshots.py
 
-      - name: Publish to Hangar
-        env:
-          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
-          HANGAR_PROJECT_ID: ${{ vars.HANGAR_PROJECT_ID }}
-          HANGAR_CHANNEL: ${{ steps.context.outputs.channel }}
-          HANGAR_VERSION: ${{ steps.context.outputs.hangar_version }}
-          HANGAR_CHANGELOG: ${{ steps.notes.outputs.body }}
-          HANGAR_DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/download/${{ steps.context.outputs.release_tag }}/TitleManager-${{ steps.context.outputs.gradle_version }}.jar
-        run: |
-          if curl -fsS "https://hangar.papermc.io/api/v1/projects/${HANGAR_PROJECT_ID}/versions/${HANGAR_VERSION}" >/dev/null; then
-            echo "Hangar version ${HANGAR_VERSION} already exists; skipping upload."
-          else
-            ./gradlew :apps:bukkit-plugin:publishPluginPublicationToHangar \
-              -PtitleManagerJvmVersion=${{ steps.context.outputs.gradle_version }} \
-              -PtitleManagerCoreVersion=${{ steps.context.outputs.gradle_version }}
-          fi
-
-      - name: Publish non-snapshot GitHub Release
-        if: steps.context.outputs.snapshot != 'true'
+      - name: Publish GitHub release and verify the anonymous download
+        id: public
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
           PRERELEASE: ${{ steps.context.outputs.prerelease }}
+          JAR: build/github-release-assets/TitleManager-${{ steps.context.outputs.gradle_version }}.jar
         run: |
-          if [ "$PRERELEASE" = "true" ]; then
-            gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
-          else
-            gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest=true
-          fi
+          python3 .github/scripts/github_release.py "$RELEASE_TAG" "$JAR" "$PRERELEASE" >> "$GITHUB_STEP_SUMMARY"
 
   spigot:
+    name: Prepare manual SpigotMC update
+    needs: publish
+    if: >-
+      ${{ !cancelled() && vars.ENABLE_PUBLISHING == 'true' &&
+      ((needs.publish.result == 'success' && needs.publish.outputs.spigot_tag != '') || (inputs.operation == 'prepare-spigot' && github.ref == 'refs/heads/main')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-    if: vars.ENABLE_PUBLISHING == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_spigot
+      - name: Verify the public download and prepare resource 1049
+        env:
+          RELEASE_TAG: ${{ needs.publish.outputs.spigot_tag || inputs.spigot_tag }}
+        run: python3 .github/scripts/spigot.py "$RELEASE_TAG" build/spigot >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spigot-manual-update
+          path: build/spigot/
+          if-no-files-found: error
+
+  marketplaces:
+    name: Publish to ${{ matrix.site }}
+    needs: publish
+    if: >-
+      ${{ !cancelled() && vars.ENABLE_PUBLISHING == 'true' &&
+      ((needs.publish.result == 'success' && needs.publish.outputs.marketplace_tag != '') ||
+      (inputs.operation == 'retry-marketplace' && github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["hangar","modrinth","curseforge","voxel-shop"]'), inputs.destination))) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(inputs.operation == 'retry-marketplace' && format('[{0}]', toJSON(inputs.destination)) || needs.publish.outputs.destinations) }}
     runs-on: ubuntu-latest
     environment: production
+    timeout-minutes: 12
+    concurrency:
+      group: marketplace-${{ matrix.site }}-${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      deployments: write
+    env:
+      SITE: ${{ matrix.site }}
+      RELEASE_TAG: ${{ needs.publish.outputs.marketplace_tag || inputs.marketplace_tag }}
     steps:
-      - name: Validate Spigot configuration
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check switch and publish the verified original JAR
         env:
-          SPIGOT_RESOURCE_ID: ${{ vars.SPIGOT_RESOURCE_ID }}
-          SPIGOT_API_KEY: ${{ secrets.SPIGOT_API_KEY }}
+          ENABLED: >-
+            ${{ vars[matrix.site == 'hangar' && 'ENABLE_HANGAR_PUBLISHING' ||
+            matrix.site == 'modrinth' && 'ENABLE_MODRINTH_PUBLISHING' ||
+            matrix.site == 'curseforge' && 'ENABLE_CURSEFORGE_PUBLISHING' ||
+            'ENABLE_VOXEL_SHOP_PUBLISHING'] }}
+          OPERATION: ${{ inputs.operation }}
+          PROJECT_ID: >-
+            ${{ vars[matrix.site == 'hangar' && 'HANGAR_PROJECT_ID' ||
+            matrix.site == 'modrinth' && 'MODRINTH_PROJECT_ID' ||
+            matrix.site == 'curseforge' && 'CURSEFORGE_PROJECT_ID' ||
+            'VOXEL_SHOP_RESOURCE_ID'] }}
+          SITE_TOKEN: >-
+            ${{ secrets[matrix.site == 'hangar' && 'HANGAR_API_TOKEN' ||
+            matrix.site == 'modrinth' && 'MODRINTH_TOKEN' ||
+            matrix.site == 'curseforge' && 'CURSEFORGE_TOKEN' ||
+            'VOXEL_SHOP_API_KEY'] }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          test -n "$SPIGOT_RESOURCE_ID" || { echo "Missing SPIGOT_RESOURCE_ID repository variable; current resource is expected to be 1049"; exit 1; }
-          test -n "$SPIGOT_API_KEY" || { echo "Missing SPIGOT_API_KEY secret"; exit 1; }
-          echo "Spigot publishing is intentionally gated behind manual dispatch, but no Spigot upload implementation is enabled yet because SpigotMC has no confirmed API contract in this repository."
-          exit 1
+          echo "### $SITE" >> "$GITHUB_STEP_SUMMARY"
+          python3 -B .github/scripts/marketplaces.py "$SITE" "$RELEASE_TAG" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

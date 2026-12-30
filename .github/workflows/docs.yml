@@ -5,6 +5,14 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/marketplace/**'
+      - 'docs/plugin-publishing.md'
+      - '.github/workflows/listings.yml'
+      - '.github/scripts/sync_listings.py'
+      - '.github/scripts/listings.py'
+      - '.github/scripts/test_listings.py'
+      - 'scripts/capture-listings.cjs'
 
 permissions:
   contents: read
