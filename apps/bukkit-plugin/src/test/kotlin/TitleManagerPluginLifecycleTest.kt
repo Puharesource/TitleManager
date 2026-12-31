@@ -1341,8 +1341,9 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val playerContext = plugin.runtime.contexts.getContext(player)
             assertEventually {
                 assertEquals("Legacy Board", playerContext.getScoreboardTitle())
-                assertEquals("§aLine 1", playerContext.getScoreboardValue(1))
-                assertEquals("§bLine 2", playerContext.getScoreboardValue(2))
+                // Runtime slots start at the bottom, while 2.3.6 configuration starts at the top.
+                assertEquals("§aLine 1", playerContext.getScoreboardValue(2))
+                assertEquals("§bLine 2", playerContext.getScoreboardValue(1))
             }
 
             val oldWorld = player.world

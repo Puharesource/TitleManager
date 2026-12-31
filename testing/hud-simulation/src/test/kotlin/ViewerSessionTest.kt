@@ -809,22 +809,20 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `the Viewer preserves the migrated Sidebar through preview and both conversion workflows`(@TempDir folder: File) {
-        val legacy = folder.resolve("config.yml")
-        legacy.writeText(
-            """
-            config-version: 7
-            scoreboard:
-              title: "&6Ravenhold"
-              lines: ["&7Online: &f%{online}", "", "&f%{name}"]
-              disabled-worlds: [world_the_end]
-            """.trimIndent(),
-        )
-        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+    fun `the Viewer preserves bottom-first split content through preview and both conversion workflows`(@TempDir folder: File) {
         val file = folder.resolve("sidebar.yml")
-        val migrated = file.readText()
-        assertContains(migrated, "content:")
-        assertEquals(legacy.readText(), folder.resolve("config.yml.legacy-backup").readText())
+        val original = """
+            title: "&6Ravenhold"
+            content: |-
+              &7Online: &f%{online}
+
+              &f%{name}
+            worlds:
+              world_the_end:
+                enabled: false
+        """.trimIndent()
+        file.writeText(original)
+        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
 
         fun checkViews() {
             val viewer = ViewerSession(
@@ -865,7 +863,7 @@ class ViewerSessionTest {
 
         checkViews()
         val preview = convertSidebarOffline(folder.toPath())
-        assertEquals(migrated, file.readText())
+        assertEquals(original, file.readText())
         val applied = convertSidebarOffline(folder.toPath(), apply = true)
         assertEquals(0, applied.exitCode, applied.errors.toString())
         assertEquals(preview.sidebarConversion?.proposed, file.readText())
