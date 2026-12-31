@@ -53,6 +53,7 @@ class ConfigurationSchemaTest {
                 "firstJoin: {delay: 0, delayMilliseconds: 0}" to false,
             )
         }
+        assertAgreement("actionbar.yml", "worlds: {hub: {updateInterval: 1t, updateIntervalMilliseconds: null}}" to false)
         assertAgreement("welcome-title.yml", "fadeIn: 20t\nstay: 40t\nfadeOut: 20" to true)
     }
 

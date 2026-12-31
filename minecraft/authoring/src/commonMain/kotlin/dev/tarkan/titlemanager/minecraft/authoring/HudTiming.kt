@@ -16,11 +16,15 @@ internal fun Map<String, SourceValue>.durationSetting(
     positive: Boolean,
     milliseconds: SourceValue.() -> Long,
 ): TitleManagerDuration? {
+    checkDurationKeys(key)
+    return this[key]?.duration(positive) ?: this["${key}Milliseconds"]?.let { TitleManagerDuration.milliseconds(it.milliseconds()) }
+}
+
+internal fun Map<String, SourceValue>.checkDurationKeys(key: String) {
     val old = "${key}Milliseconds"
     val value = this[key]
     if (value != null && old in this) {
         val message = "Choose either $key or $old"
         value.fail("settings.conflict", message, message)
     }
-    return value?.duration(positive) ?: this[old]?.let { TitleManagerDuration.milliseconds(it.milliseconds()) }
 }

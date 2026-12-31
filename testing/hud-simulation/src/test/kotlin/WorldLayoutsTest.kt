@@ -54,7 +54,7 @@ class WorldLayoutsTest {
             """
             header: Lobby
             footer: Info
-            updateIntervalMilliseconds: 500
+            updateInterval: 10t
             worlds:
               shop: {header: Shop}
               quiet: {enabled: false}

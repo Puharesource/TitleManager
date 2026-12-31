@@ -269,8 +269,7 @@ When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-updateInterval: null
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 header: "\n${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n"
 footer: "\n<gray>World time: <aqua>%{12h-world-time}</aqua></gray>\n<gray>Server time:\
   \ <aqua>%{server-time}</aqua></gray>\n\n${right-to-left} <gray><aqua>%{safe-online}</aqua>/<aqua>%{max}</aqua>\
@@ -580,8 +579,7 @@ When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-delay: null
-delayMilliseconds: 1000
+delay: "1000ms"
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
 fadeIn: "20t"
@@ -590,8 +588,7 @@ fadeOut: "20t"
 textFormat: null
 firstJoin:
   enabled: true
-  delay: null
-  delayMilliseconds: 1000
+  delay: "1000ms"
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
   fadeIn: "20t"
@@ -600,8 +597,7 @@ firstJoin:
 worlds:
   "nether-world":
     enabled: true
-    delay: null
-    delayMilliseconds: 1000
+    delay: "1000ms"
     title: "Welcome to My Server"
     subtitle: "Hope you enjoy your stay"
     fadeIn: "20t"
@@ -650,8 +646,7 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 textFormat: null
 enabled: false
-updateInterval: null
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 text: "%{name} | %{ping}ms"
 worlds: {}
 animationMode: "loop"
@@ -754,8 +749,7 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 textFormat: null
 enabled: false
-updateInterval: null
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 maxVisibleBars: null
 bars: {}
 ```
@@ -826,22 +820,19 @@ When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-delay: null
-delayMilliseconds: 1000
+delay: "1000ms"
 title: "Welcome to My Server"
 duration: null
 textFormat: null
 firstJoin:
   enabled: true
-  delay: null
-  delayMilliseconds: 1000
+  delay: "1000ms"
   title: "Welcome to My Server"
   duration: null
 worlds:
   "nether-world":
     enabled: true
-    delay: null
-    delayMilliseconds: 1000
+    delay: "1000ms"
     title: "Welcome to My Server"
     duration: null
 ```

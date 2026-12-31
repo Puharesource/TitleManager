@@ -14,7 +14,9 @@ class ActionbarSource(val source: SourceValue) {
     fun resolve(global: TextMode): ResolvedActionbars {
         val main = ResolvedBackground(source.location, fields, null)
         val worlds = fields["worlds"]?.mapping().orEmpty().mapValues { (_, world) ->
-            ResolvedBackground(world.location, world.mapping(backgroundFields).filterValues { it !is SourceValue.Null }, main)
+            val layout = world.mapping(backgroundFields)
+            layout.checkDurationKeys("updateInterval")
+            ResolvedBackground(world.location, layout.filterValues { it !is SourceValue.Null }, main)
         }
         val messages = fields["messages"]?.mapping().orEmpty().mapValues { (id, value) ->
             if (id.isBlank() || id.any(Char::isWhitespace)) value.fail("Use a message name without spaces")

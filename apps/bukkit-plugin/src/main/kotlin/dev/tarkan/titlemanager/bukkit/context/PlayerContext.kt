@@ -686,13 +686,19 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     // A pending change owns one cancellable task. Static displays need no ticking job.
-    private suspend fun awaitTicks(ticks: Long) {
+    private suspend fun awaitTicks(ticks: Long, onDue: (() -> Unit)? = null) {
         var remaining = ticks
         while (remaining > 0) {
             val chunk = minOf(remaining, Int.MAX_VALUE.toLong())
             suspendCancellableCoroutine<Unit> { continuation ->
                 val task = plugin.server.scheduler.runTaskLater(plugin, Runnable {
-                    continuation.resumeWith(Result.success(Unit))
+                    if (!continuation.isActive) return@Runnable
+                    // A pending Welcome is already on Bukkit's thread at its deadline.
+                    // Dispatching back here through a worker would cost another tick.
+                    continuation.resumeWith(runCatching {
+                        if (remaining == chunk) onDue?.invoke()
+                        Unit
+                    })
                 }, chunk)
                 continuation.invokeOnCancellation { task.cancel() }
             }
@@ -1609,9 +1615,14 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
         // Keep the current message visible until the Welcome is due.
         pendingWelcome = plugin.actionbarJobs.scope.launch {
-            if (wait.clock == TitleManagerDuration.Clock.TICKS) awaitTicks(wait.quantity) else delay(wait.quantity)
-            withContext(plugin.actionbarJobs.syncContext) {
+            fun show() {
                 welcomeSessionId = sendActionbar(config.title, format = format, lifetime = lifetime)
+            }
+            if (wait.clock == TitleManagerDuration.Clock.TICKS) {
+                awaitTicks(wait.quantity, ::show)
+            } else {
+                delay(wait.quantity)
+                withContext(plugin.actionbarJobs.syncContext) { show() }
             }
         }
     }
