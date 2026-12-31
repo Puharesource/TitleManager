@@ -16,7 +16,9 @@ For an existing installation, pass `./plugins/TitleManager` instead. Use the plu
 | `1` | Invalid configuration. Correct the reported setting or animation and run again. |
 | `2` | Invocation or file access error. Check the directory, permissions and temporary storage. |
 
-Offline checks include loading, animation compilation, the 15-row Sidebar limit and the proxy setting in `advanced.yml`. To check compatibility, supply evidence from the target server's `/tm diagnostics` or your host. For example, this command checks a server that can display the Player list and lacks an economy provider.
+Use `schemaVersion: 1` for modern global settings in `config.yml`. An unmarked file is a 2.x migration source. Invalid versions and conflicting settings fail validation. Keep aliases in one populated file, either `placeholders.yml` or the older `placeholder.yml`.
+
+Offline checks include loading, animation compilation, the 15-row Sidebar limit and the proxy setting (`integrations.bungeeCord` in `config.yml` or `usingBungeeCord` in `advanced.yml`). To check compatibility, supply evidence from the target server's `/tm diagnostics` or your host. For example, this command checks a server that can display the Player list and lacks an economy provider.
 
 ```sh
 java -jar TitleManager.jar ./candidate --server-version=1.15.2 \

@@ -12,6 +12,11 @@ import Code from "../../components/Code.astro"
       On startup, TitleManager 3.x reads <code>plugins/TitleManager/config.yml</code> and converts
       the 2.x settings into separate files for each feature.
     </p>
+    <p>
+      Leave the 2.x file unmarked. A <code>config.yml</code> with <code>schemaVersion: 1</code>
+      already uses the <a href="/reference/config/">modern global format</a>. The older
+      <code>configVersion</code> records release metadata.
+    </p>
     <h2>Check for unsupported features</h2>
     <p>
       In addition to the <a href="/reference/compatibility/">Minecraft and Java requirements</a>,
@@ -42,8 +47,9 @@ import Code from "../../components/Code.astro"
       The converter only writes to missing or empty files. If a feature file already contains
       settings, TitleManager keeps them. Apply any changes for that feature directly in its{" "}
       <a href="/reference/">configuration file</a>. Check for <code>scoreboard.yml</code>,
-      <code>announcer.yml</code> and <code>hooks.yml</code> before adding a new file. The plugin
-      reads these names in place and reports a conflict if both names contain settings.
+      <code>announcer.yml</code>, <code>placeholder.yml</code> and <code>hooks.yml</code> before
+      adding a new file. The plugin reads these names in place and reports a conflict if both names
+      contain settings.
     </p>
   </div>
   <div>
