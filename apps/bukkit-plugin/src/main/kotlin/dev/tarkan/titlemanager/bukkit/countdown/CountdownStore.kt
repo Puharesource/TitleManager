@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.countdown
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
 import dev.tarkan.titlemanager.bukkit.configuration.validCountdownId
+import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqliteWriter
 import dev.tarkan.titlemanager.bukkit.storage.importOnce
 import dev.tarkan.titlemanager.time.Countdown
@@ -20,7 +21,7 @@ import java.util.UUID
 import java.util.logging.Logger
 
 /** Runtime data stays outside the configuration files scanned by validation and the Viewer. */
-internal class CountdownStore(folder: Path, private val logger: Logger) : AutoCloseable {
+internal class CountdownStore(folder: Path, private val logger: Logger, saves: SaveDiagnostics = SaveDiagnostics()) : AutoCloseable {
     private data class Key(val id: String, val player: String?)
 
     @Serializable
@@ -87,6 +88,7 @@ internal class CountdownStore(folder: Path, private val logger: Logger) : AutoCl
             }
         },
         onFailure = { logger.warning("Cannot save Countdowns: ${it.message}") },
+        saves = saves.countdowns,
         write = { changes ->
             saveRuns(changes.values.filterNotNull(), importing = false)
             if (null in changes.values) {

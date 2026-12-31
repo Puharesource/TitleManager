@@ -1,3 +1,4 @@
+import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqliteWriter
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -15,7 +16,8 @@ class SqliteWriterTest {
         val batches = mutableListOf<Map<Int, Int>>()
         val errors = mutableListOf<Exception>()
         val caller = Thread.currentThread()
-        SqliteWriter<Int, Int>(folder, {}, errors::add) { batch ->
+        val saves = SaveDiagnostics()
+        SqliteWriter<Int, Int>(folder, {}, errors::add, saves.countdowns) { batch ->
             check(Thread.currentThread() !== caller)
             batches += batch
             started.countDown()
@@ -32,6 +34,7 @@ class SqliteWriterTest {
             }
         }
         assertEquals(emptyList(), errors)
+        assertEquals("accepted=10001, committed=101, failed=0", saves.snapshot().detail)
         assertEquals(listOf(mapOf(0 to 100), (0..99).associateWith { 0 }), batches)
     }
 }

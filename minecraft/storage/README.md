@@ -28,6 +28,20 @@ Run these upgrade, reconnect and first-display checks from the repository root.
 ./gradlew --offline :testing:hud-simulation:test --tests '*InstalledBossBarTest' --tests '*WelcomeScenarioTest'
 ```
 
+## Recover installed state
+
+See [Back up and restore saved state](../../website/manual/configuration.mdx#back-up-and-restore-saved-state) for the operator procedure. The SQLite entry in `/tm diagnostics` covers preferences, Welcome history, persistent Countdowns and saved Announcement choices. It counts accepted updates before combining them and durable snapshots after SQLite commits. Each failed batch counts all its snapshots. Queue rejection counts as a failure without increasing the accepted count. Counters survive configuration reloads and reset when the plugin is enabled. Diagnostics retain only the three counters and up to four category names, with no player records, exceptions or periodic polling.
+
+Run these checks for [#861](https://github.com/Puharesource/TitleManager/issues/861) and [#842](https://github.com/Puharesource/TitleManager/issues/842) from the repository root.
+
+```sh
+./gradlew --offline :apps:bukkit-plugin:checkPackagedSqlite :apps:bukkit-plugin:test \
+  --tests '*RecoveryTest' --tests '*SqliteWriterTest' --tests '*PlayerPersistenceTest' \
+  --tests '*TitleManagerPluginLifecycleTest' --tests '*TitleManagerPluginDiagnosticsTest'
+```
+
+`StorageRecoveryTest` kills disposable child JVMs in temporary directories, first inside a player import transaction and then after all four stores accept changes behind a SQLite lock. It checks repeat startup, the last committed state, graceful drain and restoration from a cold backup. The lifecycle checks inject write failures at the database and read the diagnostics. In `SqliteWriterTest`, one blocked write and 10,000 updates to 100 keys produce two batches and 101 committed snapshots.
+
 ## Lifetime and ordering
 
 - Use `borrowed(store, onFailure)` for a store the host will close separately. Use `owned(factory, onFailure)` to open and close a store on its worker. Release partial resources if your factory throws. Close the persistence worker in either case on failed startup, replacement and shutdown. Opening an owned store and draining it at close are synchronous lifecycle barriers.
@@ -49,6 +63,22 @@ java -cp "$(cat apps/bukkit-plugin/build/storage-classpath.txt)" StorageBenchKt
 ```
 
 Alternate clean JVMs on a quiet machine. Each of ten rounds toggles the Sidebar for 100 players, records a Welcome per player, unloads everyone and verifies both choices after reconnect. Discard the first three warmups. Each `STORAGE` line reports round index, submission wall time, caller CPU for submission, end-to-end wall time, process CPU and JVM allocation. Times are nanoseconds and allocations are bytes. Process counters include background work and compilation. File-system and SQLite flush costs can vary widely. Run the separate HUD and Paper comparisons for tick and memory evidence.
+
+### Save diagnostics measurements
+
+Use the [same probe](../../scripts/contracts/storage/StorageBench.kt) in both revisions. `IDLE` reports the number of storage workers and their CPU nanoseconds and allocated bytes over 500 ms after the burst. `RETAINED` reports storage workers still alive after shutdown.
+
+For #861 on macOS ARM64 with Temurin 25.0.5.1+2, A used the plugin sources from `ec2902a8` and B added save diagnostics to those sources. The order was AB, BA, AB, BA with fresh JVMs. Medians cover 28 measured rounds per revision after three warmups per JVM.
+
+| Per 100 players | A | B |
+| --- | ---: | ---: |
+| Submission wall time | 0.130 ms | 0.116 ms |
+| Submission caller CPU | 0.128 ms | 0.117 ms |
+| Wall time through verified reconnect | 133.181 ms | 133.001 ms |
+| Process CPU | 98.134 ms | 92.190 ms |
+| JVM allocation | 848,064 B | 848,064 B |
+
+Both versions had one idle storage worker with zero measured CPU and allocation and no surviving workers after shutdown in all four runs. Other builds were active on the machine. These short measurements cannot establish a speedup or a live server tick budget.
 
 ### Extraction measurements
 
