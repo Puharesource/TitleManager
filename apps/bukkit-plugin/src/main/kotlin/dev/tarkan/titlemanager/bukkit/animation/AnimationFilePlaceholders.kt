@@ -50,13 +50,19 @@ internal fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addBuilti
     existing: Set<String> = emptySet(),
 ) {
     addCoreAnimationPlaceholders(shineColor, existing)
-    addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
-        ColorCycleAnimation(it?.timing, it!!.gradient)
+    if ("cycle" !in existing) {
+        addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
+            ColorCycleAnimation(it?.timing, it!!.gradient)
+        }
     }
-    addSimple("gradient", dataSerializer = ColorGradientAnimation.DataSerializer(gradients)) {
-        ColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+    if ("gradient" !in existing) {
+        addSimple("gradient", dataSerializer = ColorGradientAnimation.DataSerializer(gradients)) {
+            ColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+        }
     }
-    addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(gradients)) {
-        ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+    if ("cgradient" !in existing) {
+        addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(gradients)) {
+            ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+        }
     }
 }

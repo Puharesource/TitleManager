@@ -218,6 +218,28 @@ test("the Classic motto erases a word before writing the next", () => {
   ])
 })
 
+test("Showcase samples the existing file when its name matches a built-in effect", () => {
+  const render = showcaseAnimations({
+    "gradients.yml": "gradients: {}",
+    "animations/Shine.txt": "[2]Start\n[2]Middle\n[3]End",
+  })
+  expect(render("${shine}", 50)).toBe("Start")
+  expect(render("${shine:[0;1;0][&3;&b]Label}", 250)).toBe("End")
+})
+
+test("Showcase keeps joined letters together when a gradient skips two loops", () => {
+  const render = showcaseAnimations({
+    "gradients.yml":
+      'gradients: {fade: {colors: ["#000000", "#ffffff"], colorSpace: OKLCH, precision: 100}}',
+  })
+  const frame = render("${cgradient:[0;50;0][fade]é👩🏽‍💻!}", 573)
+  expect(core.renderLegacyText(frame).map((run) => [run.text, run.color])).toEqual([
+    ["é", "#636363"],
+    ["👩🏽‍💻", "#000000"],
+    ["!", "#636363"],
+  ])
+})
+
 test("Showcase uses separate dusk scenery and preserves the homepage landscapes", async () => {
   for (const i of designs.keys()) {
     const original = await readFile(`public/world-${i}.svg`, "utf8")

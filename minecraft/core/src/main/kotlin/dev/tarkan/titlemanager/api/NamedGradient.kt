@@ -2,6 +2,8 @@
 
 package dev.tarkan.titlemanager.api
 
+import dev.tarkan.titlemanager.animation.LegacyCharacters
+import dev.tarkan.titlemanager.animation.internal.CharacterFrames
 import dev.tarkan.titlemanager.engine.color.Gradient
 import dev.tarkan.titlemanager.legacy.legacyRgb
 import kotlin.js.ExperimentalJsExport
@@ -25,9 +27,12 @@ internal enum class GradientMode(val label: String) {
 /** Shared sampling and text layout for cycle, gradient and cgradient animations. */
 @JsExport
 class NamedGradient(colors: Array<String>, colorSpace: String) {
-    private val mode = requireNotNull(GradientMode.find(colorSpace)?.takeUnless { it == GradientMode.RGB }) {
-        "Gradient color space must be HSL, HSL Long, OKLCH or OKLCH Long. Found '$colorSpace'."
+    init {
+        requireNotNull(GradientMode.find(colorSpace)?.takeUnless { it == GradientMode.RGB }) {
+            "Gradient color space must be HSL, HSL Long, OKLCH or OKLCH Long. Found '$colorSpace'."
+        }
     }
+
     private val stops = colors.toList()
     private val gradient = Gradient(colors, colorSpace)
     private val radialGradient by lazy {
@@ -45,24 +50,10 @@ class NamedGradient(colors: Array<String>, colorSpace: String) {
         return IntArray(precision) { index -> sampler.sampleRgb(index.toDouble() / precision) }
     }
 
-    fun clampedPrecision(text: String): Int = 1 + if (mode.isOklch) text.indices.count { !text.continuesCodePoint(it) } else text.length
+    fun clampedPrecision(text: String): Int = LegacyCharacters(text).size + 1
 
     fun renderFrame(text: String, separator: String, colors: Array<String>, frame: Int): String = renderFrame(text, separator, colors.asList(), frame)
 
     @JsExport.Ignore
-    fun renderFrame(text: String, separator: String, colors: List<String>, frame: Int): String = buildString {
-        var point = 0
-        for (i in text.indices) {
-            if (!text.continuesCodePoint(i)) {
-                // Keep HSL's UTF-16 sample positions without splitting a surrogate pair.
-                val index = if (mode.isOklch) point else i
-                append(colors[(frame + index) % colors.size])
-                append(separator)
-                point++
-            }
-            append(text[i])
-        }
-    }
+    fun renderFrame(text: String, separator: String, colors: List<String>, frame: Int): String = CharacterFrames.gradient(LegacyCharacters(text), separator, colors, frame)
 }
-
-internal fun String.continuesCodePoint(i: Int) = this[i].isLowSurrogate() && i > 0 && this[i - 1].isHighSurrogate()
