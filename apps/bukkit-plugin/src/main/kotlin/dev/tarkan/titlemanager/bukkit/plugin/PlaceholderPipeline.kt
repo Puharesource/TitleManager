@@ -7,7 +7,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.bukkit.integration.legacyInsertion
+import dev.tarkan.titlemanager.bukkit.integration.legacySource
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
@@ -29,6 +30,12 @@ internal fun playerAnimationParser(
         val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
+    // A legacy alias with only raw requests can still use the field's own refresh policy.
+    if (pipeline.direct) {
+        (pipeline.variable as? ComputedAlias)?.legacyTemplate?.let {
+            return@AnimationParser StaticAnimation(TimedItem(timing, it.legacySource()))
+        }
+    }
     // Defer plain Vault requests, including those in animation files, to the display's refresh policy.
     if (node.data == null && '|' !in node.id && pipeline.variable.id in setOf("balance", "group")) {
         return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
@@ -36,9 +43,12 @@ internal fun playerAnimationParser(
     // Live shared values are already formatted. A transformed occurrence must run its own pipeline.
     VariablePlaceholderAnimation(pipeline.variable, timing, node.data, useSharedValue = pipeline.direct) { context ->
         context.plugin.hudObserver?.lookup()
-        pipeline.resolve(context, TextFormat.LEGACY).display
+        pipeline.resolve(context, TextFormat.LEGACY).legacyFrame()
     }
 }
+
+// Escape only the final insertion. Nested aliases and transformations need the original characters.
+internal fun PlaceholderValue.legacyFrame() = if (configuredText) display.legacySource() else display.legacyInsertion()
 
 internal class Transformation(
     val name: String,
@@ -68,13 +78,6 @@ internal class PlaceholderPipeline(
     }
 
     fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
-        val value = evaluate(context, format, hasOuterDefault)
-        if (format != TextFormat.LEGACY || value.configuredText || '%' !in value.display) return value
-        // Only configured text may introduce ordinary %requests%, even inside a composite alias.
-        return value.copy(display = value.display.replace('%', LITERAL_PERCENT), component = null)
-    }
-
-    private fun evaluate(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean): PlaceholderValue {
         if (invalid) context.plugin.hudFormatting.transformation(provider, "syntax")
         var original = emptyValue
         var step = "lookup"
@@ -85,7 +88,12 @@ internal class PlaceholderPipeline(
                 is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)
                 else -> PlaceholderValue(variable.processReplace(data, context))
             }
-            if (original.configuredText && format != TextFormat.LEGACY) {
+            if (format == TextFormat.LEGACY) {
+                // Both the alias source and the inline gradient body are authored text.
+                if ((original.configuredText || variable.id == "gradient") && '&' in original.display) {
+                    original = original.copy(display = original.display.color())
+                }
+            } else if (original.configuredText) {
                 original = PlaceholderValue.authored(HudFrame(original.display).render(format, context))
             }
             if (operations.isEmpty() && externalRequest == null) return original
@@ -99,8 +107,6 @@ internal class PlaceholderPipeline(
                 }
                 first = operations.indexOfFirst { it.fallback != null } + 1
                 value = PlaceholderValue(fallback)
-            } else if (format == TextFormat.LEGACY && '&' in original.display) {
-                value = value.copy(display = original.display.color())
             }
             for (index in first until operations.size) {
                 val operation = operations[index]

@@ -1522,7 +1522,7 @@ class IntegrationScenarioTest {
 
     @Test
     fun `PlaceholderAPI results remain data even alongside ordinary requests`(@TempDir folder: File) {
-        val rank = "%hud_balance% %{name} <red>G</red>|upper"
+        val rank = "&c%hud_balance% %{name} <red>G</red>|upper"
         val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
         folder.resolve("player-list.yml").writeText(
             """
@@ -1539,6 +1539,59 @@ class IntegrationScenarioTest {
                 assertEquals("$rank 10.0", list.header, format)
                 assertEquals("$rank 10.00", list.footer, format)
             }
+        }
+    }
+
+    @Test
+    fun `legacy alias requests resolve before authored transformations without evaluating the result`(@TempDir folder: File) {
+        val rank = "&aAce|lower %hud_balance% %{name} <red>"
+        val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
+        folder.resolve("placeholder.yml").writeText(
+            """
+            aliases:
+              rank: '%hud_rank%'
+              badge: '[%hud_rank%] %{name}'
+              missing: '%hud_missing%'
+            """.trimIndent(),
+        )
+        folder.resolve("player-list.yml").writeText("header: '%{badge}'\nfooter: '%{rank|replace:&a:ok|upper} %{missing|default:Guest}'")
+        for (format in listOf("legacy", "minimessage", "mixed")) {
+            folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: $format")
+            scenario("1.20.4", folder, integrations = responses) {
+                join("Alice")
+                advanceTo(5)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("[$rank] Alice", list.header, format)
+                assertEquals("OKACE|LOWER %HUD_BALANCE% %{NAME} <RED> Guest", list.footer, format)
+                assertEquals(2, placeholderRequests, format)
+            }
+        }
+    }
+
+    @Test
+    fun `a value cannot complete a request across expression boundaries`() {
+        val responses = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))
+        scenario("1.20.4", integrations = responses) {
+            val alice = join("Alice")
+            updatePlayer("Alice", displayName = "rank")
+            api.playerLists.show(alice, "%hud_%{nick}%", "%hud_%{stripped-nick}%")
+            advanceTo(5)
+            val list = client("Alice").apply { playerListOpen = true }.playerList!!
+            assertEquals("%hud_rank%", list.header)
+            assertEquals("%hud_rank%", list.footer)
+            assertEquals(0, placeholderRequests)
+        }
+    }
+
+    @Test
+    fun `transient API messages keep a provider value literal even beside a colour delimiter`() {
+        val rank = "ace &c %hud_balance% %{name} \uFDD0\uFDD1"
+        val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
+        scenario("1.20.4", integrations = responses) {
+            api.titles.show(join("Alice"), "&%hud_rank%", "%{papi:hud_rank|trim}")
+            advanceTo(2)
+            assertEquals("&$rank", client("Alice").title)
+            assertEquals(rank, client("Alice").subtitle)
         }
     }
 

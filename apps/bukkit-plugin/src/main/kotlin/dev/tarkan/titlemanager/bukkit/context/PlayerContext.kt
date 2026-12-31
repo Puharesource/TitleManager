@@ -42,7 +42,9 @@ import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPolls
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.bukkit.integration.legacyAnimation
+import dev.tarkan.titlemanager.bukkit.integration.legacyInsertion
+import dev.tarkan.titlemanager.bukkit.integration.restoreInsertions
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.BossBarSupport
@@ -452,7 +454,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         // The unified Welcome timer already dispatched to the server thread on the due tick.
         val start = if (delivered != null) CoroutineStart.UNDISPATCHED else messageStart(delay.quantity, title, subtitle)
         titleJob = coroutineScopeManager.scope.launch(session(RuntimeCapability.TITLES), start) {
-            val milliseconds = if (delay.clock == TitleManagerDuration.Clock.ELAPSED) delay.quantity else {
+            val milliseconds = if (delay.clock == TitleManagerDuration.Clock.ELAPSED) {
+                delay.quantity
+            } else {
                 awaitTicks(delay.quantity)
                 0L
             }
@@ -694,15 +698,21 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         while (remaining > 0) {
             val chunk = minOf(remaining, Int.MAX_VALUE.toLong())
             suspendCancellableCoroutine<Unit> { continuation ->
-                val task = plugin.server.scheduler.runTaskLater(plugin, Runnable {
-                    if (!continuation.isActive) return@Runnable
-                    // A pending Welcome is already on Bukkit's thread at its deadline.
-                    // Dispatching back here through a worker would cost another tick.
-                    continuation.resumeWith(runCatching {
-                        if (remaining == chunk) onDue?.invoke()
-                        Unit
-                    })
-                }, chunk)
+                val task = plugin.server.scheduler.runTaskLater(
+                    plugin,
+                    Runnable {
+                        if (!continuation.isActive) return@Runnable
+                        // A pending Welcome is already on Bukkit's thread at its deadline.
+                        // Dispatching back here through a worker would cost another tick.
+                        continuation.resumeWith(
+                            runCatching {
+                                if (remaining == chunk) onDue?.invoke()
+                                Unit
+                            },
+                        )
+                    },
+                    chunk,
+                )
                 continuation.invokeOnCancellation { task.cancel() }
             }
             remaining -= chunk
@@ -785,7 +795,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             playback = cycle?.takeIf { it.constant == null }?.Playback(this@PlayerContext)
             if (shared != null || "%{" in text || ExternalRefresh.token.containsMatchIn(text)) {
                 fixed = null
-                val animation = shared?.prepared?.playback ?: animationParser.parseAnimation(line)
+                val animation = shared?.prepared?.playback ?: animationParser.legacyAnimation(line)
                 val raw = animation.flow(this@PlayerContext, isInfinite = true)
                 frames = when {
                     cycle?.constant != null -> flowOf(Frame(cycle.constant))
@@ -825,7 +835,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             if (cycle != null) return cycle.render(frame)
             if (frame != previous) {
                 plugin.hudObserver?.render()
-                rendered = plugin.hudFormatting.adapt(frame.replace(LITERAL_PERCENT, '%').color())
+                rendered = plugin.hudFormatting.adapt(frame.color().restoreInsertions())
                 previous = frame
             }
             return rendered
@@ -893,7 +903,6 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     private fun String.hasClock() = "%{" in this && contains("-time}", ignoreCase = true)
 
     private fun startLegacyPlayerList(
-        configured: Boolean,
         header: String,
         footer: String,
         interval: TitleManagerDuration,
@@ -905,7 +914,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         playerListJob?.cancel()
         playerListSession = null
         val inputs = if ("%{" in header || "%{" in footer) {
-            callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, listOf(header, footer), configured) }
+            callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD) { builtIns.bind(this, listOf(header, footer)) }
         } else {
             null
         }
@@ -1083,7 +1092,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         if ((format ?: advancedConfiguration.textFormat) == TextFormat.LEGACY &&
             !requiresLivePlayback(header) && !requiresLivePlayback(footer)
         ) {
-            return startLegacyPlayerList(configured, header, footer, interval)
+            return startLegacyPlayerList(header, footer, interval)
         }
         requirePlayerListCapability()
         playerListJob?.cancel()
@@ -1206,7 +1215,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     private fun requiresLivePlayback(source: String) = "%{" in source &&
-        animationParser.parseAnimation(intermediaryParser.parseLine(source)).refreshWhileVisible
+        animationParser.legacyAnimation(intermediaryParser.parseLine(source)).refreshWhileVisible
 
     private fun SidebarRowPlan.canUseLegacyPlayback(): Boolean {
         val label = text.sidebarField.input as? Sidebar.Formatted ?: return false
@@ -1543,6 +1552,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) = delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
 
     internal var awaitingPreferences = false
+
     // An integration can request a bar before our join listener or while startup storage is pending.
     internal var optionalBossBarsVisible = playerStorage.cached(player.uniqueId)?.isBossBarEnabled == true
     private val bossBars = mutableSetOf<BossBarSession>()
@@ -1720,8 +1730,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         var message = render(line.text)
         line.hover?.let { message = message.hoverEvent(render(it)) }
         line.click?.let { click ->
-            val frame = animationParser.parseAnimation(intermediaryParser.parseLine(click.value)).firstFrame(this)
-            val value = frame?.expandPlaceholders() ?: return@let
+            val frame = animationParser.legacyAnimation(intermediaryParser.parseLine(click.value)).firstFrame(this)
+            val value = frame?.expandPlaceholders()?.restoreInsertions() ?: return@let
             message = when (click.action) {
                 ChatClick.Action.OPEN_URL -> if (ChatClick.isWebLink(value)) {
                     message.clickEvent(ClickEvent.openUrl(value))
@@ -1756,7 +1766,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             if (!persistent) return miniMessageAnimations.parse(parsedLine, mode)
             return staticHudText.animation(line, mode) { miniMessageAnimations.parse(parsedLine, mode, persistent = true) }
         }
-        val animation = animationParser.parseAnimation(parsedLine)
+        val animation = animationParser.legacyAnimation(parsedLine)
         val prepared = if (animation.refreshWhileVisible) animation else animation.prepare(start)
         return prepared.mapFrames(::HudFrame)
     }
@@ -1839,9 +1849,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         return plugin.hudFormatting.adapt(expandLegacy())
     }
 
-    private fun String.expandLegacy(): String = expandPlaceholders().color()
+    private fun String.expandLegacy(): String = expandPlaceholders().color().restoreInsertions()
 
-    private fun String.expandPlaceholders(): String = ExternalRefresh.token.replace(this) { lookup(it.value) }.replace(LITERAL_PERCENT, '%')
+    private fun String.expandPlaceholders(): String = ExternalRefresh.token.replace(this) { lookup(it.value).legacyInsertion() }
 
     private fun Timing.toTitleTimes(commandTiming: Timing?): Title.Times {
         // Keep the existing one-second overlap for static animation frames.
