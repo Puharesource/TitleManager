@@ -25,9 +25,9 @@ type Command = {
   actions: Action[]
 }
 const targets =
-  "For a broadcast, choose `-world=world_nether` or `-radius=32` to limit the audience. A radius needs a sender with a location."
+  "To limit a broadcast, place one option before the message or ID, such as `-world=world_nether` or `-radius=32`. A radius needs a sender with a location. Invalid or conflicting targets cancel the broadcast."
 const broadcast =
-  "Use `-world=world_nether` for one world. Use `-radius=32` only from a player. From the console a radius sends to everyone."
+  "Players can also use `-world` for their current world. Console broadcasts with a radius now send nothing. Name a world to limit delivery. Omit targeting options to reach everyone."
 const toggle = (help: string) => action("toggle", "", help, [""], "toggle", true)
 const families: Command[] = [
   {
@@ -38,6 +38,7 @@ const families: Command[] = [
       "Separate the lines with `<nl>`. Begin the message with `<nl>` to send just the subtitle. The separators `{nl}` and `%nl%` also work.",
       "Set `-fadein`, `-stay` and `-fadeout` in ticks before the player or message. At 20 TPS, `-stay=60` holds the Title for three seconds.",
       "Use `msg` and `bc` as short forms. The root shortcuts are `/tm message`, `/tm msg`, `/tm broadcast` and `/tm bc`.",
+      targets,
       broadcast,
     ],
     related: ["Welcome Titles", "/docs/getting-started/#example-welcome-delivery"],
@@ -68,6 +69,7 @@ const families: Command[] = [
       "Use `-duration=5s` for a timed message. Choose `-expiration=clear` or `-expiration=fade`. Use `-persistent` on its own for a message that stays until replaced or cleared.",
       "Timed and persistent messages accept `-animationMode=loop` or `-animationMode=hold`. For a saved message use `-message=checkpoint` in place of literal text.",
       "Use `msg` and `bc` as short forms. The root shortcuts are `/tm amessage`, `/tm amsg`, `/tm abroadcast` and `/tm abc`.",
+      targets,
       broadcast,
     ],
     related: ["Define checkpoint in actionbar.yml", "/docs/actionbar/#example-actionbar-messages"],

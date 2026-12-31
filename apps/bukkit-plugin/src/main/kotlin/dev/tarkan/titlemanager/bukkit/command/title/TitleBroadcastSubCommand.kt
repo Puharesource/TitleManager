@@ -27,7 +27,7 @@ class TitleBroadcastSubCommand(
         val subtitle = messages.getOrNull(1)
         val timing = parameters.toLegacyTitleTiming()
 
-        for (player in getRecipients(sender, parameters)) {
+        for (player in getRecipients(sender, parameters, args)) {
             val playerContext = playerContextManager.getContext(player)
 
             when {

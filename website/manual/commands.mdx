@@ -12,6 +12,18 @@ All TitleManager commands start with `/tm` or `/titlemanager`.
 - `[argument]`: optional argument.
 - `[parameters]`: optional flags such as `-silent`, `-world`, or timing values.
 
+## Broadcast audiences
+
+Titles, Actionbars, Announcements and Boss bars use the same targeting rules, including their shortcuts.
+Omit targeting options for a server-wide broadcast. To limit delivery, put one option before the message or ID.
+
+- `-world=arena` selects players in the loaded world named `arena`.
+- `-radius=10.5` selects players within 10.5 blocks of the sender in the same world, including the sender if playing. Use a positive distance.
+
+The command sends nothing if the world is unknown, the radius has no origin or a target is malformed. Repeating an option or combining both targets also cancels delivery.
+Console commands such as `/tm bc -radius=10 Hello` used to reach everyone. They now send nothing.
+Use `/tm bc -world=arena Hello` from the console to reach one world.
+
 ## Announcements
 
 Use `/tm announce` or `/tm ann` with the [definitions and schedules in announcements.yml](/manual/configuration/#reusable-announcement-previews).
@@ -33,7 +45,6 @@ Put options before the player or ID. Add `-silent` to suppress command feedback.
 | `/tm ann reset promotions` | Restore the initial delay and clear selection history. |
 | `/tm ann cancel promotions` | Cancel pending parts of the latest activation and remove displays it still owns. Delivered chat, selection history and future starts remain intact. |
 
-Supply at most one audience option on a broadcast. A radius must be positive and requires a location, so use a world name from the console.
 Scoped broadcasts keep the audience selected when the command runs. Invalid targets stop delivery.
 
 Previews, sends and broadcasts work with automatic scheduling disabled. They leave the clock and rotation untouched.
