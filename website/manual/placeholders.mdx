@@ -69,8 +69,8 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{max}</code></p><p><code>%\{max-players}</code></p>                                                                                                        | The maximum player capacity of the server.                                                                                                                                                 |
 | <p><code>%\{server-time}</code></p>                                                                                                                                   | The current server time.                                                                                                                                                                   |
 | <p><code>%\{ping}</code></p>                                                                                                                                          | The player's ping in milliseconds.                                                                                                                                                         |
-| <p><code>%\{balance}</code></p><p><code>%\{money}</code></p>                                                                                                          | The player's Vault economy balance, formatted with the configured number format. Requires Vault API classes at runtime.                                                                    |
-| <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires Vault API classes at runtime.                                                                                                       |
+| <p><code>%\{balance}</code></p><p><code>%\{money}</code></p>                                                                                                          | The player's Vault economy balance, formatted with the configured number format. Requires an enabled Vault economy provider.                                                                    |
+| <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires an enabled Vault permission provider with group support.                                                                                                       |
 | <p><code>%\{tps}</code></p><p><code>%\{tps:1}</code></p><p><code>%\{tps:5}</code></p><p><code>%\{tps:15}</code></p><p><code>%\{tps:short}</code></p>                  | Server ticks per second from Paper's one-, five-, and fifteen-minute TPS samples.                                                                                                          |
 | <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Colors the following text using <code>#RRGGBB</code> or <code>oklch(...)</code>.                                                                                                                  |
 | <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Blends colors in RGB by default. See [Inline gradients](#inline-gradients) for OKLCH and formatting options. |
@@ -479,10 +479,24 @@ On servers that report one biome per column, TitleManager uses X and Z and repor
 
 ## Integration Availability
 
-Vault placeholders require matching Vault services to be registered at startup. `%{balance}` and `%{money}` require an
-economy provider; `%{group}` and `%{group-name}` require a permissions provider with group support. If enabled
-config-driven text uses Vault placeholders without the needed provider or an explicit fallback, TitleManager rejects the configuration during
-startup validation instead of rendering unknown or misleading text.
+TitleManager detects PlaceholderAPI and Vault automatically. For a direct Vault balance, use `%{balance}` or
+`%{money}`. For a primary group, use `%{group}` or `%{group-name}`. Neither value needs a PlaceholderAPI expansion.
+TitleManager checks the economy and group services separately at startup and on `/tm reload`. A missing service
+blocks a configuration that requires it. To keep the display usable without either service, supply defaults.
+
+```yaml
+header: 'Balance %{balance|default:Unknown}'
+footer: 'Group %{group|default:Guest}'
+```
+
+Run `/tm diagnostics` to see which services are available. `Vault=partial` means only one is usable.
+An active PlaceholderAPI plugin can still leave individual requests unresolved. The external lookup counts
+distinguish a missing service (`missing`), an empty or unchanged expansion result (`unresolved`) and a provider
+error (`failed`). The counters reset after a successful reload.
+
+The offline validator leaves live checks open. Use `--vault-economy=available` and `--vault-groups=unavailable`,
+for example, to check a server with economy support only. Verify each PlaceholderAPI expansion with a player
+on the server.
 
 `%{server}`, `%{server-name}`, `%{bungeecord-online}`, and `%{bungeecord-online-players}` require BungeeCord integration
 to be enabled in `advanced.yml` unless they have an explicit fallback. Enabled config-driven text that uses those placeholders without BungeeCord or a fallback is
