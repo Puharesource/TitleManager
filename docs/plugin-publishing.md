@@ -49,6 +49,17 @@ Select **Telemetry** with **Opt-out**.
 
 > TitleManager sends anonymous usage statistics to [bStats](https://bstats.org/docs/server-owners) by default. These include server software, player counts and which features are enabled, such as the sidebar and player list. Anyone can view the [aggregate statistics](https://bstats.org/plugin/bukkit/TitleManager/7318). To disable bStats for all plugins, set `enabled: false` in `plugins/bStats/config.yml` and restart the server.
 
+### bStats chart setup
+
+Before rollout, check the [TitleManager dashboard](https://bstats.org/plugin/bukkit/TitleManager/7318) as a maintainer. Keep the existing five custom charts and their history. Register any missing Simple Pie charts with the following IDs.
+
+- `servers_using_welcomes`, `servers_using_background_actionbar`, `servers_using_boss_bars`
+- `servers_using_countdowns`, `servers_using_custom_animations`, `servers_using_legacy_config`
+- `servers_using_placeholderapi`, `servers_using_vault`
+- `text_format` reports `legacy`, `mixed` or `minimessage`. The other charts report `true` or `false`.
+
+Use each chart's own reporting population. Earlier releases lack the new fields. [MetricsTest](../apps/bukkit-plugin/src/test/kotlin/MetricsTest.kt) verifies the custom payloads offline.
+
 ## Release ordering and recovery
 
 Push one version tag at a time. Numbered releases share a concurrency group so that only one job decides which stable release is latest. Wait for the run to complete before pushing another tag. A main snapshot uses the commit message. A tag must have a matching nonempty changelog entry before the build. Include upgrade instructions and the [migration guide](https://titlemanager.tarkan.dev/docs/migration/) in the stable notes when applicable.
