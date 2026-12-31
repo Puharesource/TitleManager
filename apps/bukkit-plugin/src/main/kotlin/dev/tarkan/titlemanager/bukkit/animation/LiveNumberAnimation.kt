@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import net.kyori.adventure.text.Component
 
 /** Only a sampling display owns a previous value. The parsed template is shared across players. */
@@ -12,7 +13,7 @@ internal class LiveNumberAnimation(
     private val once: CharacterAnimation,
     private val timing: Timing,
     private val resolve: (PlayerContext) -> Int?,
-    private val interval: Long,
+    private val interval: TitleManagerDuration,
     private val boundId: String?,
     private val data: String?,
     private val suffix: String,
@@ -31,9 +32,10 @@ internal class LiveNumberAnimation(
         fun sample(): HudFrame {
             val now = context.elapsedMilliseconds()
             val bound = boundId?.let { context.currentInput(it, data) }
-            if (bound != null || now >= checkAt) {
+            val clock = if (interval.clock == TitleManagerDuration.Clock.TICKS) context.player.ticksLived.toLong() else now
+            if (bound != null || clock >= checkAt) {
                 val value = if (bound != null) bound.trim().toIntOrNull() else resolve(context)
-                checkAt = now + interval
+                checkAt = clock + interval.quantity
                 if (previous != value) {
                     if (value == null) {
                         current = HudFrame(Component.text("—"))

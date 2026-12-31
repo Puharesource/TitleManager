@@ -9,8 +9,7 @@ import java.math.RoundingMode
 import kotlin.math.roundToInt
 
 internal val externalPlaceholder = PlayerVariable("papi") { data, context ->
-    val token = "%$data%"
-    context.playerSnapshot().external(token) { context.expandExternal(token) }
+    context.requestValue("%$data%")
 }
 
 internal val playerPlaceholders = listOf(
@@ -59,17 +58,19 @@ private val directions = listOf("South", "Southwest", "West", "Northwest", "Nort
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
-    private var balance: PlaceholderValue? = null
+    private var externalValues: MutableMap<String, PlaceholderValue>? = null
 
     @Synchronized
-    fun balance(resolve: () -> PlaceholderValue): PlaceholderValue = balance ?: resolve().also { balance = it }
-
-    private val externalValues by lazy { mutableMapOf<String, PlaceholderValue>() }
+    fun expireExternal() {
+        externalValues?.clear()
+    }
 
     @Synchronized
-    fun external(token: String, resolve: () -> String): PlaceholderValue = externalValues.getOrPut(token) {
-        val display = resolve()
-        PlaceholderValue(display, available = display != token)
+    fun external(token: String, resolve: () -> PlaceholderValue): PlaceholderValue {
+        val values = externalValues ?: mutableMapOf<String, PlaceholderValue>().also { externalValues = it }
+        values[token]?.let { return it }
+        if (values.size >= 64) values.remove(values.keys.first())
+        return resolve().also { values[token] = it }
     }
 
     val location by lazy { context.player.location }

@@ -57,6 +57,22 @@ const advanced: Settings = {
     ),
   ],
 }
+const refresh = example(
+  "refresh",
+  "External refresh intervals",
+  "Read the PlaceholderAPI Statistic expansion once per second and Vault balances every five seconds, even when the display updates more often.",
+  {
+    refreshIntervals: { "%{papi:statistic_mob_kills}": "1s", "%{balance}": "5s" },
+  },
+)
+
+const legacyRefresh = example(
+  "legacy-refresh",
+  "Existing millisecond overrides",
+  "The old setting keeps its units. To convert 5000 milliseconds, use 5s in refreshIntervals and remove the old map.",
+  { refreshIntervalsMilliseconds: { "%{balance}": 5000 } },
+)
+
 const placeholders: Settings = {
   guide: "placeholders",
   descriptions: {
@@ -77,6 +93,8 @@ const placeholders: Settings = {
     "formats.*.prefix": "Insert text before the formatted number, such as a currency symbol.",
     "formats.*.suffix":
       "Append a unit or label after the number. Include a leading space if needed.",
+    refreshIntervals:
+      "Set the interval for a provider request before transformations. Use 5s for elapsed time or 100t for server ticks. The default is 1s.",
     refreshIntervalsMilliseconds:
       "Set a refresh interval per PlaceholderAPI token, %{balance} or %{group}. Use 100 to 86400000 milliseconds.",
   },
@@ -101,14 +119,8 @@ const placeholders: Settings = {
         formats: { coins: { pattern: "#,##0", prefix: "$", suffix: " coins" } },
       },
     ),
-    example(
-      "refresh",
-      "External refresh intervals",
-      "Read the PlaceholderAPI Statistic expansion once per second and Vault balances every five seconds, even when the display updates more often.",
-      {
-        refreshIntervalsMilliseconds: { "%statistic_mob_kills%": 1000, "%{balance}": 5000 },
-      },
-    ),
+    refresh,
+    legacyRefresh,
   ],
 }
 
@@ -179,9 +191,10 @@ export const configuration: Record<string, Settings> = {
         {
           aliases: { population: "%{online}/%{max} online" },
           formats: { coins: { pattern: "#,##0", prefix: "$", suffix: " coins" } },
-          refreshIntervalsMilliseconds: { "%{balance}": 5000 },
         },
       ),
+      refresh,
+      legacyRefresh,
     ],
   },
   "advanced.yml": advanced,

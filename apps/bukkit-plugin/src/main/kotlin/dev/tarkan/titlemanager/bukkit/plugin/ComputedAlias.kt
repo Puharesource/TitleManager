@@ -20,6 +20,7 @@ internal class ComputedAlias(val name: String, private val source: String) : Str
     private data class Part(val literal: String = "", val pipeline: PlaceholderPipeline? = null)
 
     override val refreshWhileVisible by lazy { references.any { it.variable.refreshWhileVisible } }
+    val external: Boolean by lazy { references.any { it.external } }
     val legacyTemplate = source.takeUnless { "%{" in it }
     val singleExpression get() = parts.singleOrNull()?.pipeline
     val references get() = parts.mapNotNull { it.pipeline }

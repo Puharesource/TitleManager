@@ -47,6 +47,60 @@ import kotlin.test.assertTrue
 
 class ValidatorCliTest {
     @Test
+    fun `placeholder conversion reports both conflicting keys before writing`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val overrides = candidate.resolve("placeholders.yml")
+        fun rejects(source: String, first: String, second: String) {
+            overrides.writeText(source)
+            val error = report(candidate, 1, "--placeholders=apply").getValue("errors").toString()
+            for (key in listOf("placeholders.yml", first, second)) assertContains(error, key)
+        }
+        rejects("refreshIntervals: {}\nrefreshIntervalsMilliseconds: {}", "refreshIntervals", "refreshIntervalsMilliseconds")
+        rejects("refreshIntervals: {'%{papi:hud_rank}': 3s, '%hud_rank%': 2s}", "%{papi:hud_rank}", "%hud_rank%")
+        rejects("refreshIntervals: {'%{papi:hud_rank|upper}': 3s}", "refreshIntervals", "transformations")
+    }
+
+    @Test
+    fun `placeholder conversion previews and backs up aliases overrides messages and animations`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val inputs = mapOf(
+            "placeholders.yml" to "aliases: {rank: '%hud_rank%'}\nrefreshIntervalsMilliseconds: {'%hud_rank%': 500, '%{balance}': 2000}",
+            "player-list.yml" to "header: '10% %hud_x|y% %{name|default:%hud_rank%}'\nfooter: '\${roles}'",
+            "animations/roles.txt" to "[10]%hud_rank%\n[20]%{rank}!",
+        )
+        for ((file, source) in inputs) candidate.resolve(file).apply { parent.createDirectories() }.writeText(source)
+        val option = "--placeholders"
+        val preview = report(candidate, 0, "$option=preview").getValue("placeholderConversion").jsonObject
+        val changes = preview.getValue("proposed").jsonObject.mapValues { it.value.jsonPrimitive.content }
+        assertEquals(inputs.keys, changes.keys)
+        val placeholders = changes.getValue("placeholders.yml")
+        assertContains(placeholders, "%{papi:hud_rank}")
+        assertContains(placeholders, "refreshIntervals:")
+        assertContains(placeholders, "500ms")
+        assertContains(placeholders, "2000ms")
+        val list = changes.getValue("player-list.yml")
+        assertContains(list, "10% %{papi:hud_x")
+        assertContains(list, "%{name|default:%hud_rank%}")
+        assertEquals("[10]%{papi:hud_rank}\n[20]%{rank}!", changes.getValue("animations/roles.txt"))
+        invokeCli(candidate, 0, "$option=apply")
+        for ((file, source) in inputs) {
+            assertEquals(source, candidate.resolve("$file.backup").readText())
+            assertEquals(changes.getValue(file), candidate.resolve(file).readText())
+        }
+        assertTrue("placeholderConversion" !in report(candidate, 0, "$option=preview"))
+    }
+
+    @Test
+    fun `raw and transformed requests require one canonical live check per field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%hud_rank% %{papi:hud_rank|upper}'\nfooter: '90% %hud_x|y%'")
+        val checks = validateOffline(candidate).runtimeChecks.filter { "PlaceholderAPI" in it }
+        assertEquals(2, checks.size)
+        assertContains(checks.single { "header" in it }, "%{papi:hud_rank}")
+        assertContains(checks.single { "footer" in it }, "%{papi:hud_x\\|y}")
+    }
+
+    @Test
     fun `the archived editor example passes with the same missing extension warning until its animation is removed`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val release = System.getenv("TITLEMANAGER_RELEASE_TAG") ?: System.getProperty("titleManagerVersion")
@@ -520,7 +574,7 @@ class ValidatorCliTest {
             example.resolve(file).copyTo(candidate.resolve(file))
         }
         fun check(code: Int) = report(candidate, code, "--vault-economy=unavailable")
-        assertContains(check(0).getValue("runtimeChecks").toString(), "%hud_rank%")
+        assertContains(check(0).getValue("runtimeChecks").toString(), "%{papi:hud_rank}")
 
         val aliases = candidate.resolve("placeholder.yml")
         aliases.writeText(aliases.readText().replace("round:1", "round:13"))
@@ -588,7 +642,7 @@ class ValidatorCliTest {
         val check = checks.single { "PlaceholderAPI" in it.jsonPrimitive.content }.jsonPrimitive.content
         assertContains(check, "player-list.yml")
         assertContains(check, "header")
-        assertContains(check, "%vault_eco_balance%")
+        assertContains(check, "%{papi:vault_eco_balance}")
     }
 
     @Test
@@ -1202,7 +1256,7 @@ class ValidatorCliTest {
         assertContains(error, "player-list.yml")
         assertContains(error, "balance")
         val checks = invalid.getValue("runtimeChecks").jsonArray
-        assertTrue(checks.any { "%hud_rank%" in it.toString() })
+        assertTrue(checks.any { "%{papi:hud_rank}" in it.toString() })
         candidate.resolve("player-list.yml").writeText("header: '%{coins|default:Unknown}'")
         validate(0)
     }

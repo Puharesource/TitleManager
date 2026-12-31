@@ -56,9 +56,9 @@ const level = config("Level %{level}")
       <VersionTags features={["swimming"]} explain />
       <h2>PlaceholderAPI expansions</h2>
       <p>
-        Use the token from the expansion directly in the same message. For example,{" "}
-        <code>{"%{name} · Mob kills: %statistic_mob_kills%"}</code> combines a built-in name with a
-        kill count from the Statistic expansion.
+        Prefix the expansion request with <code>papi:</code>. For example,{" "}
+        <code>{"%{name} · Mob kills: %{papi:statistic_mob_kills}"}</code> combines a built-in name
+        with a kill count from the Statistic expansion.
       </p>
       <a href="/docs/placeholderapi/">Install and test a PlaceholderAPI expansion</a>
     </div>

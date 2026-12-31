@@ -29,6 +29,7 @@ private val fieldHelp = mapOf(
     "transition" to "Time to animate a change in progress",
     "adHocRetention" to "How long to retain ended ad hoc Countdowns",
     "enabled" to "Turn this feature or entry on or off.",
+    "refreshIntervals" to "Override the 1s default with e.g. 5s or 100t. Use %{papi:luckperms_prefix}, %{balance} or %{group} without transformations.",
     "refreshIntervalsMilliseconds" to "Refresh each external placeholder every 100 to 86400000 milliseconds. The default is 1000.",
     "mode" to "Choose standard for automatic displays or api-only for requests.",
     "general" to "Logging and update checks.",
