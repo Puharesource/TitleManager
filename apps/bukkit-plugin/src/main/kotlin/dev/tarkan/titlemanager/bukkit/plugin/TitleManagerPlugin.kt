@@ -10,15 +10,13 @@ import dev.tarkan.titlemanager.bukkit.command.CountdownSubCommand
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerCommand
+import dev.tarkan.titlemanager.bukkit.command.ToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
-import dev.tarkan.titlemanager.bukkit.command.actionbar.WelcomeActionbarToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.bossbar.BossBarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListSubCommand
-import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarSubCommand
-import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.AnnounceSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.DiagnosticsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ListAnimationsSubCommand
@@ -27,7 +25,6 @@ import dev.tarkan.titlemanager.bukkit.command.subcommands.VersionSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleSubCommand
-import dev.tarkan.titlemanager.bukkit.command.title.WelcomeTitleToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationChanges
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
@@ -335,23 +332,25 @@ open class TitleManagerPlugin : JavaPlugin() {
         val title = TitleMessageSubCommand(this, contexts)
         val bars = ActionbarBroadcastSubCommand(this, contexts, config.actionbarConfiguration)
         val bar = ActionbarMessageSubCommand(this, contexts, config.actionbarConfiguration)
+        val toggles = ToggleSubCommand(this, storage, contexts)
         return TitleManagerCommand(
             config.placeholderConfiguration,
-            TitleSubCommand(scopes, titles, title, WelcomeTitleToggleSubCommand(storage)),
+            toggles,
+            TitleSubCommand(scopes, titles, title, toggles.title),
             AnnounceSubCommand(scopes, config, announcer, ::commandSucceeded),
             ActionbarSubCommand(
                 scopes,
                 bars,
                 bar,
-                WelcomeActionbarToggleSubCommand(storage, contexts),
+                toggles.actionbar,
                 this,
                 contexts,
                 config.actionbarConfiguration,
             ),
-            BossBarSubCommand(this, scopes, storage, config.bossBarsConfiguration),
+            BossBarSubCommand(this, scopes, toggles.bossBar, config.bossBarsConfiguration),
             CountdownSubCommand(scopes, { configuredCountdowns?.value }, ::commandSucceeded),
-            SidebarSubCommand(scopes, SidebarToggleSubCommand(contexts, storage)),
-            PlayerListSubCommand(scopes, PlayerListToggleSubCommand(contexts, storage)),
+            SidebarSubCommand(scopes, toggles.sidebar),
+            PlayerListSubCommand(scopes, toggles.playerList),
             titles, title, bars, bar,
             ListAnimationsSubCommand(animations),
             DiagnosticsSubCommand(runtime.settings.diagnostics),

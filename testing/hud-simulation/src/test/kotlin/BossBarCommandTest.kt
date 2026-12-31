@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class BossBarCommandTest {
     private fun settings(bars: String) = mapOf(
@@ -124,8 +125,7 @@ class BossBarCommandTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
-                updatePlayer("Alice", permissions = setOf("titlemanager.command.bossbar.toggle"))
-                command("tm bb toggle", alice)
+                command("tm toggle bossbar", alice)
                 command("tm bb bc -mandatory -id=critical Maintenance")
                 assertEquals(setOf("Repair", "Maintenance"), client("Alice").bossBars.map { it.text }.toSet())
                 disconnect("Alice")
@@ -133,7 +133,6 @@ class BossBarCommandTest {
                 reload(files)
                 assertEquals(setOf("Repair", "Maintenance"), client("Alice").bossBars.map { it.text }.toSet())
                 assertEquals(3, client("Bob").bossBars.size)
-                returning.isOp = true
                 command("tm bossbar toggle", returning)
                 assertEquals(3, client("Alice").bossBars.size)
             }
@@ -228,6 +227,7 @@ class BossBarCommandTest {
                 join("Bob")
                 val root = checkNotNull(alice.server.getPluginCommand("titlemanager"))
                 fun complete(vararg args: String) = root.tabComplete(alice, "tm", arrayOf("bb", *args))
+                alice.addAttachment(root.plugin, "titlemanager.command.bossbar.toggle", false)
                 val names = listOf("message", "broadcast", "show", "hide", "remove", "active", "list", "toggle", "clear", "clearall")
                 for (operation in names) {
                     command("tm bb $operation", alice)
@@ -301,6 +301,9 @@ class BossBarCommandTest {
         withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.8.8", folder) {
                 val alice = join("Alice").apply { isOp = true }
+                val root = checkNotNull(alice.server.getPluginCommand("titlemanager"))
+                assertFalse("bossbar" in root.tabComplete(alice, "tm", arrayOf("toggle", "")))
+                assertFalse("bossbar" in commandWithFeedback("tm toggle", "Alice").message.orEmpty())
                 for (request in listOf("bc -bar=alert", "toggle", "clearall", "active")) {
                     command("tm bb $request", alice)
                     assertContains(checkNotNull(alice.nextMessage()), "requires Minecraft 1.9+")

@@ -21,12 +21,13 @@ import dev.tarkan.titlemanager.bukkit.extensions.toggleText
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.util.UUID
 import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Messages
 
-class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManager, storage: PlayerStorage, config: BossBarsConfiguration) :
+class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManager, toggle: TitleManagerSubCommand, config: BossBarsConfiguration) :
     RootSubCommand(
         "bossbar",
         "bb",
@@ -36,7 +37,7 @@ class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManage
             SendBar(plugin, config, "show"),
             SendBar(plugin, config, "message", "msg"),
             SendBar(plugin, config, "broadcast", "bc"),
-            ToggleBars(plugin, storage),
+            toggle,
             ListBars(plugin, config),
             ActiveBars(plugin),
             HideBar(plugin),
@@ -183,13 +184,17 @@ private fun parseFlags(parameters: CommandParameters, args: Array<out String>): 
     return flags to args.drop(extra.size)
 }
 
-private class ToggleBars(private val plugin: TitleManagerPlugin, private val storage: PlayerStorage) :
+internal class ToggleBars(private val plugin: TitleManagerPlugin, private val storage: PlayerStorage) :
     TitleManagerSubCommand(
         "toggle",
         description = Messages.toggle,
         permission = "titlemanager.command.bossbar.toggle",
         playerOnly = true,
     ) {
+    private val supported = plugin.bossBars.supportFor(null).level != SupportLevel.UNAVAILABLE
+
+    override fun isVisibleTo(sender: CommandSender): Boolean = supported && super.isVisibleTo(sender)
+
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         parameters.validateControl(plugin)
         if (args.isNotEmpty()) throw CommandError("Use /tm bb toggle.")

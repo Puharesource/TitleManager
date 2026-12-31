@@ -1093,7 +1093,7 @@ class ActionbarDeliveryTest {
             val alice = reconnect()
             advanceTo(1)
             assertEquals("Ping 0", client("Alice").actionbar)
-            command("tm actionbar toggle persistent", alice)
+            command("tm toggle background-actionbar", alice)
             advanceTo(2)
             assertEquals(null, client("Alice").actionbar)
             advanceTo(5)

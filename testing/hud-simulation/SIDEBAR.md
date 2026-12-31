@@ -89,8 +89,7 @@ Compare packets at ticks 0 and 1 across
 1.8.8 and 1.20.4. The player name should be above a blank row, the countdown at
 the bottom and the numbers aligned along the right edge. The title may overlap
 a long row at high scales. Advance beyond the title to inspect the sidebar alone.
-To test removal, grant Alice `titlemanager.command.sidebar.toggle` and run
-`/tm sidebar toggle` as Alice.
+To test removal, run `/tm toggle sidebar` as Alice. Players have this permission by default.
 
 ## Compare old and new designs
 

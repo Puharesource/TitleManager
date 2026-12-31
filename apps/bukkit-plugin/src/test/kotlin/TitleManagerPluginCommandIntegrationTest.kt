@@ -70,6 +70,66 @@ import kotlin.test.assertTrue
 class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `ordinary players get only personal toggle permissions by default`() {
+        val server = MockBukkit.mock()
+        try {
+            MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = server.addPlayer("Alice")
+            val permissions = server.pluginManager.permissions.map { it.name }
+                .filter { it.startsWith("titlemanager.") && player.hasPermission(it) }
+
+            assertEquals(
+                setOf(
+                    "titlemanager.command.sidebar.toggle",
+                    "titlemanager.command.playerlist.toggle",
+                    "titlemanager.command.title.toggle",
+                    "titlemanager.command.actionbar.toggle",
+                    "titlemanager.command.bossbar.toggle",
+                ),
+                permissions.toSet(),
+            )
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `preference help and completion follow player permissions including shared Actionbar denials`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = server.addPlayer("Alice")
+            val root = requireNotNull(server.getPluginCommand("titlemanager"))
+            fun complete(vararg args: String) = root.tabComplete(player, "tm", args)
+            fun run(vararg args: String): String {
+                server.execute("titlemanager", player, *args)
+                return generateSequence { player.nextMessage() }.joinToString("\n")
+            }
+
+            val actionbar = "titlemanager.command.actionbar.toggle"
+            player.addAttachment(plugin, actionbar, false)
+            assertEquals(listOf("welcome-title"), complete("toggle", "W"))
+            assertTrue("/tm toggle" in run())
+            val choices = run("toggle")
+            assertTrue("sidebar" in choices)
+            assertFalse("actionbar" in choices)
+            assertTrue(actionbar in run("toggle", "welcome-actionbar"))
+            assertTrue(actionbar in run("toggle", "background-actionbar"))
+            assertTrue(actionbar in run("a", "toggle", "persistent"))
+            assertFalse("toggle" in root.tabComplete(server.consoleSender, "tm", arrayOf("t")))
+            for (name in listOf("title", "playerlist", "sidebar", "bossbar")) {
+                player.addAttachment(plugin, "titlemanager.command.$name.toggle", false)
+            }
+            assertFalse("toggle" in complete("t"))
+            assertFalse("/tm toggle" in run())
+            assertTrue(complete("toggle", "").isEmpty())
+            assertTrue("permission" in run("toggle"))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `player join loads player storage and enables player commands`() {
         val server = MockBukkit.mock()
 
@@ -90,7 +150,7 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
     }
 
     @Test
-    fun `player command without permission reports denial and leaves state unchanged`() {
+    fun `explicit permission denial leaves sidebar unchanged`() {
         val server = MockBukkit.mock()
 
         try {
@@ -98,6 +158,7 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             val player = server.addPlayer("Alice")
             val playerStorage = plugin.runtime.storage
             val playerContext = plugin.runtime.contexts.getContext(player)
+            player.addAttachment(plugin, "titlemanager.command.sidebar.toggle", false)
 
             server.execute("titlemanager", player, "sidebar", "toggle").apply {
                 assertTrue(hasSucceeded())
@@ -437,15 +498,21 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
                     statement.executeUpdate("INSERT INTO playerinfo VALUES ('$id', 1, 1, 1, 0)")
                 }
             }
+            // The staged load skips MockBukkit.load’s permission registration.
+            server.pluginManager.addPermissions(plugin.pluginMeta.permissions)
             server.pluginManager.enablePlugin(plugin)
             server.playerList.setFirstPlayed(id, 1L)
             fun connect() = CapturingPlayerMock(server, "Alice", id).apply {
                 server.addPlayer(this)
-                setOp(true)
                 assertEquals("Background", awaitNextActionBar(this))
             }
             var player = connect()
             val command = requireNotNull(server.getPluginCommand("titlemanager"))
+            server.execute("titlemanager", player, "toggle")
+            val choices = generateSequence { player.nextMessage() }.map { it.replace(Regex("§."), "") }.toList()
+            assertEquals(6, choices.size)
+            assertTrue("/tm toggle welcome-actionbar - off" in choices)
+            assertTrue("/tm toggle background-actionbar - on" in choices)
             assertEquals(listOf("persistent"), command.tabComplete(player, "tm", arrayOf("actionbar", "toggle", "p")))
             for (args in listOf(arrayOf("unknown"), arrayOf("persistent", "welcome"))) {
                 server.execute("titlemanager", player, "actionbar", "toggle", *args)
