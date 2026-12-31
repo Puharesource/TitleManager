@@ -1,4 +1,4 @@
-import { commandActions, commandPages } from "./commands"
+import { commandActions } from "./commands"
 import { optionalFiles } from "./settings"
 import { support, supportLink, type Capability } from "./compatibility"
 import manual from "../generated/manual.json"
@@ -24,9 +24,6 @@ const pages = [
   ["Time zones and deadlines", "/docs/formats/#zones", "Guide"],
   ["Ticks and duration formats", "/docs/formats/#durations", "Guide"],
   ...commandActions.map((action) => [action.command, action.href, "Command"]),
-  ...commandPages.flatMap((page) =>
-    page.aliases.map((alias) => ["/tm " + alias + " · /tm " + page.name, page.href, "Command"]),
-  ),
   ...commandActions.map((action) => [action.permission, action.href, "Permission"]),
   ["titlemanager.update.notify", "/docs/commands/#update-notify", "Permission"],
   ...designs.map((name) => [name, "/showcase/?design=" + name, "Showcase"]),

@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.command.title
 
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
+import dev.tarkan.titlemanager.bukkit.command.CommandSuggestion
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
@@ -15,7 +16,22 @@ import org.bukkit.command.CommandSender
 class TitleMessageSubCommand(
     private val plugin: TitleManagerPlugin,
     private val playerContextManager: PlayerContextManager,
-) : TitleManagerSubCommand("msg", "message", description = TitleMessageCommandMessages.description, permission = "titlemanager.command.title.message") {
+) : TitleManagerSubCommand(
+    "send",
+    "message",
+    "msg",
+    description = TitleMessageCommandMessages.description,
+    permission = "titlemanager.command.title.message",
+    exampleArguments = "Steve Hello",
+) {
+
+    override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> {
+        val prefix = args.singleOrNull()
+        if (prefix != null && prefix.startsWith("-")) {
+            return CommandParameters.completeParameterSuggestions(prefix).filterNot { it.text == "-world" || it.text == "-radius" }
+        }
+        return super.suggest(sender, args, parameters, context)
+    }
 
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         if (args.size <= 1) {

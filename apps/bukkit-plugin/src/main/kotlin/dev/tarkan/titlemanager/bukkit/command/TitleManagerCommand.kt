@@ -40,28 +40,32 @@ class TitleManagerCommand(
     versionSubCommand: VersionSubCommand,
     coroutineScopeManager: CoroutineScopeManager,
 ) : TabExecutor {
+    internal val commands = listOf(
+        toggleSubCommand,
+        titleSubCommand,
+        announceSubCommand,
+        actionbarSubCommand,
+        bossBarSubCommand,
+        countdownSubCommand,
+        listAnimationsSubCommand,
+        diagnosticsSubCommand,
+        reloadSubCommand,
+        versionSubCommand,
+    )
+
     private val dispatcher = TitleManagerCommandDispatcher(
         placeholderConfiguration,
         runCommand = { concurrencyType, body ->
             coroutineScopeManager.run(concurrencyType, body)
         },
-        subCommands = listOf(
-            toggleSubCommand,
-            titleSubCommand,
-            announceSubCommand,
-            actionbarSubCommand,
-            bossBarSubCommand,
-            countdownSubCommand,
+        subCommands = commands,
+        shortcuts = listOf(
             sidebarSubCommand,
             playerListSubCommand,
-            listAnimationsSubCommand,
             AliasedSubCommand("broadcast", "bc", delegate = titleBroadcastSubCommand),
             AliasedSubCommand("message", "msg", delegate = titleMessageSubCommand),
             AliasedSubCommand("abroadcast", "abc", delegate = actionbarBroadcastSubCommand),
             AliasedSubCommand("amessage", "amsg", delegate = actionbarMessageSubCommand),
-            diagnosticsSubCommand,
-            reloadSubCommand,
-            versionSubCommand,
         ),
     )
 

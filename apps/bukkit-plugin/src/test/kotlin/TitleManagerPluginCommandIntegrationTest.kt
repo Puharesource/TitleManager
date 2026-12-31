@@ -70,6 +70,56 @@ import kotlin.test.assertTrue
 class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `discovery shows one usable path per action and shortcuts honour explicit denials`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = server.addPlayer("Alice")
+            val root = requireNotNull(server.getPluginCommand("titlemanager"))
+            fun complete(vararg args: String) = root.tabComplete(player, "tm", args)
+            fun run(vararg args: String): String {
+                server.execute("titlemanager", player, *args)
+                return generateSequence { player.nextMessage() }.joinToString("\n")
+            }
+
+            player.addAttachment(plugin, "titlemanager.command.abroadcast", true)
+            assertEquals(listOf("toggle"), complete(""))
+            assertFalse("/tm title" in run())
+            val permission = "titlemanager.command.title.message"
+            val grant = player.addAttachment(plugin, permission, true)
+            assertEquals(listOf("title", "toggle"), complete(""))
+            assertEquals(listOf("send"), complete("title", ""))
+            assertTrue(complete("title", "m").isEmpty())
+            assertEquals(listOf("Alice"), complete("t", "msg", "A"))
+            val help = run("title")
+            assertTrue("/tm title send" in help, help)
+            assertFalse("toggle" in help || "broadcast" in help || "msg" in help)
+            assertFalse("/tm message" in run())
+
+            player.setOp(true)
+            grant.setPermission(permission, false)
+            assertEquals(listOf("broadcast"), complete("t", ""))
+            for (path in listOf("title send", "t message", "msg", "message")) {
+                val args = path.split(" ").toTypedArray()
+                assertTrue(complete(*args, "A").isEmpty())
+                assertTrue(permission in run(*args, "Alice", "Denied"))
+            }
+
+            fun console(vararg args: String) = root.tabComplete(server.consoleSender, "tm", args)
+            assertEquals(
+                listOf("actionbar", "animations", "announce", "bossbar", "countdown", "diagnostics", "reload", "title", "version"),
+                console(""),
+            )
+            assertEquals(listOf("broadcast", "send"), console("title", ""))
+            assertEquals(listOf("active", "broadcast", "clear", "clearall", "list", "send", "show"), console("actionbar", ""))
+            assertFalse("preview" in console("announce", ""))
+            assertTrue("preview" in complete("announce", ""))
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `ordinary players get only personal toggle permissions by default`() {
         val server = MockBukkit.mock()
         try {
@@ -283,22 +333,24 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             target.titles.clear()
             target.actionBars.clear()
 
-            server.executeConsole("titlemanager", "title", "msg", "Bob", "Main<nl>Sub").apply {
-                assertTrue(hasSucceeded())
-                assertTrue(sender.nextMessage()!!.contains("Bob"))
-                assertNull(sender.nextMessage())
-            }
-            server.executeConsole("titlemanager", "actionbar", "msg", "Bob", "Action", "Message").apply {
-                assertTrue(hasSucceeded())
-                assertTrue(sender.nextMessage()!!.contains("Bob"))
-                assertNull(sender.nextMessage())
-            }
+            for (verb in listOf("send", "message", "msg")) {
+                server.executeConsole("titlemanager", "title", verb, "-stay=60", "Bob", "Main-$verb<nl>Sub").apply {
+                    assertTrue(hasSucceeded())
+                    assertTrue(sender.nextMessage()!!.contains("Bob"))
+                    assertNull(sender.nextMessage())
+                }
+                server.executeConsole("titlemanager", "actionbar", verb, "-duration=5s", "Bob", "Action", verb).apply {
+                    assertTrue(hasSucceeded())
+                    assertTrue(sender.nextMessage()!!.contains("Bob"))
+                    assertNull(sender.nextMessage())
+                }
 
-            awaitNextTitle(target, expectedTitle = "Main", expectedSubtitle = "Sub").apply {
-                assertEquals("Main", title)
-                assertEquals("Sub", subtitle)
+                awaitNextTitle(target, expectedTitle = "Main-$verb", expectedSubtitle = "Sub").apply {
+                    assertEquals("Main-$verb", title)
+                    assertEquals("Sub", subtitle)
+                }
+                assertEquals("Action $verb", awaitNextActionBar(target, expected = "Action $verb"))
             }
-            assertEquals("Action Message", awaitNextActionBar(target, expected = "Action Message"))
         } finally {
             MockBukkit.unmock()
         }

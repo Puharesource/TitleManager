@@ -79,10 +79,10 @@ const { heading, file, goal, edit, check, help } = examples.find((example) => ex
 const ref = tables.findIndex((table) => table.title === file)
 const reference = referenceFiles[ref]
 const commandNames: Record<string, string> = {
-  sidebar: "sidebar",
+  sidebar: "toggle",
   hint: "actionbar",
   hunt: "bossbar",
-  list: "playerlist",
+  list: "toggle",
   announce: "announce",
   countdown: "countdown",
 }
@@ -122,8 +122,8 @@ const command = commandNames[id]
     )}
     {id === "countdown" && (
       <p>
-        Run <Code inline lang="titlemanager" source="/tm cd start event" /> in chat. Check the time
-        left with <Code inline lang="titlemanager" source="/tm cd status event" />.
+        Run <Code inline lang="titlemanager" source="/tm countdown start event" /> in chat. Check
+        the time left with <Code inline lang="titlemanager" source="/tm countdown status event" />.
       </p>
     )}
     <p>{check}</p>

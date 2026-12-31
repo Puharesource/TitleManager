@@ -11,11 +11,13 @@ abstract class RootSubCommand(
     description: MessageBundleLocalizedString,
     private val runCommand: (ConcurrencyType, suspend CoroutineScope.() -> Unit) -> Unit,
     val subCommands: List<TitleManagerSubCommand>,
+    shortcuts: List<TitleManagerSubCommand> = emptyList(),
 ) : TitleManagerSubCommand(name, *aliases, description = description) {
+    private val routes = subCommands + shortcuts
 
     final override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         val argument = args.firstOrNull()
-        val subCommand = subCommands.findByArgument(argument)
+        val subCommand = routes.findByArgument(argument)
 
         if (subCommand == null) {
             sendHelp(sender, context)
@@ -49,11 +51,11 @@ abstract class RootSubCommand(
     final override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> {
         val argument = args.firstOrNull()
 
-        if (argument == null || (args.size == 1 && subCommands.findByArgument(argument) == null)) {
+        if (args.size <= 1) {
             return subCommands.visibleSuggestions(sender, argument, context)
         }
 
-        val subCommand = subCommands.findByArgument(argument) ?: return emptyList()
+        val subCommand = routes.findByArgument(argument) ?: return emptyList()
 
         if (!subCommand.isVisibleTo(sender)) {
             return emptyList()

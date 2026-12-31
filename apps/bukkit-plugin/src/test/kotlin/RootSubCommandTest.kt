@@ -179,7 +179,7 @@ class RootSubCommandTest {
     }
 
     @Test
-    fun `tab completes visible child commands and aliases by prefix`() {
+    fun `tab completes visible child commands by canonical prefix`() {
         val sender = senderCapturing(mutableListOf())
         val root = rootSubCommand(
             RecordingSubCommand("broadcast", "bc"),
@@ -187,7 +187,7 @@ class RootSubCommandTest {
         )
 
         assertContentEquals(
-            listOf("bc", "broadcast"),
+            listOf("broadcast"),
             root.tabComplete(sender, arrayOf("b"), CommandParameters(emptyList()), commandContext()),
         )
     }
@@ -257,11 +257,11 @@ class RootSubCommandTest {
 
         assertEquals("title", title.name)
         assertEquals(listOf("t"), title.aliases.toList())
-        assertEquals(listOf("broadcast", "msg", "toggle"), title.subCommands.map { it.name })
+        assertEquals(listOf("broadcast", "send"), title.subCommands.map { it.name })
 
         assertEquals("actionbar", actionbar.name)
         assertEquals(listOf("a"), actionbar.aliases.toList())
-        assertEquals(listOf("bc", "msg", "toggle", "show", "clear", "clearall", "list", "active"), actionbar.subCommands.map { it.name })
+        assertEquals(listOf("broadcast", "send", "show", "clear", "clearall", "list", "active"), actionbar.subCommands.map { it.name })
 
         assertEquals("sidebar", sidebar.name)
         assertEquals(listOf("sb", "scoreboard"), sidebar.aliases.toList())

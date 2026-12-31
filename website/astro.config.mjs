@@ -8,6 +8,8 @@ export default defineConfig({
   integrations: [mdx(), react()],
   build: { inlineStylesheets: "auto" },
   redirects: {
+    "/docs/commands/sidebar": "/docs/commands/toggle/#sidebar",
+    "/docs/commands/playerlist": "/docs/commands/toggle/#playerlist",
     "/reference/scoreboard": "/reference/sidebar/",
     "/reference/announcer": "/reference/announcements/",
     "/reference/hooks": "/docs/migration/",

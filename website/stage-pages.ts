@@ -40,7 +40,7 @@ const redirects: Record<string, string> = {
   "player-list": "docs/player-list",
   "reload-command": "docs/commands/reload",
   "runtime-support": "reference/compatibility",
-  "scoreboard-toggle-command": "docs/commands/sidebar",
+  "scoreboard-toggle-command": "docs/commands/toggle",
   scoreboard: "docs/sidebar",
   scripts: "docs/migration",
   "server-administrators": "docs/server",

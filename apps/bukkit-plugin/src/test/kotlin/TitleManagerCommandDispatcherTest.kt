@@ -160,7 +160,7 @@ class TitleManagerCommandDispatcherTest {
     }
 
     @Test
-    fun `tab completes visible top-level subcommands and aliases by prefix`() {
+    fun `tab completes visible top-level subcommands by canonical prefix`() {
         val sender = senderCapturing(mutableListOf())
         val dispatcher = dispatcher(
             RecordingSubCommand("version", "v"),
@@ -168,7 +168,7 @@ class TitleManagerCommandDispatcherTest {
         )
 
         assertContentEquals(
-            listOf("reload", "rl"),
+            listOf("reload"),
             dispatcher.onTabComplete(sender, mockk(), "tm", arrayOf("r")),
         )
     }
@@ -182,7 +182,7 @@ class TitleManagerCommandDispatcherTest {
         )
 
         assertContentEquals(
-            listOf("v", "version"),
+            listOf("version"),
             dispatcher.onTabComplete(sender, mockk(), "tm", arrayOf("")),
         )
     }
@@ -220,7 +220,7 @@ class TitleManagerCommandDispatcherTest {
 
         val suggestions = dispatcher.onSuggestions(sender, "tm", arrayOf("r"))
 
-        assertContentEquals(listOf("reload", "rl"), suggestions.map { it.text })
+        assertContentEquals(listOf("reload"), suggestions.map { it.text })
         assertTrue(suggestions.all { it.tooltip != null })
         assertTrue(ComponentSerializer.serialize(suggestions.first { it.text == "reload" }.tooltip!!).contains("Reload"))
     }

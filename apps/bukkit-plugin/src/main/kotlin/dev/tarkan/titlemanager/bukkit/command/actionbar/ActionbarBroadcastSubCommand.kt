@@ -14,7 +14,7 @@ class ActionbarBroadcastSubCommand(
     plugin: TitleManagerPlugin,
     private val playerContextManager: PlayerContextManager,
     private val config: ActionbarConfiguration,
-) : BroadcastSubCommand(plugin, "bc", "broadcast", description = ActionbarBroadcastCommandMessages.description, permission = "titlemanager.command.actionbar.broadcast") {
+) : BroadcastSubCommand(plugin, "broadcast", "bc", description = ActionbarBroadcastCommandMessages.description, permission = "titlemanager.command.actionbar.broadcast") {
 
     override val acceptsDuration = true
 
