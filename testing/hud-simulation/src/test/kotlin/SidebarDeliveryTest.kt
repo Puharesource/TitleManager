@@ -291,16 +291,19 @@ class SidebarDeliveryTest {
     fun `toggling restores the configured sidebar and overflow leaves all fifteen rows intact`() {
         val config = kotlin.io.path.createTempDirectory().toFile()
         try {
+            config.resolve("advanced.yml").writeText("usingConfig: true\n")
             config.resolve("scoreboard.yml").writeText("enabled: true\ntitle: Restored\ncontent: Coins\n")
             for (version in versions) {
                 scenario(version, config) {
                     val alice = join("Alice").apply { isOp = true }
-                    api.setSidebar(alice, "Full", List(15) { "Row" })
+                    val session = api.setSidebar(alice, "Full", List(15) { "Row" })
                     advanceTo(2)
                     assertFailsWith<IllegalArgumentException> { api.setSidebar(alice, "Overflow", List(16) { "" }) }
                     assertEquals((14 downTo 0).toList(), client("Alice").sidebar!!.rows.map { it.score })
                     command("tm sidebar toggle", alice)
                     advanceTo(4)
+                    assertEquals("Full", client("Alice").sidebar?.title)
+                    session.close()
                     assertNull(client("Alice").sidebar)
                     command("tm sidebar toggle", alice)
                     advanceTo(6)

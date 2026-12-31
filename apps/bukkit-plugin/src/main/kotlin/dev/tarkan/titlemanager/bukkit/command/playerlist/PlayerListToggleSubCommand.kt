@@ -32,11 +32,7 @@ class PlayerListToggleSubCommand(private val playerContextManager: PlayerContext
 
         playerStorage.setPlayerListEnabled(sender.uniqueId, enablePlayerList)
 
-        if (enablePlayerList) {
-            playerContext.setConfigPlayerList()
-        } else {
-            playerContext.cancelPlayerListJob()
-        }
+        playerContext.setConfigPlayerList()
 
         if (!parameters.isSilent) {
             sender.sendTitleManagerMessage(PlayerListToggleSubCommandMessages.toggle.toComponent(enablePlayerList.toggleText, context.locale))

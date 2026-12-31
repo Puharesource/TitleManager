@@ -1530,12 +1530,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         // accepted on this connection keep their original delay and lifetime.
         discardUnseenWelcomeActionbar()
         if (changes.actionbar) refreshBackgroundActionbar()
-        if (changes.playerList && (configuredList || playerListJob == null)) {
-            if (advancedConfiguration.usingConfig) setConfigPlayerList() else cancelPlayerListJob()
-        }
-        if (changes.sidebar && (configuredSidebar || sidebar == null)) {
-            if (advancedConfiguration.usingConfig) setConfigScoreboard() else cancelScoreboardJob()
-        }
+        if (changes.playerList) setConfigPlayerList()
+        if (changes.sidebar) setConfigScoreboard()
     }
 
     override fun close() {
@@ -1555,14 +1551,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     fun setConfigScoreboard() {
+        if (sidebar != null && !configuredSidebar) return
+        if (!advancedConfiguration.usingConfig || !playerStorage.get(player).isSidebarEnabled) return cancelScoreboardJob()
+
         val config = scoreboardConfiguration.worlds.getOrDefault(player.world.name, scoreboardConfiguration)
-        val playerInfo = playerStorage.get(player)
-
-        cancelScoreboardJob()
-
-        if (!config.enabled || !playerInfo.isSidebarEnabled) {
-            return
-        }
+        if (!config.enabled) return cancelScoreboardJob()
 
         startSidebar(config.layout, config.updateIntervalMilliseconds)
         configuredSidebar = true
@@ -1656,14 +1649,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     fun setConfigPlayerList() {
+        if (playerListJob != null && !configuredList) return
+        if (!advancedConfiguration.usingConfig || !playerStorage.get(player).isPlayerListEnabled) return cancelPlayerListJob()
+
         val config = playerListConfiguration.worlds.getOrDefault(player.world.name, playerListConfiguration)
-        val playerInfo = playerStorage.get(player)
-
-        if (!config.enabled || !playerInfo.isPlayerListEnabled) {
-            cancelPlayerListJob()
-
-            return
-        }
+        if (!config.enabled) return cancelPlayerListJob()
 
         startPlayerList(config.header, config.footer, config.updateIntervalMilliseconds, playerListConfiguration.textFormat, configured = true)
     }
