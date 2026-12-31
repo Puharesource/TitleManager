@@ -40,7 +40,7 @@ class LegacyConfigurationMigrator(
     private fun migrate(inputs: ConfigurationInputs): LegacyConfigurationMigrationResult {
         val legacyConfigFile = dataFolder.resolve(ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
 
-        if (!legacyConfigFile.exists() || legacyConfigFile.fileSize() == 0L) {
+        if (inputs.modern || !legacyConfigFile.exists() || legacyConfigFile.fileSize() == 0L) {
             return LegacyConfigurationMigrationResult.NoMigrationNeeded
         }
 
@@ -53,7 +53,7 @@ class LegacyConfigurationMigrator(
                 return@filter false
             }
             inputs[fileName] !in inputs.supplied
-        }
+        }.map { if (it == ConfigurationFiles.PLACEHOLDERS_FILE_NAME) ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME else it }
 
         if (missingSplitConfigFiles.isEmpty()) {
             return LegacyConfigurationMigrationResult.NoMigrationNeeded

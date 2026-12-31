@@ -1009,7 +1009,7 @@ class ValidatorCliTest {
             val folder = workspace.resolve(name).createDirectory()
             if (existing != null) folder.resolve("welcome-title.yml").writeText(existing)
             ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder)
-            return folder.resolve("advanced.yml").readText()
+            return folder.resolve(if (existing == null) "config.yml" else "advanced.yml").readText()
         }
         assertContains(install("fresh"), "textFormat: minimessage")
         assertContains(install("partial", "title: '&eWelcome'"), "textFormat: legacy")

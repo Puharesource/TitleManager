@@ -61,9 +61,9 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
             registry.register(owner, "prefix", { args ->
                 require(args.size == 1) { "Expected one label." }
             }) { text, args -> args.single() + text }
-            plugin.dataFolder.resolve("placeholder.yml").writeText("aliases: {badge: '%{name|prefix}'}")
+            plugin.dataFolder.resolve("placeholders.yml").writeText("aliases: {badge: '%{name|prefix}'}")
             val failure = assertFailsWith<ConfigurationException> { plugin.reload() }
-            assertContains(failure.message!!, "placeholder.yml: aliases.badge")
+            assertContains(failure.message!!, "placeholders.yml: aliases.badge")
             assertContains(failure.message!!, "prefix")
             assertContains(failure.message!!, "Ranks")
             assertContains(failure.message!!, "Expected one label.")
@@ -82,7 +82,7 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
             val registry = TitleManagerServices.transformations(ranks)
             val old = registry.register(ranks, "rank", {}) { text, _ -> "VIP $text" }
             registry.register(tags, "tag", {}) { text, _ -> "[$text]" }
-            plugin.dataFolder.resolve("placeholder.yml").writeText("aliases: {badge: '%{name|rank|default:Guest}'}")
+            plugin.dataFolder.resolve("placeholders.yml").writeText("aliases: {badge: '%{name|rank|default:Guest}'}")
             plugin.reload()
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)

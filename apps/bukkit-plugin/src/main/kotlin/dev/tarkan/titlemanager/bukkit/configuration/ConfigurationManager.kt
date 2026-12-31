@@ -85,8 +85,10 @@ class ConfigurationManager private constructor(
     internal val integrationsFile = inputs[HOOKS_CONFIGURATION_FILE_NAME]
     internal val namedStyles: NamedStyles
     internal val retiredAdvancedSettings: List<String>
+    internal val global: GlobalConfiguration?
     val advancedConfiguration: AdvancedConfiguration
     val playerListConfiguration: PlayerListConfiguration
+    internal val placeholderFile: String
     val placeholderConfiguration: PlaceholderConfiguration
     internal val welcomes: WelcomeCatalog?
     val welcomeTitleConfiguration: SplitTitles
@@ -119,14 +121,37 @@ class ConfigurationManager private constructor(
         val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
         val styles = dataFolder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         val fresh = !existing && !(styles.isRegularFile() && styles.fileSize() > 0)
-        val unified = fresh || (welcome.exists() && welcome.fileSize() > 0)
-        val (advanced, retired) = readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing) { file ->
-            val root = settings(file)
-            val retired = root.entries.keys.filter { it in retiredAdvancedKeys }
-            val active = SourceValue.Mapping(root.location, root.entries - retiredAdvancedKeys)
-            active.decodeSettings<AdvancedConfiguration>() to retired
+        val split = WELCOME_TITLE_CONFIGURATION_FILE_NAME in inputs.supplied || WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME in inputs.supplied
+        val unified = fresh || (inputs.modern && !split) || (welcome.exists() && welcome.fileSize() > 0)
+        val globals = if (inputs.modern || fresh) {
+            readConfiguration(ConfigurationFiles.GLOBAL_FILE_NAME, false) { GlobalSettings(settings(it)) }
+        } else {
+            null
+        }
+        global = globals?.config
+        val (advanced, retired) = if (globals != null && ADVANCED_CONFIGURATION_FILE_NAME !in inputs.supplied) {
+            globals.defaults to emptyList()
+        } else {
+            readConfiguration(ADVANCED_CONFIGURATION_FILE_NAME, existing) { file ->
+                val root = settings(file)
+                val retired = root.entries.keys.filter { it in retiredAdvancedKeys }
+                val active = SourceValue.Mapping(root.location, root.entries - retiredAdvancedKeys)
+                (globals?.advanced(active) ?: active.decodeSettings<AdvancedConfiguration>()) to retired
+            }
         }
         retiredAdvancedSettings = retired
+        val selected = inputs[ConfigurationFiles.PLACEHOLDERS_FILE_NAME]
+        placeholderFile = if (selected in inputs.supplied || global != null) selected else PLACEHOLDER_CONFIGURATION_FILE_NAME
+        placeholderConfiguration = readConfiguration(placeholderFile, false) {
+            val root = settings(it)
+            when {
+                placeholderFile == ConfigurationFiles.PLACEHOLDERS_FILE_NAME -> root.decodeSettings<ReusablePlaceholders>().resolve(global?.formatting ?: FormattingSettings())
+                globals != null -> globals.placeholders(root)
+                else -> root.decodeSettings<PlaceholderConfiguration>()
+            }
+        }
+        placeholderConfiguration.sourceFile = placeholderFile
+        placeholderConfiguration.transformations = transformations
         namedStyles = NamedStyles(dataFolder, advanced, ::settings)
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
@@ -134,8 +159,6 @@ class ConfigurationManager private constructor(
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy) { file ->
             PlayerListConfiguration(PlayerListSource(readSource(file)).resolve(mode))
         }
-        placeholderConfiguration = readConfiguration(PLACEHOLDER_CONFIGURATION_FILE_NAME)
-        placeholderConfiguration.transformations = transformations
         actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy) { file ->
             ActionbarConfiguration(ActionbarSource(readSource(file)).resolve(mode))
         }

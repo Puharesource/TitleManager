@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationMigrationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
@@ -28,6 +29,99 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ConfigurationManagerTest {
+    @Test
+    fun `invalid global formatting identifies config yml before creating reusable defaults`(@TempDir folder: Path) {
+        for (invalid in listOf("fontFallbacks: {Bad: {text: Hi}}", "dateFormat: invalid")) {
+            val text = "schemaVersion: 1\nformatting: {$invalid}"
+            folder.resolve("config.yml").writeText(text)
+            val failure = assertFailsWith<ConfigurationLoadException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            assertEquals("config.yml", failure.fileName)
+            assertEquals(mapOf("config.yml" to text), folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+    }
+
+    @Test
+    fun `overlapping settings must agree before the first write`(@TempDir folder: Path) {
+        val global = "schemaVersion: 1\ngeneral: {debug: false}\nformatting: {locale: da-DK}\nintegrations: {bungeeCord: true}"
+        val split = mapOf("advanced.yml" to "debug: false\ncheckForUpdates: true", "placeholder.yml" to "locale: da-DK\naliases: {brand: Old}")
+        val supplied = split + ("config.yml" to global)
+        for ((file, setting) in listOf(
+            "advanced.yml" to "debug: true",
+            "advanced.yml" to "usingBungeeCord: false",
+            "placeholder.yml" to "locale: en-US",
+        )) {
+            val sources = supplied + (file to setting)
+            for ((name, text) in sources) folder.resolve(name).writeText(text)
+            val failure = assertFailsWith<ConfigurationException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            for (message in listOf(failure.message.orEmpty(), validateOffline(folder).errors.single())) {
+                assertTrue(file in message && "config.yml" in message && setting.substringBefore(':') in message, message)
+            }
+            assertEquals(sources, folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+        for ((name, text) in supplied) folder.resolve(name).writeText(text)
+        repeat(2) {
+            val config = ConfigurationManager(classpathResourceProvider(), folder)
+            assertTrue(config.advancedConfiguration.checkForUpdates)
+            assertTrue(config.advancedConfiguration.usingBungeeCord)
+            assertEquals("Old", config.placeholderConfiguration.aliases["brand"])
+            assertFalse(folder.resolve("placeholders.yml").exists())
+            for ((name, text) in supplied) assertEquals(text, folder.resolve(name).readText())
+        }
+    }
+
+    @Test
+    fun `global settings apply to reusable placeholders across restarts`(@TempDir folder: Path) {
+        val global = """
+            schemaVersion: 1
+            configVersion: 42
+            mode: standard
+            general: {debug: true, checkForUpdates: true, updateTrack: beta}
+            formatting: {textFormat: mixed, locale: da-DK, dateFormat: HH:mm, numberFormat: {enabled: false}}
+            integrations: {bungeeCord: true}
+        """.trimIndent()
+        val placeholders = "aliases: {brand: Lobby}\nformats: {price: {pattern: '0.00'}}\nrefreshIntervalsMilliseconds: {'%{balance}': 2000}"
+        folder.resolve("config.yml").writeText(global)
+        folder.resolve("placeholders.yml").writeText(placeholders)
+        repeat(2) {
+            val config = ConfigurationManager(classpathResourceProvider(), folder)
+            with(config.advancedConfiguration) {
+                assertEquals(42, configVersion)
+                assertTrue(debug && checkForUpdates && usingBungeeCord && usingConfig)
+                assertEquals("MIXED", textFormat.name)
+            }
+            with(config.placeholderConfiguration) {
+                assertEquals("da-DK", locale)
+                assertEquals("HH:mm", dateFormat)
+                assertFalse(numberFormat.enabled)
+                assertEquals("Lobby", aliases["brand"])
+                assertEquals("0.00", formats["price"]?.pattern)
+                assertEquals(2000L, refreshIntervalsMilliseconds["%{balance}"])
+            }
+            assertEquals(global, folder.resolve("config.yml").readText())
+            assertEquals(placeholders, folder.resolve("placeholders.yml").readText())
+            for (file in listOf("advanced.yml", "placeholder.yml", "config.yml.legacy-backup")) {
+                assertFalse(folder.resolve(file).exists())
+            }
+        }
+        val report = validateOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.toString())
+    }
+
+    @Test
+    fun `unknown global schema versions never start migration or write defaults`(@TempDir folder: Path) {
+        for (version in listOf("0", "2", "future", "null")) {
+            val text = "configVersion: 7\nschemaVersion: $version"
+            folder.resolve("config.yml").writeText(text)
+            val failure = assertFailsWith<ConfigurationException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            val report = validateOffline(folder)
+            assertEquals(1, report.exitCode)
+            for (message in listOf(failure.message.orEmpty(), report.errors.single())) {
+                assertTrue("config.yml" in message && "schemaVersion" in message, message)
+            }
+            assertEquals(mapOf("config.yml" to text), folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+    }
+
     @Test
     fun `empty documents defer to legacy settings or fresh defaults`(@TempDir root: Path) {
         for (migrate in listOf(false, true)) {
@@ -55,6 +149,7 @@ class ConfigurationManagerTest {
             "scoreboard.yml" to "sidebar.yml",
             "announcer.yml" to "announcements.yml",
             "hooks.yml" to "integrations.yml",
+            "placeholder.yml" to "placeholders.yml",
         )) {
             val folder = root.resolve(old).createDirectories()
             val settings = if (old == "hooks.yml") "combatLogX: false" else "enabled: false"
@@ -105,7 +200,13 @@ class ConfigurationManagerTest {
             assertEquals(50L, background.updateIntervalMilliseconds)
             assertTrue("<aqua>%{name}</aqua>" in background.text)
             assertTrue("%{ping}ms" in background.text)
-            assertRetiredSettingsOmitted(tempDirectory)
+            val global = tempDirectory.resolve("config.yml").readText()
+            assertTrue(global.startsWith("schemaVersion: 1\nmode: standard"))
+            assertTrue("textFormat: minimessage" in global && "updateTrack: stable" in global)
+            assertFalse("databaseConnectionString" in global || "combatLogX" in global)
+            assertFalse(tempDirectory.resolve("advanced.yml").exists())
+            assertFalse(tempDirectory.resolve("placeholder.yml").exists())
+            assertFalse(configurationManager.advancedConfiguration.checkForUpdates)
             assertEquals(false, configurationManager.advancedConfiguration.debug)
             assertEquals(true, configurationManager.advancedConfiguration.usingConfig)
             assertEquals(false, configurationManager.advancedConfiguration.usingBungeeCord)
@@ -125,7 +226,8 @@ class ConfigurationManagerTest {
             assertTrue(configurationManager.announcerConfiguration.schedules.containsKey("example"))
             assertTrue(configurationManager.hooksConfiguration.combatLogX)
 
-            for (fileName in DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") } + "welcome.yml") {
+            val fresh = DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") || it == "advanced.yml" || it == "placeholder.yml" }
+            for (fileName in fresh + listOf("config.yml", "placeholders.yml", "welcome.yml")) {
                 val configFile = tempDirectory.resolve(fileName)
                 assertTrue(configFile.exists(), "$fileName should be copied to the data folder")
                 assertTrue(configFile.fileSize() > 0L, "$fileName should not be empty")
@@ -533,8 +635,8 @@ class ConfigurationManagerTest {
                 ConfigurationManager(ConfigurationResourceProvider { null }, tempDirectory)
             }
 
-            assertEquals("advanced.yml", exception.fileName)
-            assertTrue(exception.message!!.contains("Missing default configuration resource: DefaultConfigs/advanced.yml"))
+            assertEquals("config.yml", exception.fileName)
+            assertTrue(exception.message!!.contains("Missing default configuration resource: DefaultConfigs/config.yml"))
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }

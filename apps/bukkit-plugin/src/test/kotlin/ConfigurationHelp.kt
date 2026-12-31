@@ -29,6 +29,12 @@ private val fieldHelp = mapOf(
     "adHocRetention" to "How long to retain ended ad hoc Countdowns",
     "enabled" to "Turn this feature or entry on or off.",
     "refreshIntervalsMilliseconds" to "Refresh each external placeholder every 100 to 86400000 milliseconds. The default is 1000.",
+    "mode" to "Choose standard for automatic displays or api-only for requests.",
+    "general" to "Logging and update checks.",
+    "updateTrack" to "Least stable release track to include when checking for updates.",
+    "formatting" to "Global text, date and number settings.",
+    "integrations" to "Optional integrations.",
+    "bungeeCord" to "Enable BungeeCord features and placeholders.",
     "debug" to "Enable diagnostic logging.",
     "usingConfig" to "Enable displays configured in YAML.",
     "usingBungeeCord" to "Enable BungeeCord features and placeholders.",
@@ -120,10 +126,11 @@ private val fieldHelp = mapOf(
     "inheritScoreStyle" to "Use the main Sidebar's score style in this world.",
     "text" to "Text to display.",
     "schemaVersion" to "Sidebar format version. Use $sidebarVersion or omit it to keep existing behaviour.",
-    "configVersion" to "Configuration version used for upgrades.",
+    "configVersion" to "Legacy release metadata. Only schemaVersion selects the format.",
 )
 
 internal fun configurationHelp(model: String, key: String, unit: String?): String {
+    if (model == "GlobalConfiguration" && key == "schemaVersion") return "Use 1. Without this marker config.yml is a 2.x migration source."
     if (model == "ScoreboardFile" && key == "updateIntervalMilliseconds") return sidebarIntervalHelp
     val help = fieldDescription(model, key)
     return when (unit) {

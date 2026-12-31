@@ -35,6 +35,24 @@ class ConfigurationSchemaTest {
     private fun schema(file: String): JsonNode = mapper.readTree(output.resolve(file.removeSuffix(".yml") + ".schema.json").readText())
 
     @Test
+    fun `global schema identifies the format independently of release metadata`() {
+        val document = schema("config.yml")
+        assertContains(document.at("/properties/configVersion/description").asString(), "release")
+        assertEquals(listOf("schemaVersion"), document.path("required").values().map { it.asString() })
+        assertAgreement(
+            "config.yml",
+            "schemaVersion: 1\nconfigVersion: 42" to true,
+            "schemaVersion: 1\nmode: api-only\ngeneral: {updateTrack: snapshot}" to true,
+            "schemaVersion: 2" to false,
+            "schemaVersion: 1\nmode: auto" to false,
+            "schemaVersion: 1\ngeneral: {updateTrack: nightly}" to false,
+            "schemaVersion: 1\nformatting: {textFormat: html}" to false,
+            "schemaVersion: 1\nintegrations: {usingBungeeCord: false}" to false,
+        )
+        assertAgreement("placeholders.yml", "aliases: {brand: Lobby}" to true, "locale: en-US" to false)
+    }
+
+    @Test
     fun `text format completion and nested settings match the plugin`() {
         val file = "advanced.yml"
         val document = schema(file)

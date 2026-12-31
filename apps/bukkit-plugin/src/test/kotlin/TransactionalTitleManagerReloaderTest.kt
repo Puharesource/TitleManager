@@ -77,7 +77,7 @@ class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSu
                 assertEquals(listOf("module-close"), adapters.last().operations.toList())
                 plugin.reload()
             }
-            plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.dataFolder.resolve("config.yml").writeText("schemaVersion: 1\nmode: api-only")
             plugin.reload()
             assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
             plugin.reload()

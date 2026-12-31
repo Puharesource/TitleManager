@@ -38,6 +38,7 @@ class RuntimeDiagnosticsService(
             bungeeCordEnabled = advancedConfiguration.usingBungeeCord,
             combatLogXHookEnabled = configuration.hooksConfiguration.combatLogX,
             integrationsFile = configuration.integrationsFile,
+            settingsFile = if (configuration.global == null) ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME else ConfigurationFiles.GLOBAL_FILE_NAME,
             announcerEnabled = announcerEnabled,
             configuredAnnouncements = announcerConfiguration.announcements.size,
             activeAnnouncements = if (announcerEnabled) {
@@ -71,6 +72,7 @@ class RuntimeDiagnosticsService(
             updateAvailable: Boolean = false,
             metricsEnabled: Boolean = false,
             integrationsFile: String = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME,
+            settingsFile: String = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME,
         ) = DiagnosticsSnapshot(
             mode = DiagnosticsMode.NORMAL,
             pluginVersion = pluginVersion,
@@ -85,8 +87,8 @@ class RuntimeDiagnosticsService(
             capabilities = runtimeCapabilities.capabilities,
             integrations = listOf(
                 DiagnosticsStatus("SQLite", "active", "player storage"),
-                DiagnosticsStatus("Debug", if (debugEnabled) "active" else "inactive", "advanced.yml"),
-                DiagnosticsStatus("Config", if (configEnabled) "active" else "inactive", "advanced.yml"),
+                DiagnosticsStatus("Debug", if (debugEnabled) "active" else "inactive", settingsFile),
+                DiagnosticsStatus("Config", if (configEnabled) "active" else "inactive", settingsFile),
                 DiagnosticsStatus(
                     "BungeeCord",
                     if (bungeeCordEnabled) "active" else "inactive",

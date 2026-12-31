@@ -14,6 +14,7 @@ Back up affected files before editing. After saving, run [`/tm reload`](/manual/
 
 | Fresh installation | Also accepted |
 | --- | --- |
+| `placeholders.yml` | `placeholder.yml` |
 | `sidebar.yml` | `scoreboard.yml` |
 | `announcements.yml` | `announcer.yml` |
 | `integrations.yml` | `hooks.yml` |
@@ -37,7 +38,7 @@ the build commit in `snapshot-<short SHA>`. Keep the ZIP with your JAR for offli
    `.vscode/settings.json`. Keep unrelated settings. Replace any previous mappings for these
    files when you upgrade. Each workspace can keep using its own release while newer folders sit alongside it.
 3. In another schema-aware editor, associate each `*.schema.json` with its corresponding
-   YAML file. For example, associate `advanced.schema.json` with `plugins/TitleManager/advanced.yml`.
+   YAML file. For example, associate `config.schema.json` with a versioned `plugins/TitleManager/config.yml`.
    Every schema is self-contained. No YAML edits or TitleManager extension are needed.
 
 ### Try the bundled example
@@ -71,7 +72,7 @@ Core keys remain strict, including keys alongside `extensions`.
 
 ## Choose a text format
 
-Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
+Set `formatting.textFormat` in `config.yml` or `textFormat` in an existing `advanced.yml`. To switch one feature at a time, put `textFormat` at the top of
 `welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcements.yml`, `countdowns.yml`, `player-list.yml` or `sidebar.yml`.
 The feature setting applies to its worlds, first visits and animation frames.
 
@@ -172,7 +173,8 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 
 | File                    | Purpose                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- |
-| `advanced.yml`          | Global settings, update checks, duplicate-packet prevention, and storage. |
+| `config.yml`            | Global settings, formatting and integrations.                              |
+| `placeholders.yml`      | Aliases, named formats and refresh intervals.                               |
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
 | `welcome.yml`           | Unified Welcome settings and variants for fresh installs.                            |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
@@ -185,18 +187,31 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `integrations.yml`             | Optional integration behavior.                                            |
 | `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
-## `advanced.yml`
+## `config.yml`
+
+The [shipped global settings](/manual/generated-defaults/#defaultconfigsconfigyml) start with `schemaVersion: 1` and `mode: standard`.
+The older `configVersion` records release metadata. A `config.yml` without `schemaVersion` is a 2.x migration source.
+Keep it unmarked when upgrading so TitleManager can recognise and back it up. An unsupported version stops loading before files change.
+
+- `general` controls debug logging and update checks. Checks are off by default.
+- `formatting` sets the text format, locale, date pattern, number format and optional font fallbacks.
+- `integrations.bungeeCord` turns on proxy support. It defaults to `false`.
+
+An existing installation can keep `advanced.yml` and `placeholder.yml` in place.
+When a versioned `config.yml` supplies the same setting as either file, the values must agree.
+Resolve a conflict by keeping the setting in one file. A rejected reload leaves the running design active.
+
+## `placeholders.yml`
+
+Keep aliases, named formats and refresh intervals together. For example, use `%{brand}` in a display after adding this alias.
 
 ```yaml
-textFormat: minimessage
-debug: false
-usingConfig: true
-usingBungeeCord: false
-checkForUpdates: false
-databaseConnectionString: "username"
+aliases:
+  brand: Lobby
 ```
 
-`usingConfig` controls config-driven player-facing features. TitleManager automatically skips unchanged Player list and Sidebar updates within a display session.
+The older `placeholder.yml` also accepts `locale`, `dateFormat` and `numberFormat`. Move these three settings into
+`formatting` in a versioned `config.yml` before switching to `placeholders.yml`.
 
 ## `player-list.yml`
 
@@ -503,7 +518,7 @@ message or `persistent: true` to keep it until cleared or replaced. Only timed m
 ## `boss-bars.yml`
 
 Boss bars start disabled. Set `enabled: true` and run `/tm reload` to show a greeting to current players and new arrivals.
-Keep `usingConfig: true` in `advanced.yml`. The [bundled file](/manual/generated-defaults/#defaultconfigsboss-barsyml)
+Keep `mode: standard` in `config.yml` or `usingConfig: true` in an existing `advanced.yml`. The [bundled file](/manual/generated-defaults/#defaultconfigsboss-barsyml)
 also includes two definitions you can start on demand. Run `/tm bb bc -bar=server-capacity` to show the
 animated online count with a segmented fill, then `/tm bb bc -bar=double-xp` to show a ten-minute timer
 above the greeting. Use `/tm bb remove server-capacity` when you no longer need the count.

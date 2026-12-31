@@ -2,6 +2,7 @@
 
 Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.
 Keep existing filenames when editing an installation. Fresh installs use the first name in each pair.
+- `placeholders.yml` or `placeholder.yml`
 - `sidebar.yml` or `scoreboard.yml`
 - `announcements.yml` or `announcer.yml`
 - `integrations.yml` or `hooks.yml`
@@ -11,7 +12,10 @@ If neither contains settings, TitleManager checks for 2.x migration before creat
 Renaming alone preserves row order, timing and integration settings.
 
 A star represents a map key such as a world name. Int and Long are whole numbers.
-Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on upgrades to keep `legacy`.
+Fresh installs use `schemaVersion: 1` in `config.yml`. The older `configVersion` records release metadata.
+An unmarked `config.yml` is a 2.x migration source. Back up the folder before conversion.
+Set `formatting.textFormat` in `config.yml`. The default is `minimessage`. An older `advanced.yml` defaults to `legacy`.
+Keep aliases, named formats and refresh overrides in `placeholders.yml`. Older `placeholder.yml` also accepts global date and number settings.
 Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.
 For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep animation arguments unchanged.
 
@@ -29,6 +33,71 @@ Replay the example as a fresh ZIP with [settings](../examples/rich-text/advanced
 and [styles](../examples/rich-text/styles.yml). Include [status](../examples/rich-text/animations/status.txt),
 [rank](../examples/rich-text/animations/rank.txt) and [event](../examples/rich-text/animations/event.txt) under `animations/`.
 Compare Alice and Bob before and after conversion. At tick 22, each sees their name in white and a gold exclamation mark on the Actionbar.
+
+## `config.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `schemaVersion` | Int | — | yes |
+| `configVersion` | Int | — | no |
+| `mode` | InstalledMode | — | no |
+| `general` | object | — | no |
+| `general.debug` | Boolean | — | no |
+| `general.checkForUpdates` | Boolean | — | no |
+| `general.updateTrack` | ReleaseTrack | — | no |
+| `formatting` | object | — | no |
+| `formatting.textFormat` | TextFormat | — | no |
+| `formatting.locale` | String | — | no |
+| `formatting.dateFormat` | String | — | no |
+| `formatting.numberFormat` | object | — | no |
+| `formatting.numberFormat.enabled` | Boolean | — | no |
+| `formatting.numberFormat.format` | String | — | no |
+| `formatting.fontFallbacks` | map of object | — | no |
+| `formatting.fontFallbacks.*.font` | String | — | no |
+| `formatting.fontFallbacks.*.text` | String | — | no |
+| `formatting.fontFallbacks.*.packId` | String | — | no |
+| `integrations` | object | — | no |
+| `integrations.bungeeCord` | Boolean | — | no |
+
+```yaml
+schemaVersion: 1
+mode: standard
+
+general:
+  debug: false
+  checkForUpdates: false
+  updateTrack: stable
+
+formatting:
+  textFormat: minimessage
+  locale: en-US
+  dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
+  numberFormat:
+    enabled: true
+    format: "#,###.##"
+
+integrations:
+  bungeeCord: false
+```
+
+## `placeholders.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `aliases` | map of String | — | no |
+| `formats` | map of object | — | no |
+| `formats.*.pattern` | String | — | yes |
+| `formats.*.prefix` | String | — | no |
+| `formats.*.suffix` | String | — | no |
+| `refreshIntervalsMilliseconds` | map of Long | — | no |
+
+```yaml
+aliases: {}
+formats: {}
+refreshIntervalsMilliseconds: {}
+```
+
+Older installations can keep the following split settings. Keep global options in one place.
 
 ## `advanced.yml`
 

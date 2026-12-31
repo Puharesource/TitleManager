@@ -6,6 +6,7 @@ import kotlin.io.path.fileSize
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 import kotlin.io.path.outputStream
+import kotlin.io.path.readText
 import kotlin.io.path.useLines
 
 fun isSplitConfigurationFile(name: String): Boolean = name in ConfigurationFiles.acceptedNames
@@ -14,7 +15,9 @@ fun isRenamedConfigurationFile(name: String): Boolean = name in ConfigurationFil
 
 internal object ConfigurationFiles {
     const val DEFAULT_CONFIGURATION_DIRECTORY = "DefaultConfigs"
-    const val LEGACY_CONFIGURATION_FILE_NAME = "config.yml"
+    const val GLOBAL_FILE_NAME = "config.yml"
+    const val LEGACY_CONFIGURATION_FILE_NAME = GLOBAL_FILE_NAME
+    const val PLACEHOLDERS_FILE_NAME = "placeholders.yml"
     const val LEGACY_BACKUP_SUFFIX = ".legacy-backup"
     const val SCRIPTS_DIRECTORY_NAME = "scripts"
     const val MAX_LEGACY_SCOREBOARD_LINES = 15
@@ -36,6 +39,7 @@ internal object ConfigurationFiles {
     const val HOOKS_CONFIGURATION_FILE_NAME = "integrations.yml"
 
     val historicalNames = mapOf(
+        PLACEHOLDERS_FILE_NAME to PLACEHOLDER_CONFIGURATION_FILE_NAME,
         SCOREBOARD_CONFIGURATION_FILE_NAME to "scoreboard.yml",
         ANNOUNCER_CONFIGURATION_FILE_NAME to "announcer.yml",
         HOOKS_CONFIGURATION_FILE_NAME to "hooks.yml",
@@ -44,7 +48,7 @@ internal object ConfigurationFiles {
     val SPLIT_CONFIGURATION_FILE_NAMES = listOf(
         ADVANCED_CONFIGURATION_FILE_NAME,
         PLAYER_LIST_CONFIGURATION_FILE_NAME,
-        PLACEHOLDER_CONFIGURATION_FILE_NAME,
+        PLACEHOLDERS_FILE_NAME,
         WELCOME_TITLE_CONFIGURATION_FILE_NAME,
         WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME,
         ACTIONBAR_CONFIGURATION_FILE_NAME,
@@ -57,7 +61,7 @@ internal object ConfigurationFiles {
     )
 
     val acceptedNames = SPLIT_CONFIGURATION_FILE_NAMES + historicalNames.values +
-        listOf(ICONS_CONFIGURATION_FILE_NAME, STYLES_CONFIGURATION_FILE_NAME, WELCOME_CONFIGURATION_FILE_NAME)
+        listOf(GLOBAL_FILE_NAME, ICONS_CONFIGURATION_FILE_NAME, STYLES_CONFIGURATION_FILE_NAME, WELCOME_CONFIGURATION_FILE_NAME)
 
     fun defaultResourcePath(fileName: String): String = "$DEFAULT_CONFIGURATION_DIRECTORY/$fileName"
 
@@ -85,10 +89,29 @@ internal class ConfigurationInputs(folder: Path) {
         }
     }.toMap()
 
+    val modern = folder.resolve(ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME).hasGlobalSettings()
+
     val supplied get() = populated.values
     operator fun get(name: String): String = populated[name] ?: name
 
     private fun Path.hasSettings() = isRegularFile() && !isEmptyConfiguration()
+}
+
+internal const val GLOBAL_SCHEMA_VERSION = 1
+
+internal fun Path.hasGlobalSettings(): Boolean {
+    if (!isRegularFile() || fileSize() == 0L) return false
+    val root = try {
+        loadYamlValues(readText()) as? Map<*, *> ?: return false
+    } catch (failure: Exception) {
+        throw ConfigurationLoadException(name, failure)
+    }
+    if ("schemaVersion" !in root) return false
+    val version = root["schemaVersion"]
+    if (version != GLOBAL_SCHEMA_VERSION) {
+        throw ConfigurationException("$name: Unsupported schemaVersion '$version'. Use schemaVersion: $GLOBAL_SCHEMA_VERSION.")
+    }
+    return true
 }
 
 // Ignore whitespace and comment-only documents in a renamed pair. Stop at the

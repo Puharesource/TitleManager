@@ -45,7 +45,7 @@ internal class ConfigurationChanges(previous: ConfigurationManager?, next: Confi
     val rendering = enabled || bungee || before?.textFormat != after.textFormat ||
         changedFonts.isNotEmpty() || previous == null || previous.transformationIds != next.transformationIds ||
         !next.sources.sameAnimations(previous.sources) ||
-        ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME in files || ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME in files ||
+        previous.placeholderConfiguration != next.placeholderConfiguration || ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME in files ||
         ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME in files || ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME in files
 
     val playerList = rendering || ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME in files
