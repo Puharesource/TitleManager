@@ -69,6 +69,64 @@ also handles protocol clear and reset packets. Reset restores 10, 70 and 20
 ticks. See the [client tests](../../testing/hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/TitleTimingTest.kt)
 for examples.
 
+## Capture a private Scenario
+
+Run this one-time setup from the repository root with Java 25 and Bun. It
+installs the browser locally, provisions the simulation dependencies and
+checks the independent [Title references](REFERENCES.md).
+
+```sh
+(cd website && bun install --frozen-lockfile && bunx playwright install chromium)
+./gradlew :testing:hud-simulation:test --tests '*HudCaptureTest' --tests '*TitleReferenceTest'
+```
+
+For a local capture, supply a design directory, [Scenario](capture/two-players.json),
+online recipient, server version, client version, absolute server tick and
+**new** output directory. Its parent must exist. Use a matching [version
+pair](MATRIX.md). The simulator does not translate protocols.
+
+```sh
+sample=testing/hud-simulation/capture
+out=$(mktemp -d)
+bun website/capture.ts "$sample/design" "$sample/two-players.json" Alice 1.20.4 1.20.4 7 "$out/alice"
+bun website/capture.ts "$sample/design" "$sample/two-players.json" Bob   1.20.4 1.20.4 7 "$out/bob"
+```
+
+The sample sends two commands at tick 4. At tick 5, Alice receives “Hello”
+and Bob receives “World”. At tick 7 both Titles have 50% opacity. Each run
+starts fresh and includes every step through the selected tick. Inspect
+the files in each directory together.
+
+- `frame.png` is a simulated website frame at 1280 × 720, scale 1, reduced
+  motion, with the valley background, local sample skins and bundled fonts.
+  Private resource packs and live skins are unavailable.
+- `frame.json` contains the selected Kotlin Client state used to draw the HUD.
+- `packets.json` contains all recipients' ordered packets with decimal IDs,
+  hex payloads, server ticks, tick durations, connection boundaries, the
+  selected adapter and command feedback. The screenshot alone cannot prove
+  delivery.
+- `diagnostics.json` contains the [offline validator](../../docs/offline-validation.md)
+  report and any simulation warnings. An invalid design returns a nonzero
+  status and leaves only this report. Use `bun website/verify-capture.ts`
+  to repeat both captures and check a missing-animation failure.
+
+The design supplies root YAML and `animations/*.txt`. Missing defaults are
+generated in a disposable copy. Use an empty directory for a fresh installation.
+Keep private inputs and outputs outside published directories. Captures use
+offline Gradle and a headless, offline Chromium page with local requests
+fulfilled in memory. The command starts no web server and keeps these
+files on your machine. Only attach captures made with safe sample data.
+
+In the Scenario JSON, list `steps` in tick order. Each step specifies `tick`
+and either a TitleManager `command` (optional player `sender`, otherwise
+console) or a `change` with the fields of an [EnvironmentInput](src/main/kotlin/Environment.kt).
+Change types include `join`, `disconnect`, `player`, `server` and
+[integrations](src/main/kotlin/SimulatedIntegrations.kt). For example,
+`{"tick":2,"change":{"type":"player","name":"Alice","health":8}}` sets
+Alice's health. The optional top-level `playerListOpen` defaults to false.
+Set `integrations`, `welcomeSeed` or `welcomeVariant` to control initial
+provider responses and Welcome selection.
+
 ## Measure HUD work
 
 Use [WorkScenarioTest](src/test/kotlin/WorkScenarioTest.kt) to compare initial

@@ -158,6 +158,8 @@ tasks.withType<JavaExec>().configureEach {
 }
 tasks.test {
     dependsOn(spigot17.classesTaskName)
+    inputs.dir("capture")
+    systemProperty("captureExamples", file("capture").absolutePath)
     val examples = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config/examples")
     inputs.dir(examples.dir("columns"))
     inputs.dir(examples.dir("dispatch"))
@@ -236,3 +238,15 @@ val bundleHudViewer = tasks.register<Zip>("bundleHudViewer") {
 }
 
 rootProject.tasks.named("prepareReleaseAssets") { dependsOn(bundleHudViewer) }
+
+tasks.register<JavaExec>("captureHud") {
+    description = "Replay a local Scenario for the website's headless screenshot command."
+    classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
+    mainClass.set("dev.tarkan.titlemanager.simulation.HudCaptureKt")
+    workingDir = layout.buildDirectory.dir("capture-server").get().asFile
+    systemProperty("java.awt.headless", "true")
+    val request = listOf("design", "scenario", "recipient", "server", "client", "tick", "output").map {
+        providers.gradleProperty("capture.$it")
+    }
+    doFirst { args(request.map { it.get() }) }
+}

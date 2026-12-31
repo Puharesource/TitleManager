@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "tick": 0, "change": { "type": "join", "name": "Alice" } },
+    { "tick": 0, "change": { "type": "join", "name": "Bob", "returning": true } },
+    { "tick": 4, "command": "tm msg -fadein=4 -stay=2 -fadeout=6 Alice Hello<nl>Alice" },
+    { "tick": 4, "command": "tm msg -fadein=4 -stay=2 -fadeout=6 Bob World<nl>Bob" },
+    { "tick": 10, "change": { "type": "disconnect", "name": "Alice" } }
+  ]
+}
