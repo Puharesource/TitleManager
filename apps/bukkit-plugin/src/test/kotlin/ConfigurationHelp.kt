@@ -189,7 +189,7 @@ private fun fallbackHelp(model: String) = when (model) {
 }
 
 private fun worldsHelp(model: String) = when (model) {
-    "PlayerListFile" -> "Replace the entire Player list per world. Use worlds: {} to remove the default Nether layout."
+    "PlayerListFile" -> "With schemaVersion 1 in config.yml, worlds inherit omitted settings. Legacy worlds replace the full list and default to a Nether layout."
     "ActionbarFile" -> "Inherit the background and override individual settings per world."
     else -> "Override settings by world name."
 }

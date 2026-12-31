@@ -60,6 +60,10 @@ class HudCaptureTest {
         val frame = Json.parseToJsonElement(output.resolve("frame.json").readText()).jsonObject
         val list = frame.getValue("playerList").jsonObject
         assertEquals("Viewing as Alice", list.getValue("header").jsonPrimitive.content)
+        val footer = list.getValue("footer").jsonPrimitive.content
+        assertContains(footer, "§7World time: §b")
+        assertContains(footer, "§7Server time: §b")
+        assertContains(footer, "§b2§7/§b20§7 Online Players")
         val players = list.getValue("columns").jsonArray.single().jsonArray
         assertEquals(listOf("Alice", "Bob"), players.map { it.jsonObject.getValue("name").jsonPrimitive.content })
         val board = frame.getValue("sidebar").jsonObject

@@ -90,3 +90,20 @@ The [stats page](https://titlemanager.tarkan.dev/stats/) reads the public [bStat
 The HUD uses unmodified PNGs from [mc-api](https://mc-api.bisai.dev/). Run `bun run assets` from the website directory to refresh the bundled textures. Review the PNGs and [manifest](public/minecraft/manifest.json) together. The manifest records the Minecraft version, source URLs and SHA-256 hashes. Builds and visitor previews read the local files without sending player names or edits to the API.
 
 The roster pairs all nine default Minecraft characters with their skins and includes a snapshot of Puharesource’s skin. Portraits use the face and outer layer of each texture. The asset refresh uses a fixed UUID for Puharesource. The spare hotbar items and roster are sample game state. TitleManager still controls the text, animations, display positions and progress bars. The website imports the HUD layout independently of the standalone viewer’s offline artwork.
+
+## Compare simulated HUD frames
+
+The Docs workflow checks the versioned Kotlin/JS HUD, core declarations and Sidebar package against the current build. Use **Bun 1.5.0** for both verification and [refreshes](#versioned-inputs), since the minifier affects the bundle bytes. With Java 25 and Node 26, run these commands from the root of a clean checkout.
+
+```sh
+(cd website && bun install --frozen-lockfile && bunx playwright install chromium)
+./gradlew copyDocsSiteCore :testing:hud-simulation:test --tests '*HudCaptureTest'
+bun website/verify-browser-bundles.ts
+bun website/verify-hud-assets.ts
+bun website/verify-capture.ts
+bun website/verify-hud-frames.ts build/hud-frames
+```
+
+Choose a new output directory for each run. The [Scenario](../testing/hud-simulation/capture/steve.json) sets Steve’s ping, health and level to match the Sidebar guide. At tick 7 the [design](../testing/hud-simulation/capture/sidebar/sidebar.yml) should show the heart and item textures on 1.21.11 and fallback text on 1.21.5. The extra Rank row deliberately references an unavailable resource pack. Expect a missing-texture square on the newer client and “VIP” on the older one. The check compares both screenshots within the same Chromium installation, verifies glyphs and geometry, and checks local assets against their digests. To reproduce a failure in a disposable checkout, replace `particles:heart` with `item/diamond` in the design and repeat the last command.
+
+For PR Evidence, run the same Scenario in clean target and candidate checkouts on the same host. Attach the matching simulated `frame.png` pair as **Before** and **After**, with each `evidence.txt` recording the revision, command, Scenario, recipient, versions, tick and display settings. Compare `website.png` with the simulated frame at each revision. Review the [Client state, Packet stream and Diagnostics](../testing/hud-simulation/SCENARIOS.md#capture-a-private-scenario) alongside them. The Docs artifact `simulated-hud` includes only this public example. These verification scripts, fixtures and browser bundles run outside the installed plugin and require no plugin benchmarks or live Paper runs.

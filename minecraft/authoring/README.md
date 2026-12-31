@@ -109,8 +109,9 @@ import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 
-val lists = PlayerListSource(YamlReader.read("player-list.yml", "header: Hi\nfooter: ''\nworlds: {}"))
-    .resolve(TextMode.LEGACY)
+val lists = PlayerListSource(YamlReader.read("player-list.yml", "header: Hi\nfooter: Info\nworlds: {shop: {header: Shop}}"))
+    .resolve(TextMode.MINIMESSAGE, inheritWorlds = true)
+check(lists.worlds.getValue("shop").footer.value == "Info")
 val bars = ActionbarSource(YamlReader.read("actionbar.yml", "text: '\${offer}'\nworlds: {shop: {enabled: true}}"))
     .resolve(TextMode.MIXED)
 val findings = DesignValidator().animation("animations/offer.txt", "[2]%{balance}")
@@ -118,7 +119,9 @@ val findings = DesignValidator().animation("animations/offer.txt", "[2]%{balance
 check(findings.single().code == "provider.unknown")
 ```
 
-A Player list world replaces the complete layout. Use `worlds: {}` to remove the implicit Nether layout. An Actionbar world inherits omitted settings. If several worlds enable the same inherited background, `activeFields` includes the authored text once at its original location. Named foreground messages remain available with the background disabled.
+The installed plugin passes `inheritWorlds = true` for `schemaVersion: 1` in `config.yml`. A world then inherits omitted fields from the main Player list. An empty string clears a field and unlisted worlds use the main settings. The original one-argument overload keeps whole-layout replacements and the implicit Nether layout unless you supply `worlds`. Use `worlds: {}` for one layout everywhere in both formats.
+
+An Actionbar world inherits omitted settings. If several worlds enable the same inherited background, `activeFields` includes the authored text once at its original location. Named foreground messages remain available with the background disabled.
 
 Both update intervals count milliseconds. A named Actionbar duration accepts bare whole ticks, `20t` or elapsed units such as `1.5s`. Keep its `clock` when scheduling expiry. Omit the lifetime for native expiry or set `persistent: true` without a duration. [The packaged JSON example](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) checks both readers.
 

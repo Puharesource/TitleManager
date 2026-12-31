@@ -1,0 +1,2 @@
+icons:
+  badge: {sprite: "guild:item/badge", fallback: "VIP"}

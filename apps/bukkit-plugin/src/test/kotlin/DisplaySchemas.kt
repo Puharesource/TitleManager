@@ -9,7 +9,7 @@ import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import kotlinx.serialization.Serializable
 
 // Serialization descriptors for the editor and generated reference only.
-private val listDefaults = PlayerListSource(SourceValue.Mapping(SourceLocation("", "", null, null), emptyMap())).resolve(TextMode.LEGACY).main
+private val listDefaults = PlayerListSource(SourceValue.Mapping(SourceLocation("", "", null, null), emptyMap())).resolve(TextMode.MINIMESSAGE, inheritWorlds = true).main
 
 @Serializable
 internal class PlayerListFile(
@@ -18,15 +18,15 @@ internal class PlayerListFile(
     val header: String = listDefaults.header.value,
     val footer: String = listDefaults.footer.value,
     val textFormat: TextFormat? = null,
-    val worlds: Map<String, WorldPlayerListFile> = mapOf("world_nether" to WorldPlayerListFile()),
+    val worlds: Map<String, WorldPlayerListFile> = emptyMap(),
 )
 
 @Serializable
 internal class WorldPlayerListFile(
-    val enabled: Boolean = listDefaults.enabled,
-    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = listDefaults.updateIntervalMilliseconds,
-    val header: String = listDefaults.header.value,
-    val footer: String = listDefaults.footer.value,
+    val enabled: Boolean? = null,
+    @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
+    val header: String? = null,
+    val footer: String? = null,
 )
 
 @Serializable

@@ -1,11 +1,16 @@
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
+import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
+import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 
 fun main() {
+    val lists = PlayerListSource(YamlReader.read("player-list.yml", "footer: Info\nworlds: {shop: {header: Shop}}"))
+    check(lists.resolve(TextMode.MINIMESSAGE, inheritWorlds = true).worlds.getValue("shop").footer.value == "Info")
+
     val source = """
         schemaVersion: 1
         configVersion: 7

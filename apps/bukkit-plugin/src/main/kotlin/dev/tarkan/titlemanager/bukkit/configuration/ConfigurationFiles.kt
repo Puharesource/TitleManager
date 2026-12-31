@@ -63,7 +63,7 @@ internal object ConfigurationFiles {
     val acceptedNames = SPLIT_CONFIGURATION_FILE_NAMES + historicalNames.values +
         listOf(GLOBAL_FILE_NAME, ICONS_CONFIGURATION_FILE_NAME, STYLES_CONFIGURATION_FILE_NAME, WELCOME_CONFIGURATION_FILE_NAME)
 
-    fun defaultResourcePath(fileName: String): String = "$DEFAULT_CONFIGURATION_DIRECTORY/$fileName"
+    fun defaultResourcePath(fileName: String, legacy: Boolean = false): String = if (legacy) "LegacyConfigs/$fileName" else "$DEFAULT_CONFIGURATION_DIRECTORY/$fileName"
 
     fun legacyBackupFileName(index: Int? = null): String = buildString {
         append(LEGACY_CONFIGURATION_FILE_NAME)
@@ -123,7 +123,7 @@ internal fun Path.isEmptyConfiguration(): Boolean {
 }
 
 internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path, legacy: Boolean) {
-    val resourcePath = if (legacy) "LegacyConfigs/$fileName" else ConfigurationFiles.defaultResourcePath(fileName)
+    val resourcePath = ConfigurationFiles.defaultResourcePath(fileName, legacy)
 
     openResource(resourcePath)?.use { defaultConfigStream ->
         target.outputStream(APPEND).use { output ->
@@ -133,8 +133,8 @@ internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: St
     } ?: error("Missing default configuration resource: $resourcePath")
 }
 
-internal fun ConfigurationResourceProvider.readDefaultConfiguration(fileName: String): String {
-    val resourcePath = ConfigurationFiles.defaultResourcePath(fileName)
+internal fun ConfigurationResourceProvider.readDefaultConfiguration(fileName: String, legacy: Boolean = false): String {
+    val resourcePath = ConfigurationFiles.defaultResourcePath(fileName, legacy)
 
     return openResource(resourcePath)?.use { inputStream ->
         inputStream.reader(Charsets.UTF_8).readText()

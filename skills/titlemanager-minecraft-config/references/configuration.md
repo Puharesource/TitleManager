@@ -262,20 +262,32 @@ When you omit keys from an existing file, the plugin uses these values.
 enabled: true
 updateIntervalMilliseconds: 50
 header: "\n${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n"
-footer: "\n&7World time: &b%{12h-world-time}\n&7Server time: &b%{server-time}\n\n\
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}"
+footer: "\n<gray>World time: <aqua>%{12h-world-time}</aqua></gray>\n<gray>Server time:\
+  \ <aqua>%{server-time}</aqua></gray>\n\n${right-to-left} <gray><aqua>%{safe-online}</aqua>/<aqua>%{max}</aqua>\
+  \ Online Players</gray> ${left-to-right}"
 textFormat: null
-worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    header: "\n${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n"
-    footer: "\n&7World time: &b%{12h-world-time}\n&7Server time: &b%{server-time}\n\
-      \n${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}"
+worlds: {}
 ```
 
-Player list worlds replace the full layout. Set both fields and the interval in each world. Use `worlds: {}` for the same list everywhere.
-For example, `worlds: {shop: {header: 'Shop', footer: '%{online}', updateIntervalMilliseconds: 100}}` selects a 100 ms interval.
+### Override a Player list header
+
+With `schemaVersion: 1` in `config.yml`, the shop keeps the main footer and interval. The arena clears its footer.
+The quiet world hides both fields. Omit `worlds` to use the main settings everywhere, including the Nether.
+
+```yaml
+header: Lobby
+footer: Info
+updateIntervalMilliseconds: 500
+worlds:
+  shop: {header: Shop}
+  arena: {footer: ''}
+  quiet: {enabled: false}
+```
+
+In older installations each world replaces the whole list. Omitting `worlds` adds a Nether layout. Use `worlds: {}` to remove it.
+Before switching to versioned global settings, record each world's effective header, footer, enabled state and interval explicitly.
+Include the Nether if used. Check the same worlds after restart.
+
 Missing animations in enabled Player lists and Actionbars or named Actionbar messages block activation. Restore the named file and reload.
 
 ## `placeholder.yml`
@@ -886,6 +898,7 @@ The main Sidebar defaults to 50 milliseconds between updates.
 Write `rows` top first. A string is shorthand for `text`.
 `showScores` — Show ordering numbers where supported. Defaults to true for content and false for rows.
 Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.
+For example, `rows: [Top, '', Bottom]` reserves a blank line. Use `rows: []` to clear the list in one world.
 Legacy `content` starts at the bottom and replaces the whole layout per world.
 Omitting `worlds` keeps the legacy Nether override for `content` only.
 Applying a conversion saves the original as `sidebar.yml.backup` or `scoreboard.yml.backup`, adding a number if needed.
