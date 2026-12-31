@@ -84,36 +84,12 @@ class ReplaySession(
     fun submit(input: JsonObject): JsonObject {
         val tick = input["tick"]?.jsonPrimitive?.long ?: position
         require(tick in 0..timeline.trace.tick) { "Outside playback range" }
-        val version = timeline.trace.version
         when (val action = input.string("action")) {
             "start" -> position = tick
 
-            "reload" -> {
-                val draft = files.read().toMutableMap()
-                val name = input["name"]?.jsonPrimitive?.content
-                if (name != null) {
-                    require(draft[name] == input.string("original")) { "File changed on disk." }
-                    draft[name] = input.string("text")
-                }
-                append(tick, Reload(draft)) {
-                    if (name != null) files.save(name, draft.getValue(name))
-                }
-                warning = null
-            }
+            "reload" -> reload(input, tick)
 
-            "version", "adapter", "replay", "welcome" -> {
-                val preview = if (action == "welcome") input.welcomePreview(welcome.seed) else welcome
-                val target = titleTarget(if (action == "version") input.string("version") else version)
-                val adapter = if (action == "adapter") {
-                    input["adapter"]?.jsonPrimitive?.contentOrNull
-                } else {
-                    forced?.takeIf { it in target.adapters }
-                }
-                timeline = simulate(target.version, inputs, adapter, preview)
-                welcome = preview
-                forced = adapter
-                position = tick
-            }
+            "version", "adapter", "replay", "welcome" -> replay(action, input, tick)
 
             "join" -> append(
                 tick,
@@ -140,6 +116,37 @@ class ReplaySession(
 
             else -> error("Unknown replay action")
         }
+        return snapshot()
+    }
+
+    private fun reload(input: JsonObject, tick: Long) {
+        val draft = files.read().toMutableMap()
+        val name = input["name"]?.jsonPrimitive?.content
+        if (name != null) {
+            require(draft[name] == input.string("original")) { "File changed on disk." }
+            draft[name] = input.string("text")
+        }
+        append(tick, Reload(draft)) {
+            if (name != null) files.save(name, draft.getValue(name))
+        }
+        warning = null
+    }
+
+    private fun replay(action: String, input: JsonObject, tick: Long) {
+        val preview = if (action == "welcome") input.welcomePreview(welcome.seed) else welcome
+        val target = titleTarget(if (action == "version") input.string("version") else timeline.trace.version)
+        val adapter = if (action == "adapter") {
+            input["adapter"]?.jsonPrimitive?.contentOrNull
+        } else {
+            forced?.takeIf { it in target.adapters }
+        }
+        timeline = simulate(target.version, inputs, adapter, preview)
+        welcome = preview
+        forced = adapter
+        position = tick
+    }
+
+    private fun snapshot(): JsonObject {
         val trace = timeline.trace
         return buildJsonObject {
             val warnings = listOfNotNull(warning, timeline.hudWarning)
