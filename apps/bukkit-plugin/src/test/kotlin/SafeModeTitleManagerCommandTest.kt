@@ -14,8 +14,24 @@ import kotlin.test.assertTrue
 
 class SafeModeTitleManagerCommandTest {
     @Test
+    fun `denied commands skip diagnostics snapshots and configuration reloads`() {
+        val sender = mockk<CommandSender>(relaxed = true)
+        val command = SafeModeTitleManagerCommand(
+            "test",
+            ConfigurationException("Broken config"),
+            reload = { error("Unexpected reload") },
+            diagnosticsSnapshot = { error("Unexpected diagnostics snapshot") },
+        )
+
+        for (argument in listOf("diagnostics", "diag", "reload")) {
+            assertTrue(command.onCommand(sender, mockk(), "tm", arrayOf(argument)))
+        }
+    }
+
+    @Test
     fun `safe mode help reports configuration failure and available commands`() {
         val sender = mockk<CommandSender>(relaxed = true)
+        every { sender.hasPermission(any<String>()) } returns true
         val command = safeModeCommand()
 
         assertTrue(command.onCommand(sender, mockk(), "tm", emptyArray()))
@@ -31,6 +47,7 @@ class SafeModeTitleManagerCommandTest {
     fun `safe mode diagnostics reports inactive runtime and validation error`() {
         val messages = mutableListOf<String>()
         val sender = senderCapturing(messages)
+        every { sender.hasPermission("titlemanager.command.diagnostics") } returns true
         val command = safeModeCommand()
 
         assertTrue(command.onCommand(sender, mockk(), "tm", arrayOf("diagnostics")))
@@ -45,6 +62,7 @@ class SafeModeTitleManagerCommandTest {
     @Test
     fun `safe mode version command does not require loaded configuration`() {
         val sender = mockk<CommandSender>(relaxed = true)
+        every { sender.hasPermission("titlemanager.command.version") } returns true
         val command = safeModeCommand(version = "3.0.0-SNAPSHOT")
 
         assertTrue(command.onCommand(sender, mockk(), "tm", arrayOf("version")))
@@ -57,6 +75,7 @@ class SafeModeTitleManagerCommandTest {
     @Test
     fun `safe mode reload delegates to plugin reload path`() {
         val sender = mockk<CommandSender>(relaxed = true)
+        every { sender.hasPermission("titlemanager.command.reload") } returns true
         var reloads = 0
         val command = safeModeCommand {
             reloads++
@@ -73,8 +92,25 @@ class SafeModeTitleManagerCommandTest {
     }
 
     @Test
+    fun `reload permission alone allows a retry but does not expose configuration errors`() {
+        val messages = mutableListOf<String>()
+        val sender = senderCapturing(messages)
+        every { sender.hasPermission("titlemanager.command.reload") } returns true
+        val command = safeModeCommand { SafeModeReloadResult(recovered = false, failureMessage = "Still broken") }
+
+        assertTrue(command.onCommand(sender, mockk(), "tm", arrayOf("reload")))
+
+        assertEquals(
+            listOf("Reloading TitleManager from safe mode...", "Reload failed. TitleManager is still running in safe mode."),
+            messages,
+        )
+    }
+
+    @Test
     fun `safe mode reload reports failure when runtime is still not recovered`() {
         val sender = mockk<CommandSender>(relaxed = true)
+        every { sender.hasPermission("titlemanager.command.reload") } returns true
+        every { sender.hasPermission("titlemanager.command.diagnostics") } returns true
         var reloads = 0
         val command = safeModeCommand {
             reloads++

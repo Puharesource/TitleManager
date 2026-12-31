@@ -13,13 +13,31 @@ class SafeModeTitleManagerCommand(
     private val reload: () -> SafeModeReloadResult,
     private val diagnosticsSnapshot: () -> DiagnosticsSnapshot,
 ) : CommandExecutor {
+    private enum class Operation(val alias: String? = null) {
+        VERSION("v"),
+        DIAGNOSTICS("diag"),
+        RELOAD,
+        ;
+
+        val label = name.lowercase()
+        val permission = "titlemanager.command.$label"
+    }
+
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
-        when (args.firstOrNull()?.lowercase()) {
-            "version", "v" -> sender.sendMessage(SafeModeCommandMessages.version(pluginVersion))
+        val operation = args.firstOrNull()?.lowercase()?.let { argument ->
+            Operation.entries.firstOrNull { it.label == argument || it.alias == argument }
+        }
+        if (operation != null && !sender.hasPermission(operation.permission)) {
+            sender.sendMessage(SafeModeCommandMessages.noPermission(operation.permission))
+            return true
+        }
 
-            "diagnostics", "diag" -> DiagnosticsRenderer.render(diagnosticsSnapshot()).forEach(sender::sendMessage)
+        when (operation) {
+            Operation.VERSION -> sender.sendMessage(SafeModeCommandMessages.version(pluginVersion))
 
-            "reload" -> {
+            Operation.DIAGNOSTICS -> DiagnosticsRenderer.render(diagnosticsSnapshot()).forEach(sender::sendMessage)
+
+            Operation.RELOAD -> {
                 sender.sendMessage(SafeModeCommandMessages.RELOAD_STARTED)
                 val result = reload()
 
@@ -27,18 +45,25 @@ class SafeModeTitleManagerCommand(
                     sender.sendMessage(SafeModeCommandMessages.RELOAD_RECOVERED)
                 } else {
                     sender.sendMessage(SafeModeCommandMessages.RELOAD_FAILED)
-                    sender.sendMessage(SafeModeCommandMessages.failureMessage(result, failure))
+                    if (sender.hasPermission(Operation.DIAGNOSTICS.permission)) {
+                        sender.sendMessage(SafeModeCommandMessages.failureMessage(result, failure))
+                    }
                 }
             }
 
-            else -> {
-                sender.sendMessage(SafeModeCommandMessages.CONFIGURATION_FAILED)
-                sender.sendMessage(SafeModeCommandMessages.failureMessage(failure))
-                sender.sendMessage(SafeModeCommandMessages.HELP)
-            }
+            null -> sendHelp(sender)
         }
 
         return true
+    }
+
+    private fun sendHelp(sender: CommandSender) {
+        val available = Operation.entries.filter { sender.hasPermission(it.permission) }
+        if (Operation.DIAGNOSTICS in available) {
+            sender.sendMessage(SafeModeCommandMessages.CONFIGURATION_FAILED)
+            sender.sendMessage(SafeModeCommandMessages.failureMessage(failure))
+        }
+        sender.sendMessage(SafeModeCommandMessages.help(available.map { it.label }))
     }
 }
 
