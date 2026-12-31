@@ -186,17 +186,26 @@ styles:
   server-logo: {font: myserver:logo, fallback: {font: minecraft:default, text: My Server}}
 ```
 
+### HUD timing
+
+Use `updateInterval: 50ms` for the Player list, Sidebar, Actionbar and Boss bars. Omit `updateIntervalMilliseconds` in the same layout.
+Split Welcomes accept `delay: 1.5s` or `delayMilliseconds: 1500`. Use one spelling per root, first join or world.
+Bare whole numbers on the new keys count server ticks. At 10 TPS, `delay: 20` takes two seconds. Use `delay: 1s` for elapsed time.
+Title phases count client ticks. Use `fadeIn: 20t`, `stay: 40t` and `fadeOut: 20t`. Keep file and inline animation markers like `[20]` unchanged.
+
 ## `player-list.yml`
 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `header` | String | — | no |
 | `footer` | String | — | no |
 | `textFormat` | TextFormat | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.updateInterval` | String | ticks or elapsed | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.header` | String | — | no |
 | `worlds.*.footer` | String | — | no |
@@ -211,8 +220,8 @@ styles:
 # Toggles this feature.
 enabled: true
 
-# Minimum delay between animated player-list updates in milliseconds.
-updateIntervalMilliseconds: 50
+# Minimum delay between animated player-list updates. Use 1t to follow server ticks.
+updateInterval: 50ms
 
 # Sets the header of the player list.
 header: |-
@@ -241,7 +250,7 @@ footer: |-
 worlds:
   "world_nether":
     enabled: true
-    updateIntervalMilliseconds: 50
+    updateInterval: 50ms
     header: |-
 
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
@@ -260,7 +269,7 @@ When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 header: "\n${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n"
 footer: "\n<gray>World time: <aqua>%{12h-world-time}</aqua></gray>\n<gray>Server time:\
   \ <aqua>%{server-time}</aqua></gray>\n\n${right-to-left} <gray><aqua>%{safe-online}</aqua>/<aqua>%{max}</aqua>\
@@ -277,7 +286,7 @@ The quiet world hides both fields. Omit `worlds` to use the main settings everyw
 ```yaml
 header: Lobby
 footer: Info
-updateIntervalMilliseconds: 500
+updateInterval: 500ms
 worlds:
   shop: {header: Shop}
   arena: {footer: ''}
@@ -503,94 +512,97 @@ Use `enabled: false` to silence a context without fallback.
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `delay` | String | ticks or elapsed | no |
 | `delayMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `subtitle` | String | — | no |
-| `fadeIn` | Int | ticks | no |
-| `stay` | Int | ticks | no |
-| `fadeOut` | Int | ticks | no |
+| `fadeIn` | String | client ticks | no |
+| `stay` | String | client ticks | no |
+| `fadeOut` | String | client ticks | no |
 | `textFormat` | TextFormat | — | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
+| `firstJoin.delay` | String | ticks or elapsed | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
 | `firstJoin.title` | String | — | no |
 | `firstJoin.subtitle` | String | — | no |
-| `firstJoin.fadeIn` | Int | ticks | no |
-| `firstJoin.stay` | Int | ticks | no |
-| `firstJoin.fadeOut` | Int | ticks | no |
+| `firstJoin.fadeIn` | String | client ticks | no |
+| `firstJoin.stay` | String | client ticks | no |
+| `firstJoin.fadeOut` | String | client ticks | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.delay` | String | ticks or elapsed | no |
 | `worlds.*.delayMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
 | `worlds.*.subtitle` | String | — | no |
-| `worlds.*.fadeIn` | Int | ticks | no |
-| `worlds.*.stay` | Int | ticks | no |
-| `worlds.*.fadeOut` | Int | ticks | no |
+| `worlds.*.fadeIn` | String | client ticks | no |
+| `worlds.*.stay` | String | client ticks | no |
+| `worlds.*.fadeOut` | String | client ticks | no |
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
-fadeIn: 20
-stay: 40
-fadeOut: 20
+fadeIn: 20t
+stay: 40t
+fadeOut: 20t
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: 20t
+  stay: 40t
+  fadeOut: 20t
 worlds:
   "world_nether":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
     subtitle: "<red>Hope you enjoy your stay</red>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "<dark_purple>Welcome to the End!</dark_purple>"
     subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-delayMilliseconds: 1000
+delay: "1000ms"
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
-fadeIn: 20
-stay: 40
-fadeOut: 20
+fadeIn: "20t"
+stay: "40t"
+fadeOut: "20t"
 textFormat: null
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: "1000ms"
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: "20t"
+  stay: "40t"
+  fadeOut: "20t"
 worlds:
   "nether-world":
     enabled: true
-    delayMilliseconds: 1000
+    delay: "1000ms"
     title: "Welcome to My Server"
     subtitle: "Hope you enjoy your stay"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: "20t"
+    stay: "40t"
+    fadeOut: "20t"
 ```
 
 ## `actionbar.yml`
@@ -599,10 +611,12 @@ worlds:
 | --- | --- | --- | --- |
 | `textFormat` | TextFormat | — | no |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `text` | String | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.updateInterval` | String | ticks or elapsed | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.text` | String | — | no |
 | `worlds.*.animationMode` | ActionbarAnimationMode | — | no |
@@ -617,7 +631,7 @@ worlds:
 ```yaml
 # The background is independent of Welcome messages, commands and API sends.
 enabled: false
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
 # Worlds inherit omitted settings.
 worlds:
@@ -632,14 +646,14 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 textFormat: null
 enabled: false
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 text: "%{name} | %{ping}ms"
 worlds: {}
 animationMode: "loop"
 messages: {}
 ```
 
-The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.
+The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval.
 Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.
 A hidden background advances without sending frames. It returns with the current frame and fresh values.
 Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.
@@ -660,6 +674,7 @@ Set `actionbarSuspended` to true on a player step. Deadlines still advance while
 | --- | --- | --- | --- |
 | `textFormat` | TextFormat | — | no |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `maxVisibleBars` | Int | — | no |
 | `bars` | map of object | — | no |
@@ -734,7 +749,7 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 textFormat: null
 enabled: false
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 maxVisibleBars: null
 bars: {}
 ```
@@ -768,33 +783,36 @@ Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `delay` | String | ticks or elapsed | no |
 | `delayMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `duration` | TitleManagerDuration | ticks or elapsed | no |
 | `textFormat` | TextFormat | — | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
+| `firstJoin.delay` | String | ticks or elapsed | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
 | `firstJoin.title` | String | — | no |
 | `firstJoin.duration` | TitleManagerDuration | ticks or elapsed | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.delay` | String | ticks or elapsed | no |
 | `worlds.*.delayMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
 | `worlds.*.duration` | TitleManagerDuration | ticks or elapsed | no |
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
 worlds:
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
@@ -802,19 +820,19 @@ When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-delayMilliseconds: 1000
+delay: "1000ms"
 title: "Welcome to My Server"
 duration: null
 textFormat: null
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: "1000ms"
   title: "Welcome to My Server"
   duration: null
 worlds:
   "nether-world":
     enabled: true
-    delayMilliseconds: 1000
+    delay: "1000ms"
     title: "Welcome to My Server"
     duration: null
 ```
@@ -826,7 +844,7 @@ Use `/tm actionbar bc -persistent Maintenance` to keep a message visible until c
 Timed and persistent commands loop by default. Add `-animationMode=hold` to keep the final frame.
 Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Legacy Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
 Set `duration` separately at the root, under `firstJoin` or in a world. Omit it for native expiry.
-With `delayMilliseconds: 2000` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.
+With `delay: 2s` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.
 Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionbar toggle` and the background with `/tm actionbar toggle persistent`.
 
 ## `sidebar.yml`
@@ -834,6 +852,7 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `content` | String | — | no |
@@ -850,6 +869,7 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 | `textFormat` | TextFormat | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.updateInterval` | String | ticks or elapsed | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
 | `worlds.*.content` | String | — | no |
@@ -866,7 +886,7 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 ```yaml
 # The Sidebar appears on the right side of the screen.
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 
 # Use up to 15 rows in reading order. An empty string reserves a blank row.
@@ -1001,9 +1021,9 @@ gradients:
 | `announcements` | map of object | — | no |
 | `announcements.*.interval` | Long | seconds | no |
 | `announcements.*.timings` | object | — | no |
-| `announcements.*.timings.fadeIn` | Int | ticks | no |
-| `announcements.*.timings.stay` | Int | ticks | no |
-| `announcements.*.timings.fadeOut` | Int | ticks | no |
+| `announcements.*.timings.fadeIn` | String | client ticks | no |
+| `announcements.*.timings.stay` | String | client ticks | no |
+| `announcements.*.timings.fadeOut` | String | client ticks | no |
 | `announcements.*.titles` | list of String | — | no |
 | `announcements.*.actionbar` | list of String | — | no |
 | `messages` | map of object | — | no |
@@ -1114,9 +1134,9 @@ For each legacy announcement, omitted keys use these values.
 ```text
 interval: 60
 timings:
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: "20t"
+  stay: "40t"
+  fadeOut: "20t"
 titles: []
 actionbar: []
 ```

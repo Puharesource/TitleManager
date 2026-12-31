@@ -100,7 +100,7 @@ private fun MappingNode.greeting(title: SplitTitle?, bar: SplitActionbar?) {
         return
     }
     if (title?.enabled == true) {
-        put("delay", duration("${title.delayMilliseconds}ms"))
+        put("delay", duration(title.delay.configString()))
         put("title", quotedText(title.title))
         put("subtitle", quotedText(title.subtitle))
         titleTimings(title.fadeIn, title.stay, title.fadeOut)
@@ -108,7 +108,7 @@ private fun MappingNode.greeting(title: SplitTitle?, bar: SplitActionbar?) {
     if (bar?.enabled != true) return
     mapping("actionbar").apply {
         put("text", quotedText(bar.title))
-        put("delay", duration("${bar.delayMilliseconds}ms"))
+        put("delay", duration(bar.delay.configString()))
         bar.duration?.let {
             val declared = checkNotNull(bar.durationSource).value.trim()
             put("duration", duration(if (declared.all(Char::isDigit)) it.configString() else declared))

@@ -514,6 +514,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground { // 
         final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val text // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.text|{}text[0]
         final fun <get-text>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.text.<get-text>|<get-text>(){}[0]
+    final val updateInterval // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.updateInterval|{}updateInterval[0]
+        final fun <get-updateInterval>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.updateInterval.<get-updateInterval>|<get-updateInterval>(){}[0]
     final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
         final fun <get-updateIntervalMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBackground.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
 }
@@ -527,6 +529,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars { // de
         final fun <get-enabled>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val maxVisibleBars // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars.maxVisibleBars|{}maxVisibleBars[0]
         final fun <get-maxVisibleBars>(): kotlin/Int? // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars.maxVisibleBars.<get-maxVisibleBars>|<get-maxVisibleBars>(){}[0]
+    final val updateInterval // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars.updateInterval|{}updateInterval[0]
+        final fun <get-updateInterval>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars.updateInterval.<get-updateInterval>|<get-updateInterval>(){}[0]
     final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
         final fun <get-updateIntervalMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
 
@@ -570,6 +574,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList { // 
         final fun <get-footer>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.footer.<get-footer>|<get-footer>(){}[0]
     final val header // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.header|{}header[0]
         final fun <get-header>(): dev.tarkan.titlemanager.minecraft.authoring/SourceValue.Scalar // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.header.<get-header>|<get-header>(){}[0]
+    final val updateInterval // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.updateInterval|{}updateInterval[0]
+        final fun <get-updateInterval>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.updateInterval.<get-updateInterval>|<get-updateInterval>(){}[0]
     final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
         final fun <get-updateIntervalMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerList.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
 }
@@ -625,6 +631,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar { // dev
         final fun <get-showScores>(): kotlin/Boolean // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.showScores.<get-showScores>|<get-showScores>(){}[0]
     final val title // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.title|{}title[0]
         final fun <get-title>(): kotlin/String // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.title.<get-title>|<get-title>(){}[0]
+    final val updateInterval // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateInterval|{}updateInterval[0]
+        final fun <get-updateInterval>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateInterval.<get-updateInterval>|<get-updateInterval>(){}[0]
     final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
         final fun <get-updateIntervalMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/ResolvedSidebar.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
 
@@ -681,6 +689,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings { // dev
         final fun <get-showScores>(): kotlin/Boolean? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.showScores.<get-showScores>|<get-showScores>(){}[0]
     final val title // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.title|{}title[0]
         final fun <get-title>(): kotlin/String? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.title.<get-title>|<get-title>(){}[0]
+    final val updateInterval // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.updateInterval|{}updateInterval[0]
+        final fun <get-updateInterval>(): dev.tarkan.titlemanager.time/TitleManagerDuration? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.updateInterval.<get-updateInterval>|<get-updateInterval>(){}[0]
     final val updateIntervalMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.updateIntervalMilliseconds|{}updateIntervalMilliseconds[0]
         final fun <get-updateIntervalMilliseconds>(): kotlin/Long? // dev.tarkan.titlemanager.minecraft.authoring/SidebarSettings.updateIntervalMilliseconds.<get-updateIntervalMilliseconds>|<get-updateIntervalMilliseconds>(){}[0]
 }
@@ -736,6 +746,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/SourceLocation { // dev.
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar { // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar|null[0]
+    final val delay // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.delay|{}delay[0]
+        final fun <get-delay>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.delay.<get-delay>|<get-delay>(){}[0]
     final val delayMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.delayMilliseconds|{}delayMilliseconds[0]
         final fun <get-delayMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.delayMilliseconds.<get-delayMilliseconds>|<get-delayMilliseconds>(){}[0]
     final val duration // dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar.duration|{}duration[0]
@@ -749,6 +761,8 @@ final class dev.tarkan.titlemanager.minecraft.authoring/SplitActionbar { // dev.
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/SplitTitle { // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle|null[0]
+    final val delay // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.delay|{}delay[0]
+        final fun <get-delay>(): dev.tarkan.titlemanager.time/TitleManagerDuration // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.delay.<get-delay>|<get-delay>(){}[0]
     final val delayMilliseconds // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.delayMilliseconds|{}delayMilliseconds[0]
         final fun <get-delayMilliseconds>(): kotlin/Long // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.delayMilliseconds.<get-delayMilliseconds>|<get-delayMilliseconds>(){}[0]
     final val enabled // dev.tarkan.titlemanager.minecraft.authoring/SplitTitle.enabled|{}enabled[0]

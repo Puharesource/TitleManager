@@ -1,6 +1,6 @@
 # The background is independent of Welcome messages, commands and API sends.
 enabled: false
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
 # Worlds inherit omitted settings.
 worlds:

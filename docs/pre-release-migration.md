@@ -1,8 +1,14 @@
 # Moving to the 3.0.0 pre-release layout
 
-Recompile integrations that used the earlier snapshots. Keep the same Maven coordinates, including `dev.tarkan.titlemanager:titlemanager-core`, `titlemanager-core-jvm` for Maven JVM builds and `titlemanager-bukkit-api` for installed Bukkit plugins. The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
+Recompile integrations that used the earlier snapshots. Installed integrations keep the same Maven coordinates, including `dev.tarkan.titlemanager:titlemanager-core`, `titlemanager-core-jvm` for Maven JVM builds and `titlemanager-bukkit-api` for installed Bukkit plugins. The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
 
 The [JVM upgrade rehearsal](contracts.md#rehearse-a-jvm-upgrade) compiles integrations after these moves. Use the first stable 3.0.0 archive for later release comparisons.
+
+## Migrate standalone configuration
+
+The pre-release JSON configuration adapter has been withdrawn under [ADR 0025](adr/0025-share-definitions-across-authoring-formats.md). Convert standalone designs to YAML and use [`minecraft-yaml`](../minecraft/yaml/README.md) or `minecraft-yaml-jvm` with the BOM. Pass the document name and text to `YamlReader.sidebar` or `YamlReader.read`. Quote labels that could mean null and check field types because YAML preserves scalar spelling until decoding. Editors should retain the original YAML when updating extension data.
+
+For designs built in code, use [SidebarDefinition.builder()](../minecraft/sidebar/README.md) directly. Compare both routes with `./gradlew :minecraft:yaml:allTests` and check published examples with `python3 scripts/contracts/check.py`. Installed YAML files, JSON diagnostics, schemas, automation output and runtime state imports are unaffected.
 
 ## Change imports
 

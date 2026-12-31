@@ -1,5 +1,5 @@
 enabled: true
-delayMilliseconds: 0
+delay: 0ms
 title: "&ePlay again, %{name}!"
 firstJoin:
   enabled: false

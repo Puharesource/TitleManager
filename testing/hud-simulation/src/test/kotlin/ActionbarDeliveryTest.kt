@@ -332,6 +332,25 @@ class ActionbarDeliveryTest {
     }
 
     @Test
+    fun `a split Welcome keeps its tick delay through a slow reload and then expires by elapsed time`(@TempDir folder: File) {
+        folder.configureBackground("enabled: true\ntext: Lobby")
+        folder.resolve("welcome-actionbar.yml").writeText("title: Hello\ndelay: 20t\nduration: 1s")
+        scenario("1.20.4", folder) {
+            timing(tps = 10)
+            val files = ScenarioFiles(folder).read()
+            join("Alice", returning = true)
+            advanceTo(5)
+            reload(files + ("welcome-actionbar.yml" to "title: Later\ndelayMilliseconds: 10"))
+            advanceTo(19)
+            assertEquals("Lobby", client("Alice").actionbar)
+            advanceTo(21)
+            assertEquals("Hello", client("Alice").actionbar)
+            advanceTo(31)
+            assertEquals("Lobby", client("Alice").actionbar)
+        }
+    }
+
+    @Test
     fun `reload applies the new background during delay and preserves both Welcome deadlines`(@TempDir folder: File) {
         folder.configureBackground("enabled: true\ntext: Lobby")
         folder.resolve("welcome-actionbar.yml").writeText("title: Hello\ndelayMilliseconds: 500\nduration: 10t")

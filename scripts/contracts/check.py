@@ -49,6 +49,8 @@ def check_bom(repository, version):
     group = repository / GROUP
     coordinates = set()
     for artifact in group.iterdir():
+        if artifact.name == "minecraft-json" or artifact.name.startswith("minecraft-json-"):
+            sys.exit(f"Retired configuration adapter published: {artifact.name}")
         poms = list(artifact.glob("*/*.pom"))
         if len(poms) != 1 or poms[0].parent.name != version:
             sys.exit(f"Expected one {version} publication of {artifact.name}, got {poms}")
@@ -115,7 +117,6 @@ def check_consumer(gradle, work):
             ":engine:compileKotlinJs", ":engine:jvmRun", ":engine:verifyPortableDependencies",
             ":expressions:compileKotlinJs", ":expressions:jvmRun", ":expressions:verifyPortableDependencies",
             ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
-            ":json:compileKotlinJs", ":json:jvmRun", ":json:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
             ":playback:compileKotlinJs", ":playback:jvmRun", ":playback:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
@@ -191,7 +192,7 @@ def main():
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
             "bundleBrowserPackages", "preparePluginReleaseJar", ":minecraft:core:verifyJsPackageMetadata",
             ":minecraft:sidebar:allTests", ":minecraft:formatting:allTests",
-            ":minecraft:yaml:allTests", ":minecraft:json:allTests",
+            ":minecraft:yaml:allTests",
         ],
         cwd=ROOT, check=True,
     )

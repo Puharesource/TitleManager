@@ -72,7 +72,7 @@ Release assets include the matching reference and examples for comparing older b
 ```yaml
 # plugins/TitleManager/player-list.yml
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 header: |-
 
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}

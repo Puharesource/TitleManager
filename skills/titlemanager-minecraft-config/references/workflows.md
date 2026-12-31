@@ -82,7 +82,7 @@ Try the [tour and weighted news schedules](../examples/announcements/announcemen
 
 For a gameplay delay use `/tm actionbar msg -duration=20t Alice Ready`. For one elapsed second use `/tm actionbar bc -duration=1s Ready`. At 10 TPS those messages last two seconds and one second respectively. Omit the flag for native expiry. Keep elapsed units together in one argument. Use a positive lifetime.
 
-Use a positive [Welcome duration](../examples/durations/welcome-actionbar.yml) at the root, under `firstJoin` or in each world. The lifetime starts after `delayMilliseconds`. Omit `duration` for native expiry. Each numeric Announcer second schedules 20 server ticks.
+Use a positive [Welcome duration](../examples/durations/welcome-actionbar.yml) at the root, under `firstJoin` or in each world. The lifetime starts after `delay`. Omit `duration` for native expiry. Each numeric Announcer second schedules 20 server ticks.
 
 ## Welcome Title and Actionbar
 
@@ -100,14 +100,14 @@ Use nonnegative whole milliseconds for delay and ticks for Title fades and stay 
 
 Use [welcome-title.yml](../examples/welcome-title.yml) as the complete example for “Wait a second and a half, then greet newcomers to Ravenhold and welcome regulars back. Fade in and out over half a second each and hold for three seconds.”
 
-- Set `delayMilliseconds` to 1500 for the initial wait. Use 10, 60 and 10 for `fadeIn`, `stay` and `fadeOut`. Clarify whether a requested duration includes fades if ambiguous.
+- Set `delay: 1.5s` for the initial wait. Use `10t`, `60t` and `10t` for `fadeIn`, `stay` and `fadeOut`. Clarify whether a requested duration includes fades if ambiguous.
 - For identical visits repeat the top-level settings in `firstJoin`. Set `worlds: {}` for no overrides. Preserve existing worlds unless asked to change them. Use exact world names.
-- Apply the same selection rules to `welcome-actionbar.yml`. Put its message in `title`. Use `delayMilliseconds: 0` for an immediate hint. Verify timing in Replay before promising a precise sequence.
+- Apply the same selection rules to `welcome-actionbar.yml`. Put its message in `title`. Use `delay: 0ms` for an immediate hint. Verify timing in Replay before promising a precise sequence.
 - Use an empty string for no subtitle. Keep Actionbar settings separate. Return a labelled file with valid indentation and a short summary of the behaviour and timing.
 
 ## Background Actionbar
 
-Use `actionbar.yml` for a live display. The background starts disabled. Set `enabled: true` at the root or in a specific world. Worlds inherit omitted `enabled`, `text` and `updateIntervalMilliseconds`. Keep the interval positive. Use `text: "<aqua>%{name}</aqua> <white>%{ping}ms</white>"` in MiniMessage mode. Disabling the background leaves Welcomes and direct messages available.
+Use `actionbar.yml` for a live display. The background starts disabled. Set `enabled: true` at the root or in a specific world. Worlds inherit omitted `enabled`, `text` and `updateInterval`. Keep the interval positive. Use `text: "<aqua>%{name}</aqua> <white>%{ping}ms</white>"` in MiniMessage mode. Disabling the background leaves Welcomes and direct messages available.
 
 For a timed notice over a changing background, try the [reward example](../examples/actionbar/actionbar.yml) with its [status frames](../examples/actionbar/animations/status.txt), [Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcements.yml). The latest foreground replaces any earlier message. When it ends, verify that the background shows the current values. With `expiration: fade`, allow three seconds from the last refresh for the background to return.
 
@@ -129,7 +129,7 @@ Try the [Player list](../examples/player-status/player-list.yml) with its [sampl
 
 ## Sidebar and Player list
 
-Check `mode` in `config.yml` or `usingConfig` in `advanced.yml`, `enabled` and world overrides. Keep `updateIntervalMilliseconds` positive. Keep the Sidebar within 15 rows including blanks and duplicates. Write new `rows` top first, using strings or objects with `text` and optional `showScore`. Scores default to hidden where supported. Worlds inherit omitted settings and replace whole row lists. Preserve legacy `content` bottom first in a `|-` block, with scores visible by default and whole-layout world overrides. Never combine both keys in one layout. Keep Player list lines in reading order. File animations use `${name}` for `animations/name.txt`, one frame per line in ticks. Avoid circular references between files.
+Check `mode` in `config.yml` or `usingConfig` in `advanced.yml`, `enabled` and world overrides. Keep `updateInterval` positive. Keep the Sidebar within 15 rows including blanks and duplicates. Write new `rows` top first, using strings or objects with `text` and optional `showScore`. Scores default to hidden where supported. Worlds inherit omitted settings and replace whole row lists. Preserve legacy `content` bottom first in a `|-` block, with scores visible by default and whole-layout world overrides. Never combine both keys in one layout. Keep Player list lines in reading order. File animations use `${name}` for `animations/name.txt`, one frame per line in ticks. Avoid circular references between files.
 
 Read the registered values, animations and Minecraft compatibility sections of the configuration reference. Use only its keys and syntax plus verified local aliases, assets and expansion tokens.
 

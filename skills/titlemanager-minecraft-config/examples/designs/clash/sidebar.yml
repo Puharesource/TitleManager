@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 500
+updateInterval: 500ms
 title: "&c&lCLASH"
 content: |-
   &7Online: &f%{online}

@@ -1,6 +1,6 @@
 enabled: true
 textFormat: legacy
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 title: "${quest-shine}"
 showScores: false
 rows:

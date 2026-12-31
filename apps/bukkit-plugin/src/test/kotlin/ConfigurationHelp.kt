@@ -16,6 +16,7 @@ internal val sidebarScoreHelp = "Show ordering numbers where supported. Defaults
 private val fieldHelp = mapOf(
     "textFormat" to "Choose how to interpret text formatting.",
     "actionbarTextFormat" to "Choose how to interpret text formatting.",
+    "updateInterval" to "Minimum time between updates",
     "updateIntervalMilliseconds" to "Minimum time between updates",
     "delay" to "Wait before showing the message",
     "delayMilliseconds" to "Wait before showing the message",
@@ -131,7 +132,7 @@ private val fieldHelp = mapOf(
 
 internal fun configurationHelp(model: String, key: String, unit: String?): String {
     if (model == "GlobalConfiguration" && key == "schemaVersion") return "Use 1. Without this marker config.yml is a 2.x migration source."
-    if (model == "ScoreboardFile" && key == "updateIntervalMilliseconds") return sidebarIntervalHelp
+    if (model == "ScoreboardFile" && key == "updateInterval") return "$sidebarIntervalHelp Use 50ms or 1t. Omit updateIntervalMilliseconds."
     val help = fieldDescription(model, key)
     return when (unit) {
         null -> help

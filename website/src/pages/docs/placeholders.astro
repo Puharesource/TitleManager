@@ -8,7 +8,7 @@ import ExampleSwitch from "../../components/ExampleSwitch.astro"
 const config = (value: string) => ({
   textFormat: "legacy",
   enabled: true,
-  updateIntervalMilliseconds: 1000,
+  updateInterval: "1s",
   text: "&b%{name}  &f" + value + "  &a%{online} online",
 })
 const ping = config("%{ping} ms")

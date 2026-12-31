@@ -1,6 +1,6 @@
 # The Sidebar appears on the right side of the screen.
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 
 # Use up to 15 rows in reading order. An empty string reserves a blank row.

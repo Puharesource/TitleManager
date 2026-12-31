@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class HudDesignerReferenceTest {
     @Test
@@ -100,6 +101,8 @@ class HudDesignerReferenceTest {
         assertContains(reference, "/tm actionbar msg -duration=20t Alice")
         assertContains(reference, "/tm actionbar msg -duration=1s Bob")
         assertContains(reference, "delayMilliseconds: 20")
+        assertFalse("delay: null\n  delayMilliseconds:" in reference)
+        assertFalse("updateInterval: null\nupdateIntervalMilliseconds:" in reference)
         assertContains(reference, "interval: 1")
         assertContains(reference, "20 server ticks")
     }
@@ -171,7 +174,7 @@ class HudDesignerReferenceTest {
         assertContains(reference, "configVersion: 0")
         assertContains(reference, "nether-world")
         assertContains(reference, "`delayMilliseconds` | Long | milliseconds")
-        assertContains(reference, "`firstJoin.stay` | Int | ticks")
+        assertContains(reference, "`firstJoin.stay` | String | client ticks")
         assertContains(reference, "`announcements.*.interval` | Long | seconds")
     }
 }

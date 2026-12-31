@@ -1,6 +1,6 @@
 enabled: false
 firstJoin:
   enabled: true
-  delayMilliseconds: 0
+  delay: 0ms
   title: "&fWelcome to Grove"
 worlds: {}

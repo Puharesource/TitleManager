@@ -5,18 +5,23 @@ import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarLine
+import dev.tarkan.titlemanager.minecraft.hud.sidebar.literal
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 
 fun main() {
+    shopMessages()
+    shopExtensions()
     val lists = PlayerListSource(YamlReader.read("player-list.yml", "footer: Info\nworlds: {shop: {header: Shop}}"))
-    check(lists.resolve(TextMode.MINIMESSAGE, inheritWorlds = true).worlds.getValue("shop").footer.value == "Info")
+    val shop = lists.resolve(TextMode.MINIMESSAGE, inheritWorlds = true).worlds.getValue("shop")
+    check(shop.header.value == "Shop" && shop.footer.value == "Info")
 
     val source = """
         schemaVersion: 1
         configVersion: 7
         textFormat: minimessage
         title: "<aqua>Shop"
-        rows: [Coins, "", Coins, {text: Price, value: "25"}]
+        rows: [Coins, "", Coins, {text: Price, value: "25", fallback: Price 25}]
         showScores: true
         worlds:
           lobby: {showScores: false}
@@ -30,7 +35,10 @@ fun main() {
     check(provider.severity == Severity.UNCHECKED && provider.location.name == "animations/offer.txt")
     val resolved = design.resolve()
     val inputs = Placeholders<String>().evaluate("Alex")
-    val expected = SidebarDefinition.builder().row("Coins").row("").row("Coins").row("Price", "25").build()
+    val expected = SidebarDefinition.builder()
+        .row("Coins").row("").row("Coins")
+        .row(SidebarLine(literal("Price"), literal("25"), null, null, literal("Price 25")))
+        .build()
     val lobby = resolved.worlds.getValue("lobby").definition
     for (custom in listOf(true, false)) {
         fun SidebarDefinition.rows() = frameAt(0, inputs, custom).rows.map {
@@ -38,6 +46,7 @@ fun main() {
         }
         check(lobby.rows() == expected.rows())
     }
+    check(lobby.frameAt(0, inputs, false).row(3).text.plainText() == "Price 25")
     val main = resolved.main.definition.frameAt(0, inputs, true)
     check(main.heading.plainText() == "Shop")
     check(main.row(0).value?.plainText() == "3")

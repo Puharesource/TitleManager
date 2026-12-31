@@ -138,7 +138,7 @@ class LegacyConfigurationMigrator(
 
         return """
             enabled: ${section.boolean("enabled", true)}
-            updateIntervalMilliseconds: ${bandwidthSection.long("player-list-ms-per-tick", 50)}
+            updateInterval: ${bandwidthSection.long("player-list-ms-per-tick", 50)}ms
             header: ${quoted(section.multilineString("header", ""))}
             footer: ${quoted(section.multilineString("footer", ""))}
             worlds: {}
@@ -168,20 +168,20 @@ class LegacyConfigurationMigrator(
 
         return """
             enabled: ${section.boolean("enabled", true)}
-            delayMilliseconds: ${section.ticksAsMilliseconds("delay", 20)}
+            delay: ${section.ticksAsMilliseconds("delay", 20)}ms
             title: ${quoted(section.string("title", "Welcome to My Server"))}
             subtitle: ${quoted(section.string("subtitle", "Hope you enjoy your stay"))}
-            fadeIn: $fadeIn
-            stay: ${section.int("stay", 40)}
-            fadeOut: $fadeOut
+            fadeIn: ${fadeIn}t
+            stay: ${section.int("stay", 40)}t
+            fadeOut: ${fadeOut}t
             firstJoin:
               enabled: true
-              delayMilliseconds: ${section.ticksAsMilliseconds("delay", 20)}
+              delay: ${section.ticksAsMilliseconds("delay", 20)}ms
               title: ${quoted(firstJoinSection.string("title", section.string("title", "Welcome to My Server")))}
               subtitle: ${quoted(firstJoinSection.string("subtitle", section.string("subtitle", "Hope you enjoy your stay")))}
-              fadeIn: $fadeIn
-              stay: ${section.int("stay", 40)}
-              fadeOut: $fadeOut
+              fadeIn: ${fadeIn}t
+              stay: ${section.int("stay", 40)}t
+              fadeOut: ${fadeOut}t
             worlds: {}
         """.trimIndent()
     }
@@ -202,11 +202,11 @@ class LegacyConfigurationMigrator(
 
         return """
             enabled: ${section.boolean("enabled", true)}
-            delayMilliseconds: ${section.ticksAsMilliseconds("delay", 20)}
+            delay: ${section.ticksAsMilliseconds("delay", 20)}ms
             title: ${quoted(title)}
             firstJoin:
               enabled: true
-              delayMilliseconds: ${section.ticksAsMilliseconds("delay", 20)}
+              delay: ${section.ticksAsMilliseconds("delay", 20)}ms
               title: ${quoted(firstJoinTitle)}
             worlds: {}
         """.trimIndent()
@@ -219,7 +219,7 @@ class LegacyConfigurationMigrator(
 
         return buildString {
             appendLine("enabled: ${section.boolean("enabled", true)}")
-            appendLine("updateIntervalMilliseconds: ${bandwidthSection.long("scoreboard-ms-per-tick", 50)}")
+            appendLine("updateInterval: ${bandwidthSection.long("scoreboard-ms-per-tick", 50)}ms")
             appendLine("title: ${quoted(section.string("title", "\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"))}")
             appendLine("content: ${quoted(section.multilineString("lines", "").limitScoreboardLines())}")
             append("worlds: ${disabledWorlds.disabledWorldsMap()}")

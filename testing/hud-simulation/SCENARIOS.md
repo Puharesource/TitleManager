@@ -244,16 +244,16 @@ Save this as `welcome-title.yml`.
 ```yaml
 title: 'Back %{name}'
 subtitle: '%{online} online'
-delayMilliseconds: 0
+delay: 0ms
 firstJoin:
   title: 'First %{name}'
   subtitle: '%{world}'
-  delayMilliseconds: 0
+  delay: 0ms
 worlds:
   island:
     title: '%{nick} in %{world}'
     subtitle: '%{ping} ms'
-    delayMilliseconds: 0
+    delay: 0ms
 ```
 
 With those files in `folder`, the same inputs can drive a fresh server

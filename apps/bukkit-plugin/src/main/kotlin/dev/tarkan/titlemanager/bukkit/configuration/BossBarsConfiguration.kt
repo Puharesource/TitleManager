@@ -28,7 +28,8 @@ class BossBarsConfiguration internal constructor(source: BossBarSource, countdow
     internal val design = source.resolve(countdowns)
     val textFormat = source.textFormat?.let { TextFormat.valueOf(it.name) }
     val enabled = design.enabled
-    val updateIntervalMilliseconds = design.updateIntervalMilliseconds
+    val updateInterval = design.updateInterval
+    val updateIntervalMilliseconds get() = design.updateIntervalMilliseconds
     val maxVisibleBars = design.maxVisibleBars
     val bars = design.bars
     internal val positions = bars.keys.withIndex().associate { it.value to it.index }
