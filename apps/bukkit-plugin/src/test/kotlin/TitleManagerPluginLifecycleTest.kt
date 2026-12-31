@@ -819,7 +819,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     fun `existing advanced files remain intact and warn once for just the retired settings present`() {
         val packets = "preventDuplicatePackets: false"
         val threads = "threadPoolSize: 4"
-        for (settings in listOf(packets, threads, "$packets\n$threads")) {
+        val connection = "databaseConnectionString: secret"
+        for (settings in listOf(packets, threads, "$packets\n$threads", connection)) {
             val server = MockBukkit.mock()
             try {
                 val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
@@ -837,6 +838,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 val warning = warnings.single()
                 assertEquals(packets in settings, "preventDuplicatePackets" in warning)
                 assertEquals(threads in settings, "threadPoolSize" in warning)
+                assertEquals(connection in settings, "databaseConnectionString" in warning)
+                assertFalse("secret" in warning)
                 repeat(2) { plugin.reload() }
                 assertNotNull(TitleManagerServices.findFor(plugin))
                 assertEquals(listOf(warning), warnings)
@@ -1356,7 +1359,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             assertTrue(plugin.isEnabled)
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
-            assertTrue(dataFolder.resolve("advanced.yml").toFile().isFile)
+            assertTrue(dataFolder.resolve("welcome.yml").toFile().isFile)
             assertEquals(7, plugin.runtime.settings.advancedConfiguration.configVersion)
             assertEquals("da-DK", plugin.runtime.settings.placeholders.locale)
             assertEquals("\n\${shine:[0;2;0][&3;&b]Legacy Server}\n", plugin.runtime.settings.configuration.playerListConfiguration.header)

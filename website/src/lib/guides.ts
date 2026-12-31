@@ -326,11 +326,6 @@ const details: Record<string, ReferenceDetails> = {
     guideName: "Schedule an Announcement",
     sample: "announce",
   },
-  "integrations.yml": {
-    note: "Choose whether TitleManager checks for CombatLogX. Run /tm diagnostics to see the hook status.",
-    guideUrl: "/docs/commands/",
-    guideName: "Check integrations with diagnostics",
-  },
   "countdowns.yml": {
     note: "Set a duration for a relative Countdown or a deadline for a fixed end time. Use global for a shared timer or player for a separate timer per player.",
     guideUrl: "/docs/countdown/",
@@ -377,7 +372,7 @@ const reference = chapter("Reference", "/reference/", "book-open", [
               ? "animations"
               : "compatibility"
     return [
-      "file-" + i,
+      "file-" + tables[i].number,
       title,
       slug,
       title + " in TitleManager. " + referenceDetails[i].note.split(/(?<=\.) /, 1)[0],

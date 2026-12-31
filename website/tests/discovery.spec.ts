@@ -17,7 +17,8 @@ test("the sitemap covers every page and each canonical URL resolves to distinct 
   const redirects = new Map([
     ["reference/scoreboard/index.html", "/reference/sidebar/"],
     ["reference/announcer/index.html", "/reference/announcements/"],
-    ["reference/hooks/index.html", "/reference/integrations/"],
+    ["reference/hooks/index.html", "/docs/migration/"],
+    ["reference/integrations/index.html", "/docs/migration/"],
   ])
   for (const [file, target] of redirects) {
     expect(read(file)).toContain('http-equiv="refresh" content="0;url=' + target + '"')

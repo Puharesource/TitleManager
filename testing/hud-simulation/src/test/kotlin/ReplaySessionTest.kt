@@ -73,7 +73,7 @@ class ReplaySessionTest {
 
     @Test
     fun `a failed import keeps fallback defaults out of the installation`(@TempDir folder: File) {
-        val sources = mapOf("scoreboard.yml" to "enabled: false", "hooks.yml" to "combatLogX: no-such-value")
+        val sources = mapOf("scoreboard.yml" to "enabled: false", "hooks.yml" to "unknownHook: true")
         for ((file, text) in sources) folder.resolve(file).writeText(text)
         val viewer = ReplaySession(null, folder)
         assertContains(viewer.send("""{"action":"start"}""").getValue("warning").jsonPrimitive.content, "hooks.yml")

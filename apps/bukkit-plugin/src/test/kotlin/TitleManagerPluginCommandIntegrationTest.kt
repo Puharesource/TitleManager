@@ -192,6 +192,23 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
     }
 
     @Test
+    fun `migrated command responses still use bundled Danish translations`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.resolve("config.yml").writeText("locale: da-DK\nmessages: {command-abroadcast: {sent: Custom}}")
+            server.pluginManager.enablePlugin(plugin)
+            server.consoleSender.addAttachment(plugin, "titlemanager.command.actionbar.broadcast", true)
+            server.executeConsole("titlemanager", "actionbar", "bc", "Hej").apply {
+                assertTrue(hasSucceeded())
+                assertTrue(sender.nextMessage().orEmpty().contains("Du har udsendt actionbar titlen"))
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `actionbar broadcast respects nested world parameter`() {
         val server = MockBukkit.mock()
 

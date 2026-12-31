@@ -57,10 +57,10 @@ internal object ConfigurationFiles {
         GRADIENTS_CONFIGURATION_FILE_NAME,
         ANNOUNCER_CONFIGURATION_FILE_NAME,
         COUNTDOWNS_CONFIGURATION_FILE_NAME,
-        HOOKS_CONFIGURATION_FILE_NAME,
     )
 
-    val acceptedNames = SPLIT_CONFIGURATION_FILE_NAMES + historicalNames.values +
+    val inputNames = SPLIT_CONFIGURATION_FILE_NAMES + HOOKS_CONFIGURATION_FILE_NAME
+    val acceptedNames = inputNames + historicalNames.values +
         listOf(GLOBAL_FILE_NAME, ICONS_CONFIGURATION_FILE_NAME, STYLES_CONFIGURATION_FILE_NAME, WELCOME_CONFIGURATION_FILE_NAME)
 
     fun defaultResourcePath(fileName: String, legacy: Boolean = false): String = if (legacy) "LegacyConfigs/$fileName" else "$DEFAULT_CONFIGURATION_DIRECTORY/$fileName"
@@ -75,9 +75,9 @@ internal object ConfigurationFiles {
     }
 }
 
-/** Snapshot before migration or default creation. Keys are the names shipped by this release. */
+/** Snapshot before migration or default creation. Retired names still participate in conflict detection. */
 internal class ConfigurationInputs(folder: Path) {
-    private val populated = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES.mapNotNull { name ->
+    private val populated = ConfigurationFiles.inputNames.mapNotNull { name ->
         val historical = ConfigurationFiles.historicalNames[name]
         val current = folder.resolve(name).hasSettings()
         val previous = historical != null && folder.resolve(historical).hasSettings()

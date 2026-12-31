@@ -41,8 +41,6 @@ class ConfigurationLoadException(
     cause: Throwable,
 ) : ConfigurationException("Failed to load configuration file '$fileName': ${cause.message}", cause)
 
-class UnsupportedLegacyFeatureException(message: String) : ConfigurationException(message)
-
 fun interface ConfigurationResourceProvider {
     fun openResource(path: String): InputStream?
 }
@@ -75,21 +73,19 @@ class ConfigurationManager private constructor(
         const val SCOREBOARD_CONFIGURATION_FILE_NAME = ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME
         const val GRADIENTS_CONFIGURATION_FILE_NAME = ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME
         const val ANNOUNCER_CONFIGURATION_FILE_NAME = ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME
-        const val HOOKS_CONFIGURATION_FILE_NAME = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME
 
-        private val retiredAdvancedKeys = setOf("preventDuplicatePackets", "threadPoolSize")
+        private val retiredAdvancedKeys = setOf("preventDuplicatePackets", "threadPoolSize", "databaseConnectionString")
 
         val CONFIGURATION_FILE_NAMES = ConfigurationFiles.SPLIT_CONFIGURATION_FILE_NAMES
     }
 
     internal val sources = ConfigurationSources()
     internal val transformationIds = transformations?.identities().orEmpty()
-    internal val inputs = ConfigurationInputs(dataFolder)
-    internal val sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
-    internal val announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
-    internal val integrationsFile = inputs[HOOKS_CONFIGURATION_FILE_NAME]
+    internal val inputs: ConfigurationInputs
+    internal val sidebarFile: String
+    internal val announcementsFile: String
     internal val namedStyles: NamedStyles
-    internal val retiredAdvancedSettings: List<String>
+    private val retiredSettings: Map<String, List<String>>
     internal val global: GlobalConfiguration?
     internal val apiOnly get() = global?.mode == InstalledMode.API_ONLY
     internal val requestsEnabled get() = advancedConfiguration.usingConfig || apiOnly
@@ -108,7 +104,6 @@ class ConfigurationManager private constructor(
     val gradientsConfiguration: GradientsConfiguration
     val announcerConfiguration: AnnouncerConfiguration
     internal val announcements: AnnouncementCatalog
-    val hooksConfiguration: HooksConfiguration
     val countdownsConfiguration: CountdownConfiguration
     internal val countdownMessages: Map<String, CountdownMessages>
     internal val references = referenceValidator()
@@ -120,8 +115,11 @@ class ConfigurationManager private constructor(
     internal val warnings: List<String>
 
     init {
-        val migration = LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded(inputs)
-        rejectLegacyScriptsDirectory(dataFolder)
+        val initial = ConfigurationInputs(dataFolder)
+        val migration = LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded(initial)
+        inputs = if (migration is LegacyConfigurationMigrationResult.Migrated) ConfigurationInputs(dataFolder) else initial
+        sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
+        announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
 
         val existing = inputs.supplied.isNotEmpty() || migration is LegacyConfigurationMigrationResult.Migrated ||
             dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
@@ -146,7 +144,20 @@ class ConfigurationManager private constructor(
                 (globals?.advanced(active) ?: active.decodeSettings<AdvancedConfiguration>()) to retired
             }
         }
-        retiredAdvancedSettings = retired
+        retiredSettings = buildMap {
+            if (retired.isNotEmpty()) put(ADVANCED_CONFIGURATION_FILE_NAME, retired)
+            val file = inputs[ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME]
+            if (file in inputs.supplied) {
+                val keys = readConfiguration(file, false) {
+                    val fields = settings(it).entries
+                    for ((key, value) in fields) {
+                        if (key != "combatLogX") value.fail("Unknown property '$key'.")
+                    }
+                    fields.keys.toList()
+                }
+                if (keys.isNotEmpty()) put(file, keys)
+            }
+        }
         val selected = inputs[ConfigurationFiles.PLACEHOLDERS_FILE_NAME]
         placeholderFile = if (selected in inputs.supplied || global != null) selected else PLACEHOLDER_CONFIGURATION_FILE_NAME
         placeholderConfiguration = readConfiguration(placeholderFile, false) {
@@ -228,7 +239,6 @@ class ConfigurationManager private constructor(
         } catch (error: Exception) {
             throw ConfigurationLoadException(announcementsFile, error)
         }
-        hooksConfiguration = readConfiguration(integrationsFile)
         countdownMessages = try {
             countdownsConfiguration.resolveMessages(announcements)
         } catch (error: Exception) {
@@ -241,6 +251,7 @@ class ConfigurationManager private constructor(
             }
         }
         warnings = buildList {
+            legacyScriptWarning(dataFolder)?.let(::add)
             if (migration is LegacyConfigurationMigrationResult.Migrated) addAll(migration.warnings)
             addAll(defaults.notices)
             addAll(formattingWarnings(dataFolder))
@@ -256,6 +267,13 @@ class ConfigurationManager private constructor(
             ) {
                 add("$announcementsFile: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")
             }
+        }
+    }
+
+    internal fun retiredWarnings(warned: MutableSet<String> = mutableSetOf()): List<String> = buildList {
+        for ((file, keys) in retiredSettings) {
+            val present = keys.filter(warned::add)
+            if (present.isNotEmpty()) add("Ignoring retired settings in $file. You can remove ${present.joinToString()}.")
         }
     }
 
@@ -362,18 +380,10 @@ class ConfigurationManager private constructor(
     }
 }
 
-internal fun rejectLegacyScriptsDirectory(dataFolder: Path) {
-    val scriptsDirectory = dataFolder.resolve(ConfigurationFiles.SCRIPTS_DIRECTORY_NAME)
-
-    if (!scriptsDirectory.exists() || !scriptsDirectory.isDirectory()) {
-        return
-    }
-
-    val hasScriptFiles = Files.walk(scriptsDirectory).use { paths ->
-        paths.anyMatch { path -> Files.isRegularFile(path) }
-    }
-
-    if (hasScriptFiles) {
-        throw UnsupportedLegacyFeatureException("Legacy script files in the scripts folder are not supported in TitleManager Next because arbitrary script execution is disabled.")
-    }
+internal fun legacyScriptWarning(dataFolder: Path): String? {
+    val scripts = dataFolder.resolve(ConfigurationFiles.SCRIPTS_DIRECTORY_NAME)
+    if (!scripts.isDirectory()) return null
+    val present = Files.walk(scripts).use { paths -> paths.anyMatch { Files.isRegularFile(it) } }
+    if (!present) return null
+    return "Legacy files in scripts/ are ignored and never executed. Replace script calls with supported animations."
 }

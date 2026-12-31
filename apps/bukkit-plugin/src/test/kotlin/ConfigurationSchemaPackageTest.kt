@@ -26,7 +26,6 @@ class ConfigurationSchemaPackageTest {
                 WELCOME_CONFIGURATION_FILE_NAME,
                 "scoreboard.yml",
                 "announcer.yml",
-                "hooks.yml",
             )
         }
         val names = files.map { it.removeSuffix(".yml") + ".schema.json" }
@@ -38,7 +37,7 @@ class ConfigurationSchemaPackageTest {
             assertEquals(contents.map { "$directory/$it" }.sorted(), entries.map { it.name }.sorted())
             val settings = zip.getInputStream(zip.getEntry("$directory/vscode-settings.json")).bufferedReader().use { it.readText() }
             val mappings = Json.parseToJsonElement(settings).jsonObject.getValue("yaml.schemas").jsonObject
-            for (file in listOf("config", "placeholders", "placeholder", "scoreboard", "sidebar", "announcer", "announcements", "hooks", "integrations")) {
+            for (file in listOf("config", "placeholders", "placeholder", "scoreboard", "sidebar", "announcer", "announcements")) {
                 assertEquals("**/plugins/TitleManager/$file.yml", mappings.getValue("./$directory/$file.schema.json").jsonPrimitive.content)
             }
             for (name in names) {

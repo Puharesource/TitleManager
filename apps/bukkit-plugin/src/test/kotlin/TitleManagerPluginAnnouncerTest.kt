@@ -65,6 +65,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport() {
 
@@ -115,7 +116,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
 
         try {
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPluginLifecycleTest.FixedClockPlugin::class.java, emptyArray()) as TitleManagerPluginLifecycleTest.FixedClockPlugin
             val dataFolder = plugin.dataFolder.toPath()
             dataFolder.resolve("config.yml").writeText(LEGACY_CONFIG_WITH_ANNOUNCER)
 
@@ -129,6 +130,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
 
             val player = CapturingPlayerMock(server, "Announced")
             server.addPlayer(player)
+            plugin.elapsedTimeSource += 1.seconds
             performMockBukkitTicks(20)
 
             awaitNextTitle(player, expectedTitle = "Legacy title", expectedSubtitle = "Legacy subtitle")

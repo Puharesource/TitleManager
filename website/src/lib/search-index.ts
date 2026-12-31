@@ -39,7 +39,7 @@ const settings = [
   ...ref.flatMap((f, i) =>
     f.rows.map((row, j) => [
       row[0] + " · " + f.title,
-      referenceFiles[i].href + "#r-" + i + "-" + j,
+      referenceFiles[i].href + "#" + f.rowIds[j],
       f.title === "Registered values" ? "Placeholder" : "Reference",
     ]),
   ),

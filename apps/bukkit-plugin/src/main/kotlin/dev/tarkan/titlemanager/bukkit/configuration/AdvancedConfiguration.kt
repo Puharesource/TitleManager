@@ -24,7 +24,6 @@ data class AdvancedConfiguration(
     val usingConfig: Boolean = true,
     val usingBungeeCord: Boolean = false,
     val checkForUpdates: Boolean = false,
-    val databaseConnectionString: String = "",
     val textFormat: TextFormat = TextFormat.LEGACY,
     val fontFallbacks: Map<String, FontFallback> = emptyMap(),
 ) {

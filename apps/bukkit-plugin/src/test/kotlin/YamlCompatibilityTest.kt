@@ -26,7 +26,7 @@ class YamlCompatibilityTest {
             val board = ConfigurationManager(resources, folder).scoreboardConfiguration
             assertEquals("0x10", board.title)
             assertEquals(listOf("TRUE", "Null", "0012", "null", ""), board.rows?.map { it.text })
-            assertEquals(original, folder.resolve("config.yml").readText())
+            assertTrue(folder.resolve("config.yml").readText().startsWith("schemaVersion: 1"))
             assertEquals(original, folder.resolve("config.yml.legacy-backup").readText())
         }
     }
@@ -36,11 +36,11 @@ class YamlCompatibilityTest {
         val source = """
             configVersion: 0x10
             debug: !!bool TRUE
-            databaseConnectionString: !!str 0001
             textFormat: mixed
             threadPoolSize: 4
             fontFallbacks:
               'example:font': {text: 'null', packId: null}
+              'example:count': {text: !!str 0001}
         """.trimIndent()
         val file = folder.resolve("advanced.yml")
         file.writeText(source)
@@ -48,7 +48,7 @@ class YamlCompatibilityTest {
         assertEquals(16, settings.configVersion)
         assertTrue(settings.debug)
         assertTrue(settings.usingConfig)
-        assertEquals("0001", settings.databaseConnectionString)
+        assertEquals("0001", settings.fontFallbacks.getValue("example:count").text)
         assertEquals(TextFormat.MIXED, settings.textFormat)
         assertEquals("null", settings.fontFallbacks.getValue("example:font").text)
         assertEquals(source, file.readText())
@@ -67,7 +67,7 @@ class YamlCompatibilityTest {
             "configVersion: 2147483648" to "configVersion",
             "debug: yes" to "debug",
             "textFormat: MIXED" to "textFormat",
-            "databaseConnectionString: null" to "databaseConnectionString",
+            "usingConfig: null" to "usingConfig",
             "fontFallbacks: {custom: {typo: false}}" to "fontFallbacks.custom.typo",
         )) {
             val error = assertFailsWith<SourceException>(source) {

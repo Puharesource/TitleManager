@@ -52,12 +52,17 @@ internal fun writeWelcome(folder: Path, sources: Map<String, String?>, proposed:
     }
 }
 
-internal fun convertWelcome(config: ConfigurationManager, split: Map<String, String?>): String {
-    val title = config.welcomeTitleConfiguration
-    val bar = config.welcomeActionbarConfiguration
+internal fun convertWelcome(config: ConfigurationManager, split: Map<String, String?>): String = convertWelcome(
+    config.welcomeTitleConfiguration,
+    config.welcomeActionbarConfiguration,
+    config.advancedConfiguration.textFormat,
+    split,
+)
+
+internal fun convertWelcome(title: SplitTitles, bar: SplitActionbars, global: TextFormat, split: Map<String, String?>): String {
     val root = MappingNode(Tag.MAP, mutableListOf(), FlowStyle.BLOCK)
-    val format = title.textFormat ?: config.advancedConfiguration.textFormat
-    val barFormat = bar.textFormat ?: config.advancedConfiguration.textFormat
+    val format = title.textFormat ?: global
+    val barFormat = bar.textFormat ?: global
     root.put("textFormat", quotedText(format.name.lowercase()))
     if (format != barFormat) root.put("actionbarTextFormat", quotedText(barFormat.name.lowercase()))
     // Keep root content out of the defaults inherited by each independent split context.

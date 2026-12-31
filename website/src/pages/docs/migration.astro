@@ -19,8 +19,8 @@ import Code from "../../components/Code.astro"
     </p>
     <h2>Check for unsupported features</h2>
     <p>
-      In addition to the <a href="/reference/compatibility/">Minecraft and Java requirements</a>,
-      two legacy features can prevent TitleManager from starting.
+      Check the <a href="/reference/compatibility/">Minecraft and Java requirements</a> and review
+      these migration warnings before you upgrade.
     </p>
     <ul class="list-disc pl-5">
       <li>
@@ -28,15 +28,27 @@ import Code from "../../components/Code.astro"
         in <code>config.yml</code>.
       </li>
       <li>
-        Move legacy scripts out of <code>plugins/TitleManager/scripts/</code>. TitleManager rejects
-        configurations that still contain script files there.
+        TitleManager warns about files in <code>scripts/</code> and leaves them untouched. Scripts
+        never run. Replace unresolved calls at the reported locations with supported animations.
+      </li>
+      <li>
+        Review customised and unsupported 2.x command responses under <code>messages</code> in your
+        backup. Commands use the bundled translations independently of date and number formats.
+      </li>
+      <li>
+        TitleManager ignores the retired <code>databaseConnectionString</code> in
+        <code>advanced.yml</code> and the CombatLogX setting. It no longer generates
+        <code>integrations.yml</code>. If that file and <code>hooks.yml</code> both contain
+        settings, resolve the conflict first.
       </li>
     </ul>
     <h2>Run the conversion</h2>
     <ol>
       <li>
-        Leave <code>config.yml</code> in place. Replace the 2.x plugin JAR with the{" "}
-        <a href="/docs/install/">3.x JAR</a> and restart the server.
+        Stop the server and back up the entire data directory and old JAR. Validate a copy with{" "}
+        <code>java -jar TitleManager.jar ./candidate</code>. Leave <code>config.yml</code> in place.
+        Replace the 2.x plugin JAR with the <a href="/docs/install/">3.x JAR</a> and restart the
+        server.
       </li>
       <li>
         Run <Code inline lang="titlemanager" source="/tm diagnostics" /> and check for configuration
@@ -44,24 +56,33 @@ import Code from "../../components/Code.astro"
       </li>
     </ol>
     <p>
-      The converter only writes to missing or empty files. If a feature file already contains
+      TitleManager saves <code>config.yml.legacy-backup</code> before writing feature files. It
+      replaces <code>config.yml</code> last, preserving legacy formatting, locale, date and number
+      formats and update settings. It keeps split settings when a version change would affect
+      existing switches or world layouts.
+    </p>
+    <p>
+      If startup is interrupted, fix the reported error and restart. To roll back, stop the server
+      and restore the whole data directory and old JAR together.
+    </p>
+    <p>
+      The converter fills missing or empty feature files. If a feature file already contains
       settings, TitleManager keeps them. Apply any changes for that feature directly in its{" "}
       <a href="/reference/">configuration file</a>. Check for <code>scoreboard.yml</code>,
-      <code>announcer.yml</code>, <code>placeholder.yml</code> and <code>hooks.yml</code> before
-      adding a new file. The plugin reads these names in place and reports a conflict if both names
-      contain settings.
+      <code>announcer.yml</code> and <code>placeholder.yml</code> before adding a new file. The
+      plugin reads these names in place and reports a conflict if both names contain settings.
     </p>
   </div>
   <div>
     <h2>Where settings move</h2>
     <dl>
       <dt>
-        <a href="/reference/welcome-title/">welcome-title.yml</a> and{" "}
-        <a href="/reference/welcome-actionbar/">welcome-actionbar.yml</a>
+        <a href="/reference/welcome/">welcome.yml</a>
       </dt>
       <dd class="ml-0 mb-5 text-muted">
-        The converter separates the welcome Title and Actionbar. A nonempty{" "}
-        <a href="/reference/welcome/">welcome.yml</a> takes priority over both files.
+        The Title and Actionbar keep their individual delays in server ticks, including on first
+        visits. An existing unified Welcome takes priority. If you have a split Welcome, the
+        importer only fills the missing half.
       </dd>
       <dt>
         <a href="/reference/sidebar/">sidebar.yml</a>
@@ -83,8 +104,8 @@ import Code from "../../components/Code.astro"
         <a href="/reference/announcements/">announcements.yml</a>
       </dt>
       <dd class="ml-0 text-muted">
-        Entries under <code>announcer.announcements</code> retain their names and intervals as{" "}
-        <a href="/docs/announcements/#example-announcements-legacy">legacy rotations</a>.
+        Each 2.3.6 rotation becomes a named schedule. Its messages preserve the pairing of Titles
+        and Actionbars. Intervals still count elapsed seconds, even when the server slows down.
       </dd>
     </dl>
   </div>

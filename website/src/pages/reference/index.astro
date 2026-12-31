@@ -30,7 +30,10 @@ function indexedRow(file: string, row: string[]) {
   <p id="count" role="status"></p>
   <ul id="files">
     {referenceFiles.map(({ name, href }, i) => (
-      <li data-rows={JSON.stringify(tables[i].rows.map((row) => indexedRow(tables[i].title, row)))}>
+      <li
+        data-rows={JSON.stringify(tables[i].rows.map((row) => indexedRow(tables[i].title, row)))}
+        data-examples={JSON.stringify(tables[i].rowIds.map((id) => href + "#" + id))}
+      >
         <a href={href}>
           <Icon name={tables[i].example ? "file-code-2" : "book-open"} size={18} />
           {name}
@@ -65,10 +68,10 @@ function indexedRow(file: string, row: string[]) {
   </p>
   <h2>Existing installations</h2>
   <p>
-    Keep editing <code>scoreboard.yml</code>, <code>announcer.yml</code> or <code>hooks.yml</code>
-    if you already use them. They have the same settings as <code>sidebar.yml</code>,
-    <code>announcements.yml</code> and <code>integrations.yml</code>, respectively. If both names
-    contain settings, validation reports both files. Keep settings in one file per feature.
+    Keep editing <code>scoreboard.yml</code> or <code>announcer.yml</code> if you already use them.
+    They have the same settings as <code>sidebar.yml</code> and <code>announcements.yml</code>,
+    respectively. Validation reports conflicting names, including the retired pair
+    <code>hooks.yml</code> and <code>integrations.yml</code>. Keep settings in one file per feature.
   </p>
   <h2>How to read a setting</h2>
   <p>
@@ -105,10 +108,9 @@ function indexedRow(file: string, row: string[]) {
       .replace(/tab[ -]?list/g, "player-list")
       .replace("scoreboard", "sidebar")
       .replace("announcer", "announcements")
-      .replace("hooks", "integrations")
     const terms = query.split(/\s+/)
     let count = 0
-    files.forEach(({ item, link, rows, results, examples }, i) => {
+    files.forEach(({ item, link, rows, results, examples }) => {
       const title = link.textContent.toLowerCase()
       const full = terms.every((term) => title.includes(term))
       item.hidden = !full
@@ -123,7 +125,7 @@ function indexedRow(file: string, row: string[]) {
         count++
         item.hidden = false
         const hit = document.createElement("a")
-        hit.href = examples[j] ?? link.pathname + "#r-" + i + "-" + j
+        hit.href = examples[j]
         hit.textContent = row[0].replaceAll("\\|", "|")
         results.append(hit)
       })

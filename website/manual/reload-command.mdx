@@ -4,7 +4,7 @@ title: Reload Command
 description: Reload TitleManager after an edit and check the result before making further changes.
 ---
 
-Back up affected files before editing. Use `/tm reload` to apply changes to split configuration and animation files. Legacy script files are unsupported.
+Back up affected files before editing. Use `/tm reload` to apply changes to split configuration and animation files. TitleManager warns about unused legacy scripts. Fix unresolved calls before reloading.
 
 TitleManager checks the new YAML, animations, runtime capabilities and required providers before
 applying changes. If a check fails, the command reports the error. The previous design stays

@@ -21,7 +21,6 @@ const files = [
   "DefaultConfigs/styles.yml",
   "DefaultConfigs/icons.yml",
   "DefaultConfigs/announcements.yml",
-  "DefaultConfigs/integrations.yml",
   "DefaultConfigs/countdowns.yml",
   "DefaultAnimations/left-to-right.txt",
   "DefaultAnimations/right-to-left.txt",

@@ -44,11 +44,17 @@ dependencies {
 
 ## Configuration files
 
-TitleManager 3.0 uses split YAML configuration files under `plugins/TitleManager/` instead of a single legacy `config.yml` file. Default configuration and animation files are shipped from the shared defaults module and installed on first run.
+Stop the server and back up the entire `plugins/TitleManager/` directory and the old JAR. Run `java -jar TitleManager.jar ./candidate` on a copy of the directory to validate the import without changing it. Fix any reported errors before starting 3.x.
 
-Back up the whole data folder and let the plugin migrate `config.yml` before installing new examples. It backs up the legacy file and fills missing or empty split files. An existing Sidebar in `scoreboard.yml` or `sidebar.yml` takes precedence. [Check both names](/manual/configuration/#which-file-to-edit) for the Sidebar, Announcements and Integrations.
+Keep the 2.x `config.yml` unmarked. TitleManager saves the original as `config.yml.legacy-backup` and fills missing or empty feature files. A separate backup with a numbered suffix preserves any different earlier backup. After writing the feature files, TitleManager replaces the old global file with `schemaVersion: 1`, legacy text formatting and the existing locale, date, number and update settings. Reusable placeholders go in `placeholders.yml`.
 
-Migration creates `welcome-title.yml` and `welcome-actionbar.yml` before TitleManager chooses a Welcome source. Keep using those files or [preview a unified Welcome](/manual/configuration/#convert-split-welcomes). A supplied non-empty `welcome.yml` takes precedence.
+TitleManager leaves the global file unmarked when switching to the new format could change existing behaviour. Examples include `using-config: false`, an existing `advanced.yml` or `placeholder.yml`, and a Player list that relies on whole-world replacement or the implicit Nether layout. Keep using the split settings in these installations. [Check both names](/manual/configuration/#which-file-to-edit) before editing a feature. Existing settings take precedence.
+
+A new `welcome.yml` combines the Title and Actionbar, including first visits. Each delay still counts server ticks. A populated `welcome.yml` takes priority. If only one split Welcome file exists, TitleManager fills the other half without hiding your edits. You can [preview a unified Welcome](/manual/configuration/#convert-split-welcomes) later.
+
+Each 2.3.6 Announcement becomes a schedule in `announcements.yml` with numbered messages. Titles and Actionbars keep their shared positions. The interval still counts elapsed seconds. At 10 TPS, a 20-tick Welcome takes two seconds while a one-second Announcement comes due after ten ticks.
+
+If startup is interrupted, correct the reported problem and start again with the original file in place. To roll back, stop the server and restore the old JAR and complete data directory together. Restoring only `config.yml` leaves new files and saved state behind.
 
 TitleManager imports the first 15 entries from 2.3.6 `scoreboard.lines` into `rows` in the same top-to-bottom order. It keeps blank and repeated rows, visible scores and disabled worlds. It warns if it skips extra entries. You can find them in the backup.
 
@@ -56,7 +62,13 @@ An existing 3.x `content` block still starts at the bottom. Only [converting tha
 
 Migration preserves the Player list and Sidebar update intervals. TitleManager always skips redundant packets, so the old `bandwidth.prevent-duplicate-packets` switch has no effect.
 
-If your existing `advanced.yml` contains `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+If your existing `advanced.yml` contains `databaseConnectionString`, `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+
+TitleManager skips `hooks.combatlogx` during import. It no longer creates `integrations.yml`. If both `integrations.yml` and `hooks.yml` contain settings, back them up and resolve the conflict before starting.
+
+Legacy files in `scripts/` remain untouched and never run. Their presence produces a warning. A reference such as `${my-effect:Hello}` still needs a registered animation. Replace unresolved calls at the reported locations with [supported animations](/manual/scripts/).
+
+Review the reported paths under `messages` in your backup. The importer identifies customised and unsupported 2.x command responses. Commands use the bundled translations independently of your number and date formats.
 
 ## Minecraft support floor
 

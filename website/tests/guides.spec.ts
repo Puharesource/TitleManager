@@ -71,7 +71,10 @@ test("old topic, setting and command bookmarks land on the corresponding new pag
     ["/reference/#r-8-4", "/reference/sidebar/#r-8-4"],
     ["/reference/scoreboard/", "/reference/sidebar/"],
     ["/reference/announcer/", "/reference/announcements/"],
-    ["/reference/hooks/", "/reference/integrations/"],
+    ["/reference/hooks/", "/docs/migration/"],
+    ["/reference/integrations/", "/docs/migration/"],
+    ["/reference/#file-11", "/docs/migration/"],
+    ["/reference/#r-12-0", "/reference/countdowns/#r-12-0"],
   ]) {
     await page.goto(from, { waitUntil: "commit" })
     await expect(page).toHaveURL(to)

@@ -36,8 +36,6 @@ class RuntimeDiagnosticsService(
             debugEnabled = advancedConfiguration.debug,
             configEnabled = advancedConfiguration.usingConfig,
             bungeeCordEnabled = advancedConfiguration.usingBungeeCord,
-            combatLogXHookEnabled = configuration.hooksConfiguration.combatLogX,
-            integrationsFile = configuration.integrationsFile,
             settingsFile = if (configuration.global == null) ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME else ConfigurationFiles.GLOBAL_FILE_NAME,
             announcerEnabled = announcerEnabled,
             configuredAnnouncements = announcerConfiguration.announcements.size,
@@ -49,7 +47,7 @@ class RuntimeDiagnosticsService(
             updateCheckerEnabled = updateService.enabled,
             latestVersion = updateService.latestVersion,
             updateAvailable = updateService.isUpdateAvailable,
-            metricsEnabled = metricsService.enabled,
+            metricsStatus = metricsService.status,
         ).copy(hudWarning = hudWarning, externalLookups = externalCosts.slowest())
     }
 
@@ -63,15 +61,13 @@ class RuntimeDiagnosticsService(
             debugEnabled: Boolean = false,
             configEnabled: Boolean = true,
             bungeeCordEnabled: Boolean = false,
-            combatLogXHookEnabled: Boolean = true,
             announcerEnabled: Boolean = false,
             configuredAnnouncements: Int = 0,
             activeAnnouncements: Int = 0,
             updateCheckerEnabled: Boolean = false,
             latestVersion: String? = null,
             updateAvailable: Boolean = false,
-            metricsEnabled: Boolean = false,
-            integrationsFile: String = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME,
+            metricsStatus: String = "unavailable",
             settingsFile: String = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME,
         ) = DiagnosticsSnapshot(
             mode = DiagnosticsMode.NORMAL,
@@ -94,7 +90,6 @@ class RuntimeDiagnosticsService(
                     if (bungeeCordEnabled) "active" else "inactive",
                     "plugin messaging",
                 ),
-                server.combatLogXStatus(combatLogXHookEnabled, integrationsFile),
                 DiagnosticsStatus(
                     "Announcer",
                     if (announcerEnabled && activeAnnouncements > 0) "active" else "inactive",
@@ -109,7 +104,7 @@ class RuntimeDiagnosticsService(
                     },
                     latestVersion?.let { "latest=$it" } ?: "latest=unknown",
                 ),
-                DiagnosticsStatus("Metrics", if (metricsEnabled) "active" else "inactive", "bStats"),
+                DiagnosticsStatus("Metrics", metricsStatus, "bStats"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
                     if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
@@ -144,7 +139,6 @@ class RuntimeDiagnosticsService(
             integrations = listOf(
                 DiagnosticsStatus("Announcer", "inactive", "safe mode"),
                 DiagnosticsStatus("BungeeCord", "inactive", "safe mode"),
-                DiagnosticsStatus("CombatLogX", "inactive", "safe mode"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
                     if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
@@ -184,12 +178,6 @@ class RuntimeDiagnosticsService(
             } catch (_: ReflectiveOperationException) {
                 "active/unknown-groups"
             }
-        }
-
-        private fun Server.combatLogXStatus(hookEnabled: Boolean, integrationsFile: String): DiagnosticsStatus = when {
-            !hookEnabled -> DiagnosticsStatus("CombatLogX", "inactive", "disabled in $integrationsFile")
-            !pluginManager.isPluginEnabled("CombatLogX") -> DiagnosticsStatus("CombatLogX", "inactive", "plugin not installed")
-            else -> DiagnosticsStatus("CombatLogX", "unsupported", "scoreboard combat suppression pending direct hook")
         }
 
         private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"

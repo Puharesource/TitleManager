@@ -515,7 +515,7 @@ class DesignPackageTest {
         val entries = unzip(download)
         assertEquals(
             setOf(
-                "actionbar.yml", "advanced.yml", "announcements.yml", "boss-bars.yml", "countdowns.yml", "gradients.yml", "integrations.yml", "placeholder.yml", "player-list.yml",
+                "actionbar.yml", "advanced.yml", "announcements.yml", "boss-bars.yml", "countdowns.yml", "gradients.yml", "placeholder.yml", "player-list.yml",
                 "sidebar.yml", "welcome-title.yml", "welcome-actionbar.yml",
                 "animations/left-to-right.txt", "animations/right-to-left.txt",
             ),

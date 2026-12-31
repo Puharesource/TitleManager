@@ -40,8 +40,6 @@ private val fieldHelp = mapOf(
     "usingConfig" to "Enable displays configured in YAML.",
     "usingBungeeCord" to "Enable BungeeCord features and placeholders.",
     "checkForUpdates" to "Check for newer TitleManager releases.",
-    "databaseConnectionString" to "Database connection setting. Keep credentials private.",
-    "combatLogX" to "Enable the CombatLogX integration.",
     "header" to "Text above the Player list.",
     "footer" to "Text below the Player list.",
     "firstJoin" to "Welcome for a player's first visit.",
@@ -148,10 +146,15 @@ private fun fieldDescription(model: String, key: String) = when (key) {
         "AnnouncerFile" -> "Run automatic schedules. Named Announcements remain available."
         else -> fieldHelp.getValue(key)
     }
+
     "worlds" -> worldsHelp(model)
+
     "value" -> valueHelp(model)
+
     "bold", "italic", "underlined", "strikethrough", "obfuscated" -> "Toggle the $key text decoration."
+
     "fallback" -> fallbackHelp(model)
+
     else -> messageHelp(model, key)
 }
 

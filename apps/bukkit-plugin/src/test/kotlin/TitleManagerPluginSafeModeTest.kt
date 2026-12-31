@@ -52,9 +52,9 @@ import java.sql.SQLException
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -70,7 +70,7 @@ import kotlin.test.assertTrue
 class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
-    fun `plugin enters safe mode when legacy script files are present`() {
+    fun `unused scripts leave the plugin running normally`() {
         val server = MockBukkit.mock()
 
         try {
@@ -82,38 +82,34 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
-            assertNull(TitleManagerServices.findFor(plugin))
-
-            server.executeConsole("titlemanager", "diagnostics").apply {
-                assertTrue(hasSucceeded())
-                assertEquals("TitleManager diagnostics", sender.nextMessage())
-                assertEquals("Mode: safe-mode", sender.nextMessage())
-                repeat(10) {
-                    sender.nextMessage()
-                }
-                assertEquals("Validation errors:", sender.nextMessage())
-                assertTrue(sender.nextMessage()!!.contains("Legacy script files in the scripts folder are not supported"))
-                assertNull(sender.nextMessage())
-            }
+            assertNotNull(TitleManagerServices.findFor(plugin))
+            assertEquals("print('legacy')", scriptsDirectory.resolve("legacy-script.js").readText())
         } finally {
             MockBukkit.unmock()
         }
     }
 
     @Test
-    fun `safe mode reload recovers after legacy script files are removed`() {
+    fun `fixing an unresolved script reference restores service with the script still present`() {
         val server = MockBukkit.mock()
 
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val scriptFile = plugin.dataFolder.toPath().resolve("scripts").also { it.createDirectories() }.resolve("legacy-script.js")
             scriptFile.writeText("print('legacy')")
+            val list = plugin.dataFolder.toPath().resolve("player-list.yml")
+            list.writeText("enabled: true\nheader: '\${legacy-script:Hello}'")
 
             server.pluginManager.enablePlugin(plugin)
             assertTrue(plugin.isEnabled)
             assertNull(TitleManagerServices.findFor(plugin))
 
-            scriptFile.deleteExisting()
+            server.executeConsole("titlemanager", "diagnostics").apply {
+                val errors = generateSequence { sender.nextMessage() }.joinToString()
+                for (detail in listOf("player-list.yml", "header", "legacy-script")) assertTrue(detail in errors, errors)
+            }
+
+            list.writeText("enabled: true\nheader: Hello")
 
             server.executeConsole("titlemanager", "reload").apply {
                 assertTrue(hasSucceeded())

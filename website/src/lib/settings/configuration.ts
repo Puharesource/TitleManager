@@ -24,8 +24,6 @@ const advanced: Settings = {
     debug: "Log the runtime module and configuration mode at startup.",
     configVersion:
       "The migration tool carries this number over from config-version. Changing it does not select a plugin version.",
-    databaseConnectionString:
-      "Retained for compatibility with older files. TitleManager does not open a database connection with this field.",
     fontFallbacks:
       "Set a replacement for a custom font by its namespaced key. All uses of that font share the same fallback.",
     "fontFallbacks.*.font": fontFields.font,
@@ -53,9 +51,9 @@ const advanced: Settings = {
     ),
     example(
       "migration",
-      "Legacy fields",
-      "These fields can appear in migrated files. Omit them when setting up a new server.",
-      { configVersion: 0, databaseConnectionString: "" },
+      "Release metadata",
+      "Migrated files can retain the original release metadata. Omit it on a new server.",
+      { configVersion: 0 },
     ),
   ],
 }
@@ -213,21 +211,6 @@ export const configuration: Record<string, Settings> = {
             },
           },
         },
-      ),
-    ],
-  },
-  "integrations.yml": {
-    guide: "configuration",
-    descriptions: {
-      combatLogX:
-        "Set false to mark the CombatLogX hook inactive. Enabling the check does not currently suppress the Sidebar during combat.",
-    },
-    examples: [
-      example(
-        "combat",
-        "CombatLogX diagnostics",
-        "Run `/tm diagnostics` to see whether TitleManager detects CombatLogX. With this setting the report marks the hook as disabled.",
-        { combatLogX: false },
       ),
     ],
   },

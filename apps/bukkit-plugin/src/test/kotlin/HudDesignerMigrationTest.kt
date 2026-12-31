@@ -230,7 +230,7 @@ class HudDesignerMigrationTest {
     }
 
     @Test
-    fun `partial installations never acquire a unified Welcome across reloads`(@TempDir temp: Path) {
+    fun `only 2x imports fill an empty unified Welcome on partial installations`(@TempDir temp: Path) {
         for ((file, yaml) in mapOf(
             "welcome-title.yml" to "{}",
             "welcome-actionbar.yml" to "worlds: {}",
@@ -244,8 +244,13 @@ class HudDesignerMigrationTest {
             if (file != "welcome-title.yml") folder.resolve("welcome-title.yml").createFile()
 
             val installed = ConfigurationManager(resources, folder)
-            assertEquals(0L, folder.resolve("welcome.yml").fileSize(), file)
-            assertEquals(yaml, folder.resolve(file).readText())
+            if (file == "config.yml") {
+                assertEquals("Old", installed.welcomes?.default?.enabledEntries?.single()?.value?.title)
+                assertEquals(yaml, folder.resolve("config.yml.legacy-backup").readText())
+            } else {
+                assertEquals(0L, folder.resolve("welcome.yml").fileSize(), file)
+                assertEquals(yaml, folder.resolve(file).readText())
+            }
             if (file == "welcome-title.yml") assertEquals(setOf("nether-world"), installed.welcomeTitleConfiguration.worlds.keys)
             if (file == "welcome-actionbar.yml") assertEquals(emptySet(), installed.welcomeActionbarConfiguration.worlds.keys)
             assertEquals(if (file == "config.yml") 1 else 0, folder.listDirectoryEntries("*.legacy-backup*").size)

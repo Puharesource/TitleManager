@@ -42,7 +42,7 @@ class Probe {
         assert migrated.getTitle().equals("0x10");
         assert migrated.getContent().equals("Bottom\nTRUE\nNull\n0012\nTop") : migrated.getContent();
         assert Files.readString(legacy.resolve("config.yml.legacy-backup")).equals(LEGACY);
-        assert Files.readString(legacy.resolve("config.yml")).equals(LEGACY);
+        assert Files.readString(legacy.resolve("config.yml")).startsWith("schemaVersion: 1");
 
         Path folder = Files.createDirectory(root.resolve("defaults"));
         var defaults = new ConfigurationManager(RESOURCES, folder).getScoreboardConfiguration();

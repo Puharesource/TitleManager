@@ -41,16 +41,21 @@ import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.serializer
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.writeText
 
 private val json = Json { prettyPrint = true }
 
+private val schemaFiles = configurationModels.keys + ConfigurationFiles.historicalNames.filterKeys { it in configurationModels }.values
+
 fun main(args: Array<String>) {
     val output = Path.of(args[1])
+    // A previous release may have generated schemas for retired inputs in this build directory.
+    for (file in ConfigurationFiles.acceptedNames - schemaFiles) output.resolve(schemaName(file)).deleteIfExists()
     generateConfigurationSchemas(args[0], output)
     val settings = buildJsonObject {
         putJsonObject("yaml.schemas") {
-            for (file in ConfigurationFiles.acceptedNames) {
+            for (file in schemaFiles) {
                 put("./${args[2]}/${schemaName(file)}", "**/plugins/TitleManager/$file")
             }
         }
@@ -63,7 +68,7 @@ private fun schemaName(file: String) = file.removeSuffix(".yml") + ".schema.json
 fun generateConfigurationSchemas(version: String, output: Path) {
     output.createDirectories()
     val aliases = ConfigurationFiles.historicalNames.entries.associate { (current, historical) -> historical to current }
-    for (file in ConfigurationFiles.acceptedNames) {
+    for (file in schemaFiles) {
         val current = if (file in configurationModels) file else aliases.getValue(file)
         val model = configurationModels.getValue(current)
         val path = ConfigurationFiles.defaultResourcePath(current)

@@ -65,6 +65,12 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun serverClock() = simulation.timeSource
 
+    // Use the real opt-out without touching any shared settings outside this Scenario.
+    override fun sharedMetricsConfiguration() = dataFolder.resolve("bStats/config.yml").apply {
+        parentFile.mkdirs()
+        writeText("enabled: false")
+    }.toPath()
+
     override fun createUpdateClient() = UpdateClient { "" }
 
     override fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this, simulation.integrations::expand)
