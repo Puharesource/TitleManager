@@ -11,13 +11,17 @@ export const bukkit = {
   timedActionbar:
     base +
     "Actionbars.html#send(org.bukkit.entity.Player,java.lang.String,dev.tarkan.titlemanager.time.TitleManagerDuration)",
-  bossBar:
-    base +
-    "BossBars.html#show(org.bukkit.entity.Player,dev.tarkan.titlemanager.bukkit.api.BossBarDisplay)",
-  title:
-    base +
-    "Titles.html#show(org.bukkit.entity.Player,java.lang.String,java.lang.String,dev.tarkan.titlemanager.time.Timing)",
-  sidebar: base + "Sidebars.html#show(org.bukkit.entity.Player,java.lang.String,java.util.List)",
+  bossBar: show("BossBars", "dev.tarkan.titlemanager.bukkit.api.BossBarDisplay"),
+  title: show("Titles", "java.lang.String,java.lang.String,dev.tarkan.titlemanager.time.Timing"),
+  sidebar: show("Sidebars", "java.lang.String,java.util.List"),
   playerList:
     base + "PlayerLists.html#show(org.bukkit.entity.Player,java.lang.String,java.lang.String)",
+}
+
+// The offline Javadoc snapshot predates these owner-bound overloads.
+function show(service: string, parameters: string) {
+  const page = base + service + ".html"
+  return process.env.TITLEMANAGER_SITE_BUILD === "1"
+    ? page + "#show(org.bukkit.entity.Player," + parameters + ")"
+    : page
 }
