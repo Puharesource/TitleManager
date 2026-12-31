@@ -172,6 +172,7 @@ export function fieldSupport(file: string, path: string): Capability[] {
       return ["scores"]
   }
   if (file === "announcements.yml" && key === "chat") return ["clipboard"]
+  if (file === "config.yml" && path === "formatting.fontFallbacks") return ["fonts"]
   if (file === "advanced.yml" && path === "fontFallbacks") return ["fonts"]
   if (file === "icons.yml") {
     if (key === "atlas") return ["atlas"]

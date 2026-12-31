@@ -1,7 +1,5 @@
 import dev.tarkan.titlemanager.bukkit.configuration.ActionbarFile
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.GlobalConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.ReusablePlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerEntryConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerFile
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarProgress
@@ -9,12 +7,14 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownFile
+import dev.tarkan.titlemanager.bukkit.configuration.GlobalConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.IconsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListFile
+import dev.tarkan.titlemanager.bukkit.configuration.ReusablePlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.StylesConfiguration

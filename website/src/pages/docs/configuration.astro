@@ -30,6 +30,14 @@ const config = {
         TitleManager stores its YAML files in <code>plugins/TitleManager/</code>. The{" "}
         <a href="/reference/">settings reference</a> lists the fields and defaults for each file.
       </p>
+      <p>
+        Fresh installations use <code>schemaVersion: 1</code> in{" "}
+        <a href="/reference/config/">config.yml</a>. A file without that marker is a 2.x migration
+        source. Keep aliases and named formats in{" "}
+        <a href="/reference/placeholder-settings/">placeholders.yml</a>. Existing installations can
+        keep <code>advanced.yml</code> and <code>placeholder.yml</code>. If two files set the same
+        global option, their values must agree.
+      </p>
       <h2>Override the message by world</h2>
       <ol>
         <li>
@@ -53,7 +61,9 @@ const config = {
       </p>
       <h2>Disable automatic displays</h2>
       <p>
-        If another plugin manages all displays, set <code>usingConfig: false</code> in{" "}
+        If another plugin manages all displays, use <code>mode: api-only</code> in{" "}
+        <code>config.yml</code>
+        or keep <code>usingConfig: false</code> in an older{" "}
         <a href="/reference/advanced/">advanced.yml</a>. See{" "}
         <a href="/developers/api-only/">API-only mode</a> for the scope of this server-wide setting.
       </p>
