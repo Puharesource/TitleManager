@@ -120,12 +120,8 @@ class CountdownService(
         if (!apiOnly && definition.persistent) {
             checkpoints[timer] = Checkpoint(id, playerId, definition.onDisconnect)
         }
-        fun track(state: CountdownState) {
-            val changed = if (state == CountdownState.RUNNING) running.add(timer) else running.remove(timer)
-            if (changed) ticking = null
-        }
         subscriptions[timer] = timer.observeTransitions { event, reading ->
-            track(reading.state)
+            track(timer, reading.state)
             readings.remove(timer)
             server.pluginManager.callEvent(event.bukkitEvent(plugin, id, playerId, reading))
             val entry = when (event) {
@@ -138,7 +134,12 @@ class CountdownService(
             if (apiOnly && needsTicks) startTicking()
             if (definition.persistent && event !is CountdownNotification.Milestone) checkpoints[timer]?.save(timer)
         }
-        track(timer.snapshot().state)
+        track(timer, timer.snapshot().state)
+    }
+
+    private fun track(timer: Countdown, state: CountdownState) {
+        val changed = if (state == CountdownState.RUNNING) running.add(timer) else running.remove(timer)
+        if (changed) ticking = null
     }
 
     @EventHandler
@@ -217,26 +218,26 @@ class CountdownService(
         delivery.update()
         val batch = ticking ?: running.toTypedArray().also { ticking = it }
         for (timer in batch) readings[timer] = timer.snapshot()
-        // Elapsed balances and absolute deadlines already account for offline time.
-        if (checkpoints.isNotEmpty() && clock.serverTicks % 200L == 0L) {
-            for (timer in batch) {
-                val checkpoint = checkpoints[timer] ?: continue
-                val freezes = timer.durationClock == TitleManagerDuration.Clock.TICKS || checkpoint.policy == DisconnectPolicy.PAUSE
-                if (freezes && timer in running) checkpoint.save(timer)
-            }
-        }
+        if (checkpoints.isNotEmpty() && clock.serverTicks % 200L == 0L) checkpointRunning(batch)
         onTick?.invoke()
-        if (adHoc.isEmpty()) {
-            if (!needsTicks) ticker.stop()
-            return
+        if (adHoc.isNotEmpty()) expireAdHoc()
+        if (adHoc.isEmpty() && !needsTicks) ticker.stop()
+    }
+
+    private fun checkpointRunning(batch: Array<Countdown>) {
+        // Elapsed balances and absolute deadlines already account for offline time.
+        for (timer in batch) {
+            val checkpoint = checkpoints[timer] ?: continue
+            val freezes = timer.durationClock == TitleManagerDuration.Clock.TICKS || checkpoint.policy == DisconnectPolicy.PAUSE
+            if (freezes && timer in running) checkpoint.save(timer)
         }
+    }
+
+    private fun expireAdHoc() {
         // A completion listener can create a timer or replace this one as it ends.
         val checks = retentionBatch ?: adHoc.toMap().also { retentionBatch = it }
         for ((key, timer) in checks) {
             if (timer.hasEndedFor(configuration.retention) && adHoc.remove(key, timer)) retentionBatch = null
-        }
-        if (!needsTicks && adHoc.isEmpty()) {
-            ticker.stop()
         }
     }
 
