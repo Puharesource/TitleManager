@@ -43,19 +43,17 @@ class StandardTest {
     }
 
     @Test
-    fun `restoring defaults after a Soak world change expects red Sidebars only for the Nether half`() {
-        fun restored(name: String, nether: Boolean): Snapshot {
-            val color = if (nether) "§c" else "§b"
-            val divider = if (nether) "§c§m" else "§6§m"
-            val bar = divider + "-".repeat(34)
+    fun `restored defaults must keep both visible counts and every players aligned values`() {
+        fun restored(name: String, count: String = "2"): Snapshot {
             val rows = listOf(
-                bar, "$color> Player Name", color + name, "", "$color> Online", "${color}2 players",
-                "", "$color> Server Time", "${color}12:00", bar,
+                SidebarRow("§7Player", 2, "§f$name"),
+                SidebarRow("§7Online", 1, "§b$count"),
+                SidebarRow("§7Time", 0, "§f12:00"),
             )
             return Snapshot(
                 name,
-                PlayerList("§3My Server", "§7---§b-§7------ §72 Online Players ------§b-§7---", emptyList()),
-                Sidebar(if (nether) "§4My Server" else "§3My Server", rows.mapIndexed { i, row -> SidebarRow(row, i) }.reversed()),
+                PlayerList("§b§lSky§9§lhaven", "§7Online  §b2§7   §8•§7   Time  §f12:00", emptyList()),
+                Sidebar("§b§lStatus", rows),
                 null,
                 null,
                 0.0,
@@ -63,17 +61,15 @@ class StandardTest {
             )
         }
 
-        for (offset in listOf(0, 2)) {
-            val nether = restored("TM000${offset + 1}", true)
-            val world = restored("TM000${offset + 2}", false)
-            val check = HudCheck("reload-steady", listOf(nether, world))
-            assertTrue(check.complete(listOf(nether, world), 100))
-            assertFalse(check.complete(listOf(restored(nether.name, false), world), 100))
-            assertFalse(check.complete(listOf(nether, restored(world.name, true)), 100))
-            assertFalse(nether.matches("steady", 2))
-            assertTrue(restored(nether.name, false).matches("steady", 2))
-            val wrongDividers = nether.copy(sidebar = restored(nether.name, false).sidebar!!.copy(title = "§4My Server"))
-            assertFalse(check.complete(listOf(wrongDividers, world), 100))
+        val first = restored("TM0001")
+        val second = restored("TM0002")
+        val check = HudCheck("reload-steady", listOf(first, second))
+        assertTrue(check.complete(listOf(first, second), 100))
+        assertFalse(check.complete(listOf(first, restored(second.name, "1")), 100))
+        assertFalse(check.complete(listOf(first, second.copy(sidebar = first.sidebar)), 100))
+        assertFalse(check.complete(listOf(first, second.copy(list = second.list.copy(footer = "Online  1   •   Time  12:00"))), 100))
+        assertFailsWith<IllegalStateException> {
+            HudCheck("steady", listOf(first, second)).complete(listOf(first, second), 3000)
         }
     }
 }

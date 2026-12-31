@@ -310,6 +310,16 @@ const details: Record<string, ReferenceDetails> = {
     guideName: "Look up animation syntax",
     sample: "animate",
   },
+  "styles.yml": {
+    note: "Give a group of colors and decorations a name. Use <style:accent>News</style> to apply the bundled accent.",
+    guideUrl: "/docs/formatting/",
+    guideName: "Reuse a named style",
+  },
+  "icons.yml": {
+    note: "Name a sprite or player head and give it readable fallback text. Use <icon:diamond> to insert the bundled example.",
+    guideUrl: "/docs/formatting/",
+    guideName: "Show an icon beside a message",
+  },
   "announcements.yml": {
     note: "Define reusable Announcements under messages. A schedule chooses which messages to send and how often. Several schedules can use the same message.",
     guideUrl: "/docs/announcements/",

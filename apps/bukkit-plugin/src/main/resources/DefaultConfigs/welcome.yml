@@ -1,18 +1,16 @@
+# The same greeting runs on first visits and return visits.
 enabled: true
 delay: 1s
-timings: {fadeIn: 20t, stay: 40t, fadeOut: 20t}
+timings: {fadeIn: 8t, stay: 32t, fadeOut: 10t}
 variants:
   greeting:
-    title: "Welcome to My Server"
-    subtitle: "Hope you enjoy your stay"
-    actionbar: "Welcome to My Server"
+    title: "${shine:[0;3;0][0;9;0][0;20;0][&b;&f]<bold>Skyhaven</bold>}"
+    subtitle: "<white>Welcome, <yellow>%{name}</yellow>!</white>"
+    actionbar: {delay: 72t, text: "<gray>Press <aqua>Tab</aqua> for the player list</gray>"}
+
+# A world greeting replaces the main greeting on entry.
 worlds:
-  world_nether:
-    title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "<red>Hope you enjoy your stay</red>"
-    onJoin:
-      actionbar: "Welcome to My Server"
   world_the_end:
-    title: "<dark_purple>Welcome to the End!</dark_purple>"
-    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    actionbar: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
+    title: "<light_purple><bold>The End</bold></light_purple>"
+    subtitle: "<white>Watch your step, <yellow>%{name}</yellow>!</white>"
+    actionbar: {delay: 72t, text: "<gray>Keep an eye on the sky</gray>"}

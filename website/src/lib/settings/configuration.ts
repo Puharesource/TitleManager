@@ -201,10 +201,10 @@ export const configuration: Record<string, Settings> = {
       example(
         "palette",
         "Named gradients",
-        "Edit sunset under gradients in gradients.yml. The default Sidebar uses ${cycle:sunset}, so its divider lines pick up these colors.",
+        "Edit glacier under gradients in gradients.yml to change the colors in the default Player list.",
         {
           gradients: {
-            sunset: {
+            glacier: {
               colorSpace: "OKLCH",
               precision: 100,
               colors: ["#ff6a90", "#ffc46b", "#fff2bd"],
@@ -217,6 +217,7 @@ export const configuration: Record<string, Settings> = {
   "icons.yml": {
     guide: "formatting",
     descriptions: {
+      icons: "Name each sprite or player head so you can insert it in several messages.",
       "icons.*.sprite":
         "Use a sprite identifier for an item, block or particle. Choose either sprite or head per icon.",
       "icons.*.atlas": "Select the texture atlas for a sprite. The heart comes from particles.",
@@ -229,7 +230,7 @@ export const configuration: Record<string, Settings> = {
       example(
         "icons",
         "Named icons",
-        "Create icons.yml beside advanced.yml. Use <icon:heart> %{health} or <icon:portrait> %{name} in a MiniMessage or mixed display.",
+        "Add these entries to icons.yml. Use <icon:heart> %{health} or <icon:portrait> %{name} in a MiniMessage or mixed display.",
         {
           icons: {
             heart: { sprite: "heart", atlas: "particles", fallback: "Health" },
@@ -242,6 +243,7 @@ export const configuration: Record<string, Settings> = {
   "styles.yml": {
     guide: "formatting",
     descriptions: {
+      styles: "Give each group of text decorations its own name.",
       "styles.*.color": "Use a named color or a quoted hex color.",
       "styles.*.bold": "Render thicker letters.",
       "styles.*.italic": "Slant the text. Set false to remove inherited italics.",
@@ -262,7 +264,7 @@ export const configuration: Record<string, Settings> = {
       example(
         "decoration",
         "Named text styles",
-        "Create styles.yml beside advanced.yml. Wrap text in <style:heading>Survival</style> to reuse this formatting in MiniMessage or mixed mode.",
+        "Add these entries to styles.yml. Wrap text in <style:heading>Survival</style> to reuse this formatting in MiniMessage or mixed mode.",
         {
           styles: {
             heading: { color: "gold", bold: true, italic: false, underlined: true },

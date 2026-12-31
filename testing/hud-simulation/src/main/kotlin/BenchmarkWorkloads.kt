@@ -1,6 +1,5 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.PlayerListPacket
 import kotlinx.serialization.json.Json
@@ -67,8 +66,9 @@ internal class BenchmarkWorkload(
     fun run(block: Scenario.(Map<String, String>) -> Unit) = withScenarioFiles(overrides) { directory ->
         val files = ScenarioFiles(directory)
         val configured = if (name == "shipped") {
-            // Populate the shipped files before disabling automatic displays for setup.
-            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, directory.toPath())
+            // A standard startup installs the bundled animation files before API-only setup.
+            files.initialize(mapOf("config.yml" to checkNotNull(javaClass.getResource("/DefaultConfigs/config.yml")).readText()))
+            scenario(BENCHMARK_VERSION, directory) {}
             "config.yml" to files.read().getValue("config.yml").also {
                 val disabled = it.replace("mode: standard", "mode: api-only")
                 check(it != disabled)
@@ -80,7 +80,7 @@ internal class BenchmarkWorkload(
         scenario(BENCHMARK_VERSION, directory, integrations = integrations) {
             capacity(maxOf(1, players))
             names.forEach { join(it) }
-            if (name == "visibility") {
+            if (name == "visibility" || name == "shipped") {
                 for (i in 1 until players step 2) visibility(names[i], names.first(), false)
             }
             advanceTo(5)
@@ -109,9 +109,17 @@ internal class BenchmarkWorkload(
                     header == "Welcome" && footer == "Lobby" &&
                         sidebar.title == header && rows == listOf("Rules", "News")
 
-                "default", "shipped" -> frames.size > 1 && "My Server" in header.plain() &&
+                "default" -> frames.size > 1 && "My Server" in header.plain() &&
                     "Online Players" in footer.plain() && "My Server" in sidebar.title.plain() &&
-                    rows.any { it.plain() == player } && sidebar.rows.all { (it.score == null) == (name == "shipped") }
+                    rows.any { it.plain() == player } && sidebar.rows.all { it.score != null }
+
+                "shipped" -> {
+                    val visible = players - (player.removePrefix("Player").toInt() + 1) % 2
+                    frames.map { it.header }.distinct().size > 1 && header.plain() == "Skyhaven" &&
+                        footer.plain() == "Online  $visible   •   Time  00:00" && sidebar.title.plain() == "Status" &&
+                        rows.map { it.plain() } == listOf("Player", "Online", "Time") &&
+                        sidebar.rows.map { it.value.plain() } == listOf(player, "$visible", "00:00")
+                }
 
                 "heavy" -> frames.map { it.header }.toSet() == setOf("Blue", "Gold") &&
                     frames.map { it.footer }.toSet() == setOf("Blue", "Gold") &&

@@ -8,8 +8,7 @@ import java.util.concurrent.TimeUnit
 private val animatedRows = (4..15).map { "Row " + it.toString().padStart(2, '0') }
 
 private fun String.shines() = "§3" in this || "§b" in this
-private fun String.leftBar() = substringAfterLast('\n').substringBefore(' ')
-private fun String.rightBar() = substringAfterLast(' ')
+private val clock = Regex("""(?:[01]\d|2[0-3]):[0-5]\d""")
 
 data class Snapshot(
     val name: String,
@@ -27,20 +26,17 @@ data class Snapshot(
         val rows = sidebar.rows.asReversed().map { it.text.plain() }
         val header = list.header.plain()
         val footer = list.footer.plain()
-        // Soak restores defaults before disconnecting the group. The first
-        // half of each cycle is still in the Nether at this checkpoint.
-        val changedWorld = phase == "reload-steady" || workload.startsWith("world-")
+        val changedWorld = workload.startsWith("world-")
         val nether = changedWorld && (name.drop(2).toInt() - 1) % count < count / 2
         val world = if (nether) "world_nether" else "world"
         return when (workload) {
-            "steady" ->
-                title == "My Server" && header == "My Server" && "Online Players" in footer &&
-                    name in rows && "$count players" in rows && list.header.shines() &&
-                    (if (nether) "§4" in sidebar.title || "§c" in sidebar.title else sidebar.title.shines()) &&
-                    list.footer.leftBar().plain() == "----------" && list.footer.rightBar().plain() == "----------" &&
-                    rows.size == 10 && rows.first() == "-".repeat(34) && rows.last() == rows.first() &&
-                    "§m" in sidebar.rows.first().text && "§m" in sidebar.rows.last().text &&
-                    (!nether || sidebar.rows.all { it.text.isEmpty() || it.text.startsWith("§c") })
+            "steady" -> {
+                val values = sidebar.rows.map { it.value.plain() }
+                title == "Status" && header == "Skyhaven" && "§l" in list.header && "§l" in sidebar.title &&
+                    sidebar.rows.map { it.text.plain() } == listOf("Player", "Online", "Time") &&
+                    values[0] == name && values[1] == "$count" && clock.matches(values[2]) &&
+                    footer.startsWith("Online  $count   •   Time  ") && clock.matches(footer.substringAfter("Time  "))
+            }
 
             "static" ->
                 title == "Static" && header == "Static header" && footer == "Static footer" &&
@@ -92,15 +88,6 @@ internal class HudCheck(val phase: String, initial: List<Snapshot>) {
             // The identical end and start frames hold the same color for 2.5 seconds.
             Progress(initial, 3000) { hud ->
                 mapOf("header" to hud.list.header, "heading" to hud.sidebar!!.title)
-            },
-            Progress(initial, 2000) { hud ->
-                val rows = hud.sidebar!!.rows
-                mapOf(
-                    "left bar" to hud.list.footer.leftBar(),
-                    "right bar" to hud.list.footer.rightBar(),
-                    "top divider" to rows.first().text,
-                    "bottom divider" to rows.last().text,
-                )
             },
         )
 

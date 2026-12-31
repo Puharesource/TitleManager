@@ -1,7 +1,7 @@
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.ColorCycleAnimation
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.animation.addAnimationFilePlaceholders
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
@@ -213,21 +213,24 @@ class ConfigurationManagerTest {
             assertEquals("en-US", configurationManager.placeholderConfiguration.locale)
             assertFalse(tempDirectory.resolve("welcome-title.yml").exists())
             assertFalse(tempDirectory.resolve("welcome-actionbar.yml").exists())
-            assertTrue(Files.readString(tempDirectory.resolve("welcome.yml")).contains("Welcome to My Server"))
+            assertTrue(Files.readString(tempDirectory.resolve("welcome.yml")).contains("Skyhaven"))
             assertEquals(50L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals(50L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
             assertTrue(configurationManager.playerListConfiguration.footer.contains("%{server-time}"))
             val sidebar = configurationManager.scoreboardConfiguration
             assertTrue(sidebar.worlds.isEmpty())
             assertFalse(sidebar.showScores)
-            assertTrue(sidebar.rows.orEmpty().any { "\${cycle:sunset}" in it.text.orEmpty() })
+            assertTrue(sidebar.rows.orEmpty().any { "%{safe-online}" in it.value.orEmpty() })
             assertTrue(configurationManager.gradientsConfiguration.findGradient("RAINBOW") != null)
             assertFalse(configurationManager.announcerConfiguration.enabled)
             assertTrue(configurationManager.announcerConfiguration.schedules.containsKey("example"))
             assertFalse(tempDirectory.resolve("integrations.yml").exists())
 
+            assertTrue(configurationManager.countdownsConfiguration.definitions.isEmpty())
+            assertEquals("Skyhaven", configurationManager.placeholderConfiguration.aliases["server-label"])
+            assertTrue("diamond" in configurationManager.namedStyles.icons)
             val fresh = DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") || it == "advanced.yml" || it == "placeholder.yml" }
-            for (fileName in fresh + listOf("config.yml", "placeholders.yml", "welcome.yml")) {
+            for (fileName in fresh + listOf("config.yml", "placeholders.yml", "welcome.yml", "styles.yml", "icons.yml")) {
                 val configFile = tempDirectory.resolve(fileName)
                 assertTrue(configFile.exists(), "$fileName should be copied to the data folder")
                 assertTrue(configFile.fileSize() > 0L, "$fileName should not be empty")
@@ -295,12 +298,11 @@ class ConfigurationManagerTest {
             val animationsFolder = DefaultAnimationFiles.copyMissingTo(tempDirectory, resourceProvider::openResource)
             val variablePlaceholderRegistry = VariablePlaceholderRegistry.build<Unit> {}
             lateinit var parser: AnimationParser<Unit>
-            val animationPlaceholderRegistry = AnimationPlaceholderRegistry.build<Unit> {
-                addCoreAnimationPlaceholders()
-                addAnimationFilePlaceholders(DefaultAnimationFiles.FILE_NAMES.map { animationsFolder.resolve(it) }, intermediaryParser) {
-                    parser
-                }
-            }
+            val animationPlaceholderRegistry = animationPlaceholders(
+                configurationManager.gradientsConfiguration,
+                DefaultAnimationFiles.FILE_NAMES.associate { it.removeSuffix(".txt") to animationsFolder.resolve(it).readText() },
+                intermediaryParser,
+            ) { parser }
             parser = AnimationParser(variablePlaceholderRegistry, animationPlaceholderRegistry)
 
             fun renderedFrames(text: String): List<String> {

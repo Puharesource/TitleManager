@@ -716,7 +716,7 @@ class ReplaySessionTest {
                 EnvironmentInput.Join("Carol", world = "world_the_end"),
             ),
             strict = true,
-            playbackTicks = 25,
+            playbackTicks = 75,
         )
 
         fun ReplaySession.view(name: String, tick: Int) = Client("1.20.4").apply {
@@ -730,14 +730,14 @@ class ReplaySessionTest {
         }.actionbar
 
         val fresh = viewer()
-        assertEquals("Welcome to My Server", fresh.view("Alice", 25))
+        assertEquals("§7Press §bTab§7 for the player list", fresh.view("Alice", 75))
         val file = folder.resolve("actionbar.yml")
         file.writeText(file.readText().replaceFirst("enabled: false", "enabled: true"))
         val enabled = viewer()
         assertEquals("§bAlice§r §7|§r §f33ms", enabled.view("Alice", 5))
         assertEquals("§cThe Nether§r §7|§r §f56ms", enabled.view("Bob", 5))
-        assertEquals("Welcome to My Server", enabled.view("Carol", 25))
-        assertEquals("Welcome to My Server", enabled.view("Alice", 25))
+        assertEquals("§7Press §bTab§7 for the player list", enabled.view("Carol", 75))
+        assertEquals("§7Press §bTab§7 for the player list", enabled.view("Alice", 75))
     }
 
     @Test
@@ -763,8 +763,7 @@ class ReplaySessionTest {
             ).packets().forEach { receive(it) }
         }.sidebar!!
         val fresh = view("1.20.4", 5)
-        assertEquals("§bAlice", fresh.rows[2].text)
-        assertEquals(null, fresh.rows[2].score)
+        assertEquals(SidebarRow("§7Player", 2, "§fAlice"), fresh.rows.first())
 
         fun edit(text: String, tick: Int) = viewer.submit(
             buildJsonObject {

@@ -204,8 +204,8 @@ const compatibility = reference.split("## Minecraft compatibility\n")[1]?.split(
 const java = compatibility?.match(/on Java (\d+) or later/u)?.[1]
 if (!java) throw Error("Missing Java requirement in the compatibility guide")
 save("compatibility", { java, compatibility })
-// Keep existing numeric setting links stable as global files join the reference.
-const globals = new Set(["config.yml", "placeholders.yml"])
+// Append new files so existing numeric setting links stay stable.
+const additions = new Set(["config.yml", "placeholders.yml", "styles.yml", "icons.yml"])
 const tables = reference
   .split(/^## /m)
   .slice(1)
@@ -233,7 +233,7 @@ const tables = reference
     }
   })
   .filter((t) => t.rows.length)
-  .sort((a, b) => Number(globals.has(a.title)) - Number(globals.has(b.title)))
+  .sort((a, b) => Number(additions.has(a.title)) - Number(additions.has(b.title)))
   .map((table, i) => {
     // Preserve bookmarks after retiring integrations.yml (file 11) and advanced.yml's connection string (row 5).
     const number = i < 11 ? i : i + 1
