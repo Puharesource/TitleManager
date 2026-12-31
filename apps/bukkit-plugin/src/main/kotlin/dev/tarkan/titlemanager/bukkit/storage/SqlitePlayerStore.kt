@@ -7,15 +7,12 @@ import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.sql.Connection
-import java.sql.DriverManager
 import java.sql.PreparedStatement
 import java.util.UUID
 import java.util.logging.Logger
 
-internal class SqlitePlayerStore(private val databaseFile: File, private val logger: Logger) : PlayerStore<PlayerInfo, SelectionHistory> {
-    private val connection: Connection
-    private val insertPlayerSql: String
+internal class SqlitePlayerStore(dataFolder: File, private val logger: Logger) : PlayerStore<PlayerInfo, SelectionHistory> {
+    private val connection = openDatabase(dataFolder) { initializePlayers(dataFolder) }
     private val statements = mutableListOf<PreparedStatement>()
 
     // One worker owns the connection, so each fixed query needs just one statement.
@@ -23,38 +20,9 @@ internal class SqlitePlayerStore(private val databaseFile: File, private val log
         connection.prepareStatement(sql).also(statements::add)
     }
 
-    init {
-        Class.forName("org.sqlite.JDBC")
-
-        ensureDatabaseFile()
-        connection = DriverManager.getConnection("jdbc:sqlite:${databaseFile.absolutePath}")
-        val columns: Set<String>
-        try {
-            // Adding the Sidebar column and copying its values must succeed together.
-            connection.autoCommit = false
-            columns = createDatabaseSchema()
-            connection.commit()
-            connection.autoCommit = true
-        } catch (failure: Throwable) {
-            runCatching { connection.rollback() }.onFailure(failure::addSuppressed)
-            runCatching { connection.close() }.onFailure(failure::addSuppressed)
-            throw failure
-        }
-
-        // 2.3.6 requires the old column even after migration. Reuse the Sidebar binding
-        // for new rows, but never read the old preference again after the first upgrade.
-        val legacy = "scoreboard_toggled" in columns
-        insertPlayerSql = """
-            INSERT INTO playerinfo (
-                uuid, is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled,
-                is_welcome_actionbar_enabled, is_background_actionbar_enabled${if (legacy) ", scoreboard_toggled" else ""}
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6${if (legacy) ", ?2" else ""})
-        """.trimIndent()
-    }
-
     override fun load(player: String): PlayerData<PlayerInfo, SelectionHistory> {
         val uuid = UUID.fromString(player)
-        val info = getPlayerInfo(uuid) ?: PlayerInfo(uuid).also(::insertPlayerInfo)
+        val info = getPlayerInfo(uuid) ?: PlayerInfo(uuid)
         return PlayerData(info, loadWelcomeHistory(uuid))
     }
 
@@ -132,26 +100,12 @@ internal class SqlitePlayerStore(private val databaseFile: File, private val log
         }
     }
 
-    private val newPlayer by statement(insertPlayerSql)
-
-    private fun insertPlayerInfo(playerInfo: PlayerInfo) {
-        newPlayer.let { statement ->
-            statement.setString(1, playerInfo.uuid.toString())
-            statement.setBoolean(2, playerInfo.isSidebarEnabled)
-            statement.setBoolean(3, playerInfo.isPlayerListEnabled)
-            statement.setBoolean(4, playerInfo.isWelcomeTitleEnabled)
-            statement.setBoolean(5, playerInfo.isWelcomeActionbarEnabled)
-            statement.setBoolean(6, playerInfo.isBackgroundActionbarEnabled)
-
-            statement.executeUpdate()
-        }
-    }
-
     private val preferenceChange by statement(
         """
-        UPDATE playerinfo SET is_sidebar_enabled = ?, is_player_list_enabled = ?, is_welcome_title_enabled = ?,
-            is_welcome_actionbar_enabled = ?, is_background_actionbar_enabled = ?, is_boss_bar_enabled = ?
-        WHERE uuid = ?
+        INSERT OR REPLACE INTO playerinfo (
+            is_sidebar_enabled, is_player_list_enabled, is_welcome_title_enabled,
+            is_welcome_actionbar_enabled, is_background_actionbar_enabled, is_boss_bar_enabled, uuid
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
         """.trimIndent(),
     )
 
@@ -165,80 +119,7 @@ internal class SqlitePlayerStore(private val databaseFile: File, private val log
             statement.setBoolean(5, preferences.isBackgroundActionbarEnabled)
             statement.setBoolean(6, preferences.isBossBarEnabled)
             statement.setString(7, player)
-            check(statement.executeUpdate() > 0) { "Missing player $player" }
-        }
-    }
-
-    private fun ensureDatabaseFile() {
-        val parentFile = databaseFile.parentFile
-
-        if (parentFile != null && !parentFile.exists() && !parentFile.mkdirs()) {
-            error("Unable to create database directory '${parentFile.absolutePath}'")
-        }
-
-        if (databaseFile.exists()) {
-            if (!databaseFile.isFile) {
-                error("Database path '${databaseFile.absolutePath}' is not a file")
-            }
-
-            return
-        }
-
-        if (!databaseFile.createNewFile()) {
-            error("Unable to create database file '${databaseFile.absolutePath}'")
-        }
-    }
-
-    private fun createDatabaseSchema(): Set<String> {
-        val createStatement = requireNotNull(javaClass.getResourceAsStream("/Schema/SQLite/create_database.sql")) {
-            "Missing SQLite schema resource"
-        }.reader().use { it.readText() }
-
-        connection.createStatement().use { statement ->
-            statement.executeUpdate(createStatement)
-            statement.executeUpdate(
-                """
-                CREATE TABLE IF NOT EXISTS welcome_history (
-                    uuid TEXT NOT NULL, context TEXT NOT NULL, strategy TEXT NOT NULL,
-                    previous_id TEXT, sequence_after_id TEXT, visited TEXT NOT NULL,
-                    draws INTEGER NOT NULL, PRIMARY KEY (uuid, context)
-                )
-                """.trimIndent(),
-            )
-        }
-        val columns = playerInfoColumns()
-        migratePlayerInfoSchema(columns)
-        return columns
-    }
-
-    private fun migratePlayerInfoSchema(columns: Set<String>) {
-        if ("scoreboard_toggled" in columns && "is_sidebar_enabled" !in columns) {
-            addBooleanColumn("is_sidebar_enabled")
-            connection.createStatement().use { statement ->
-                statement.executeUpdate("UPDATE playerinfo SET is_sidebar_enabled = scoreboard_toggled;")
-            }
-        }
-
-        for (column in listOf("is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled", "is_background_actionbar_enabled", "is_boss_bar_enabled")) {
-            if (column !in columns) {
-                addBooleanColumn(column)
-            }
-        }
-    }
-
-    private fun playerInfoColumns(): Set<String> = connection.createStatement().use { statement ->
-        statement.executeQuery("PRAGMA table_info(playerinfo);").use { resultSet ->
-            buildSet {
-                while (resultSet.next()) {
-                    add(resultSet.getString("name"))
-                }
-            }
-        }
-    }
-
-    private fun addBooleanColumn(columnName: String) {
-        connection.createStatement().use { statement ->
-            statement.executeUpdate("ALTER TABLE playerinfo ADD COLUMN $columnName INTEGER NOT NULL DEFAULT 1;")
+            statement.executeUpdate()
         }
     }
 }

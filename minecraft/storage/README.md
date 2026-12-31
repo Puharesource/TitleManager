@@ -11,7 +11,20 @@ PlayerPersistence.borrowed(store) { failure -> logger.warning(failure.message) }
 }
 ```
 
-See the [plugin adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/storage/SqlitePlayerStore.kt) for a store using the plugin's `PlayerInfo` and `SelectionHistory`. The plugin bundles SQLite under `org.sqlite` for offline JNI linkage. It still migrates the 2.3.6 `scoreboard_toggled` preference once and supports new rows with the legacy required column. See [#571](https://github.com/Puharesource/TitleManager/issues/571).
+See the [plugin adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/storage/SqlitePlayerStore.kt) for a store using the plugin's `PlayerInfo` and `SelectionHistory`. The plugin bundles SQLite under `org.sqlite` for offline JNI linkage.
+
+## Installed player data
+
+Leave `playerinfo.sqlite` in the plugin directory during an upgrade. At startup TitleManager snapshots it to `data/backups/playerinfo.sqlite`, including committed SQLite WAL pages. It copies preferences and Welcome history to `data/titlemanager.sqlite` and verifies the imported keys before committing the rows and import marker together. An interrupted attempt retries on startup. A changed input gets a numbered backup on retry. Once committed, this source is ignored on subsequent starts.
+
+The 2.3.6 `scoreboard_toggled` flag supplies Sidebar visibility unless the newer Sidebar preference already exists. The new table has no required legacy columns. Players without saved data use defaults in memory until the first preference change. A confirmed Welcome delivery saves its own history even if the player keeps every default. See [#571](https://github.com/Puharesource/TitleManager/issues/571).
+
+Run these upgrade, reconnect and first-display checks from the repository root.
+
+```sh
+./gradlew --offline :apps:bukkit-plugin:test --tests '*LifecycleTest.*SQLite*' --tests '*LifecycleTest.a hundred*' --tests '*LifecycleTest.blocked Welcome*' --tests '*PlayerPersistenceTest'
+./gradlew --offline :testing:hud-simulation:test --tests '*InstalledBossBarTest' --tests '*WelcomeScenarioTest'
+```
 
 ## Lifetime and ordering
 

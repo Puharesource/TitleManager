@@ -13,6 +13,9 @@ class BossBars internal constructor(private val manager: TitleManager) {
 
     fun support(player: Player): Support = manager.api.bossBarSupport(player)
 
+    /** Show an independent native bar until closed, disconnect or owner disable. Requires Minecraft 1.9+. */
+    fun show(player: Player, display: BossBarDisplay): BossBarSession = manager.trackBar(player, manager.api.showBossBar(player, display))
+
     /** Use the installed definition from boss-bars.yml. */
     fun show(player: Player, id: String): BossBarHandle = manager.api.showBossBar(manager.owner, player, id)
 

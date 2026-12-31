@@ -15,6 +15,17 @@ data class BossBarDisplay @JvmOverloads constructor(
     }
 }
 
+/** Kotlin factory for named and omitted arguments across the installed plugin's relocated Kotlin runtime. */
+fun bossBarDisplay(
+    text: String,
+    progress: Double = 100.0,
+    color: BossBarColor = BossBarColor.WHITE,
+    style: BossBarStyle = BossBarStyle.SOLID,
+    darkenSky: Boolean = false,
+    playMusic: Boolean = false,
+    fog: Boolean = false,
+) = BossBarDisplay(text, progress, color, style, darkenSky, playMusic, fog)
+
 interface BossBarSession : TitleManagerSession {
     /** Applies changes in place. Closed sessions ignore updates. */
     fun update(display: BossBarDisplay)

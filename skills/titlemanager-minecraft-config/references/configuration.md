@@ -1173,7 +1173,7 @@ At tick 20 the elapsed bar shows 2s and 50%, while the tick bar shows 3s and 75%
 Use `%{countdown:event}` for remaining time. After the name, add `:remaining`, `:elapsed`, `:seconds`, `:percentage`, `:state` or a pattern as in `%{countdown:event:HH:mm:ss}`.
 Keep the bare `%{countdown}` alias and the independent `${countdown:10}` animation separate. The animation counts from ten to one in one-second steps.
 The validator flags undeclared names for a runtime check. Confirm the spelling or start an ad hoc timer with `/tm cd start bonus 30s`.
-Use synthetic players for previews. Exclude `playerinfo.sqlite` and `countdown-state.json` from all packages.
+Use synthetic players for previews. Exclude `data/`, `playerinfo.sqlite` and `countdown-state.json` from all packages.
 
 ## Registered values
 

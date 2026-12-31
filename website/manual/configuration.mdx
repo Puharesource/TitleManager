@@ -346,7 +346,10 @@ Turning a display off before its delay ends skips that part without choosing
 another greeting. Turning a display on applies to future selections.
 
 Welcome history is saved per player UUID and effective greeting in
-`playerinfo.sqlite`. A choice counts once the first part reaches the player.
+`data/titlemanager.sqlite`, even for players who keep all default preferences.
+During upgrades, leave `playerinfo.sqlite` in place. TitleManager backs it up
+to `data/backups/playerinfo.sqlite` and imports preferences and history once.
+A choice counts once the first part reaches the player.
 Disconnecting before that leaves the choice available. Explicit `firstJoin`,
 `onJoin` and `onEnter` overrides each have separate history. Keep variant
 identifiers when reordering or editing content to retain progress. Deleted
