@@ -77,7 +77,7 @@ Bun installs `@titlemanager/sidebar` from the versioned folder under `vendor/`. 
 sh website/import-plugin.sh
 ```
 
-Update version imports and the displayed revision together when changing releases. Run `bun run releases` from website to refresh the GitHub release snapshot. Review the diff before publishing. Release channels without a JAR remain unavailable. API and configuration files belong to their own build.
+Update version imports and the displayed revision together when changing releases. The Download page reads the [shared release index](../docs/plugin-publishing.md#shared-release-index) on load. The saved releases supply the initial stable link and the fallback if the index is unavailable. Run `bun run releases` from website to refresh that fallback from the same index and review the diff before committing it. Release channels without a JAR remain unavailable. API and configuration files belong to their own build.
 
 The home illustration is original vector artwork from the approved First light sketch. The six other voxel landscapes are generated with `bun scenery.ts`. The existing TitleManager logo is unchanged. HUD typography uses the bundled Minecraft font files and OFL license. The other fonts are self-hosted from Fontsource. Editor changes stay in memory while the page is open. The browser remembers the theme, documentation language, build tool and Minecraft version. No site code sends settings to an external service.
 

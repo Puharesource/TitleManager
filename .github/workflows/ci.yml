@@ -59,6 +59,7 @@ jobs:
       - name: Test release routing and simulated uploads offline
         run: |
           python3 -B .github/scripts/test_publishing.py
+          python3 -B .github/scripts/test_release_index.py
           python3 -B .github/scripts/test_spigot.py
           python3 -B .github/scripts/test_marketplaces.py
           python3 -B .github/scripts/test_listings.py

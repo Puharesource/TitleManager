@@ -3,6 +3,7 @@ import Choice from "../components/Choice.astro"
 import Page from "../layouts/Page.astro"
 import { docsBuild, releaseNote } from "../lib/releases"
 import { repo } from "../lib/content"
+import { tracks } from "../lib/release-index"
 import published from "../releases.json"
 const stable = published.find((r) => r.channel === "stable")!
 ---
@@ -17,9 +18,9 @@ const stable = published.find((r) => r.channel === "stable")!
       <Choice
         id="channel"
         label="Release channel"
-        options={["stable", "beta", "alpha", "snapshot", "preview"].map((key) => ({
+        options={tracks.map((key) => ({
           value: key,
-          label: key === "preview" ? "Older previews" : key[0].toUpperCase() + key.slice(1),
+          label: key[0].toUpperCase() + key.slice(1),
         }))}
       />
       <Choice id="release" label="Version" initialLabel={stable.tag} />
@@ -74,8 +75,10 @@ const stable = published.find((r) => r.channel === "stable")!
   </div>
 </Page>
 <script>
-  import { releases, docsBuild, releaseNote } from "../lib/releases"
+  import { releases as fallback, docsBuild, releaseNote } from "../lib/releases"
+  import { releaseIndex } from "../lib/release-index"
   import { choice, replaceChoices } from "../lib/choices"
+  let releases = fallback
   const channel = choice("channel"),
     version = choice("release")
   const link = (id: string) => document.getElementById(id) as HTMLAnchorElement
@@ -100,6 +103,18 @@ const stable = published.find((r) => r.channel === "stable")!
   channel.addEventListener("valuechange", () => queueMicrotask(loadVersions))
   version.addEventListener("valuechange", () => queueMicrotask(select))
   loadVersions()
+  void releaseIndex().then(
+    (published) => {
+      // Refresh the default while preserving an older version chosen during the request.
+      if (version.value === fallback.find((r) => r.channel === channel.value)?.tag)
+        version.value = null
+      releases = published
+      loadVersions()
+    },
+    () => {
+      link("info").textContent += " Showing saved releases while the live index is unavailable."
+    },
+  )
 </script>
 <style>
   .split :global(ui-select),

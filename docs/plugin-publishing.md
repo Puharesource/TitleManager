@@ -59,6 +59,23 @@ Publish creates a **new draft** and attaches the assets and checksums, publishes
 - If a draft exists, stop and inspect its contents and Maven state. The workflow refuses to replace assets, even on a snapshot. Preserve the existing release.
 - If GitHub is already public, check the notes, JAR and checksum before retrying only the missing sites. A failure at one site leaves the other jobs running. Check each outcome in the Actions summary.
 
+## Shared release index
+
+After the anonymous JAR and checksum check, the **Refresh the public release index** job reads all GitHub Releases pages. It replaces [releases.json](https://repo.tarkan.dev/releases.json) in the existing Maven bucket. Before enabling publishing, allow anonymous cross-origin GET requests from `https://titlemanager.tarkan.dev` on that public R2 endpoint. The job compares the served bytes with the generated file and checks the browser access header. If propagation delays or missing tags prevent a refresh, inspect the public release and rerun only the failed index job.
+
+The JSON array lists `tag`, `version`, `track`, `publishedAt` (UTC), `downloadUrl` and `notesUrl`. The generator checks the release channel, publication time and exact uploaded JAR. Releases from 3.x onward also need release notes and the matching SHA-256 asset. Drafts, unrecognised tags and incomplete uploads stay out. Entries sort by descending numeric version, then stable, beta, alpha and snapshot. Beta and alpha numbers sort numerically.
+
+Snapshots also have a numeric `sequence`. Both the index and published plugin use the number of commits reachable from the tagged revision, including the revision itself. A descendant on main always has a larger number. Keep the complete history in publication checkouts and preserve the main branch history. Re-running a build does not change the sequence. The installed JAR stores it in `titlemanager-snapshot-sequence.txt`. Local builds without a snapshot release tag and numbered builds leave this resource blank. Older JARs may lack the resource entirely.
+
+Run these checks from a full checkout. They use local fixtures and do not publish anything.
+
+```sh
+python3 -B .github/scripts/test_release_index.py
+python3 -B .github/scripts/test_publishing.py
+TITLEMANAGER_RELEASE_TAG=snapshot-$(git rev-parse --short=7 HEAD) ./gradlew :apps:bukkit-plugin:test --tests '*SnapshotBuildTest'
+(cd website && bun install --frozen-lockfile && bun run build && bunx playwright test tests/site.spec.ts tests/discovery.spec.ts -g 'shared index|late release index|release channels|reserves the stable')
+```
+
 ## Review the marketplace listings
 
 Edit [the shared description](marketplace/listing.md). CI prepares **listing-preview** without credentials. A push to main that changes only the listing files skips Publish and Docs. CI regenerates examples for review without changing the approved media.

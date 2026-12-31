@@ -6,6 +6,6 @@ export function replaceChoices(id: string, values: string[]) {
   const menu = choice(id)
   const previous = String(menu.value)
   menu.items = values
-  menu.value = values.includes(previous) ? previous : (values[0] ?? null)
   menu.disabled = !values.length
+  menu.value = values.includes(previous) ? previous : (values[0] ?? null)
 }
