@@ -63,8 +63,7 @@ internal object ConfigurationFiles {
     val acceptedNames = SPLIT_CONFIGURATION_FILE_NAMES + historicalNames.values +
         listOf(GLOBAL_FILE_NAME, ICONS_CONFIGURATION_FILE_NAME, STYLES_CONFIGURATION_FILE_NAME, WELCOME_CONFIGURATION_FILE_NAME)
 
-    fun defaultResourcePath(fileName: String, legacy: Boolean = false): String =
-        if (legacy) "LegacyConfigs/$fileName" else "$DEFAULT_CONFIGURATION_DIRECTORY/$fileName"
+    fun defaultResourcePath(fileName: String, legacy: Boolean = false): String = if (legacy) "LegacyConfigs/$fileName" else "$DEFAULT_CONFIGURATION_DIRECTORY/$fileName"
 
     fun legacyBackupFileName(index: Int? = null): String = buildString {
         append(LEGACY_CONFIGURATION_FILE_NAME)
