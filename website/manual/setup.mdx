@@ -32,6 +32,20 @@ A fresh installation creates these configuration files:
 
 It also creates `plugins/TitleManager/animations/left-to-right.txt` and `plugins/TitleManager/animations/right-to-left.txt`. Existing non-empty animation files are not overwritten.
 
+## Metrics and privacy
+
+TitleManager participates in [bStats](https://bstats.org/plugin/bukkit/TitleManager/7318) by default. To opt out across plugins, set `enabled: false` in `plugins/bStats/config.yml` and restart the server. TitleManager also checks this file after a successful `/tm reload`.
+
+Run `/tm diagnostics` to check participation. `Metrics=active` means the reporter started. It cannot confirm delivery. `Metrics=disabled` means the shared opt-out is set. If you see `Metrics=unavailable`, check the shared YAML and use the packaged plugin JAR.
+
+Alongside standard bStats data such as server software and player counts, TitleManager reports the global text format and whether these settings are enabled or present.
+
+- Automatic displays, Player list, Sidebar, scheduled Announcements, Welcomes, background Actionbar, automatic Boss bars and BungeeCord
+- Countdown definitions, custom animation files and legacy configuration
+- PlaceholderAPI requests and Vault placeholders in configured messages and displays
+
+These custom charts describe configuration. They cannot tell how often players see a display, whether a provider works or which plugins use the API. They exclude player identities, configuration text, names, identifiers and plugin lists.
+
 ## Common issues
 
 ### The plugin is not loading

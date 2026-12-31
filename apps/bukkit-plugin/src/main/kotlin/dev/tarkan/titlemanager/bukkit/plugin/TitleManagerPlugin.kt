@@ -119,6 +119,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         protected set
 
     internal var versionModuleSelectorFactory: () -> VersionModuleSelector = { VersionModuleSelector.fromServiceLoader() }
+    internal var metricsFactory = { MetricsService(this, sharedMetricsConfiguration()) }
     internal var updateClientFactory: () -> UpdateClient = { GitHubReleaseUpdateClient() }
 
     companion object {
@@ -151,7 +152,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val scope = lazy { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
         val workers by scope
         val updates by lazy { UpdateService(this@TitleManagerPlugin, settings.advancedConfiguration, workers, lazy(::createUpdateClient)) }
-        val reporting = lazy { MetricsService(this@TitleManagerPlugin, settings.configuration) }
+        val reporting = lazy(metricsFactory)
         val metrics by reporting
         val external = lazy { createExternalPlaceholderIntegration() }
         val network = lazy { BungeeCordService(this@TitleManagerPlugin) }
@@ -306,6 +307,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         getCommand("titlemanager")?.setExecutor(command)
         getCommand("titlemanager")?.setTabCompleter(command)
         if (installedServices == null) installedServices = install(this, services.displays)
+        services.metrics.configure(configurationManager, validator, animationFiles)
         configurationFailure = null
         configurationFailureRuntimeCapabilities = null
     }
@@ -392,7 +394,6 @@ open class TitleManagerPlugin : JavaPlugin() {
             runtime.notifications?.close()
             runtime.notifications = if (advancedConfiguration.checkForUpdates) UpdateNotificationListener(this, runtime.workers, runtime.updates) else null
         }
-        runtime.metrics.configure(configurationManager)
     }
 
     private fun configureDisplays(
@@ -610,6 +611,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
+    protected open fun sharedMetricsConfiguration() = dataFolder.toPath().resolveSibling("bStats/config.yml")
+
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
 
     protected open fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this)
@@ -682,6 +685,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         actionbarScope?.close()
         actionbarScope = null
         if (runtime.inputs.isInitialized()) runtime.inputs.value.close()
-        if (runtime.reporting.isInitialized()) runtime.metrics.metrics?.shutdown()
+        if (runtime.reporting.isInitialized()) runtime.metrics.close()
     }
 }

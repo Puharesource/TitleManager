@@ -3,12 +3,14 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
 import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
 import dev.tarkan.titlemanager.bukkit.plugin.variablePlaceholders
+import dev.tarkan.titlemanager.engine.placeholder.Literal
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.minecraft.authoring.Diagnostic
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
@@ -47,6 +49,12 @@ class RuntimeConfigurationValidator(
         private val VAULT_PERMISSION_PLACEHOLDERS = setOf("group", "group-name")
         private val BUNGEE_CORD_PLACEHOLDERS = setOf("bungeecord-online", "bungeecord-online-players", "server", "server-name")
     }
+
+    // One validator per load. Include aliases, fallbacks and reachable animation frames.
+    internal var requestsPlaceholderApi = false
+        private set
+    internal var requestsVault = false
+        private set
 
     fun validate(configurationManager: ConfigurationManager, runtimeCapabilities: RuntimeCapabilities?) {
         val platform = inspect(configurationManager) { name ->
@@ -175,7 +183,7 @@ class RuntimeConfigurationValidator(
             val file = value.location.name
             val label = labels[value.location] ?: value.location.path
             val usage = PlaceholderUsage(configurationManager, value.location, label, this)
-            for (node in IntermediaryParsedAnimationLine(Timing.default, value.value).parse().filterIsInstance<Variable>()) {
+            for (node in configuredVariables(value.value)) {
                 try {
                     val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
                     if (pipeline != null) usage.inspect(pipeline, node.id.substringBefore('|').lowercase())
@@ -185,6 +193,14 @@ class RuntimeConfigurationValidator(
             }
             for (name in usage.names) usage.checkProvider(name)
         }
+    }
+
+    private fun configuredVariables(text: String): List<Variable> {
+        val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
+        if (!requestsPlaceholderApi) {
+            requestsPlaceholderApi = nodes.any { it is Literal && ExternalRefresh.token.containsMatchIn(it.text) }
+        }
+        return nodes.filterIsInstance<Variable>()
     }
 
     private inner class PlaceholderUsage(
@@ -215,7 +231,9 @@ class RuntimeConfigurationValidator(
             if (timer != null && timer.name !in configurationManager.countdownsConfiguration.definitions) {
                 provider("countdown", "$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
             }
+            if (name in VAULT_ECONOMY_PLACEHOLDERS || name in VAULT_PERMISSION_PLACEHOLDERS) requestsVault = true
             pipeline.externalRequest?.let {
+                requestsPlaceholderApi = true
                 provider("placeholderapi", "$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
             }
             if (!optional) names += name
@@ -328,6 +346,11 @@ class RuntimeConfigurationValidator(
                 }
             }
         }
+    }
+
+    internal fun isWelcomeConfigured(settings: ConfigurationManager): Boolean {
+        settings.welcomes?.let { return it.enabledMessages.isNotEmpty() }
+        return isWelcomeTitleConfigured(settings.welcomeTitleConfiguration) || isWelcomeActionbarConfigured(settings.welcomeActionbarConfiguration)
     }
 
     private fun isWelcomeTitleConfigured(configuration: SplitTitles): Boolean = configuration.enabled || configuration.firstJoin.enabled || configuration.worlds.values.any { it.enabled }

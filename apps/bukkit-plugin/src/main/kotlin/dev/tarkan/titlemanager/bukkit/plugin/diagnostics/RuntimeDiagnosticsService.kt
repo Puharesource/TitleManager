@@ -49,7 +49,7 @@ class RuntimeDiagnosticsService(
             updateCheckerEnabled = updateService.enabled,
             latestVersion = updateService.latestVersion,
             updateAvailable = updateService.isUpdateAvailable,
-            metricsEnabled = metricsService.enabled,
+            metricsStatus = metricsService.status,
         ).copy(hudWarning = hudWarning, externalLookups = externalCosts.slowest())
     }
 
@@ -70,7 +70,7 @@ class RuntimeDiagnosticsService(
             updateCheckerEnabled: Boolean = false,
             latestVersion: String? = null,
             updateAvailable: Boolean = false,
-            metricsEnabled: Boolean = false,
+            metricsStatus: String = "unavailable",
             integrationsFile: String = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME,
             settingsFile: String = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME,
         ) = DiagnosticsSnapshot(
@@ -109,7 +109,7 @@ class RuntimeDiagnosticsService(
                     },
                     latestVersion?.let { "latest=$it" } ?: "latest=unknown",
                 ),
-                DiagnosticsStatus("Metrics", if (metricsEnabled) "active" else "inactive", "bStats"),
+                DiagnosticsStatus("Metrics", metricsStatus, "bStats"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
                     if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",

@@ -440,7 +440,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             server.executeConsole("titlemanager", "diagnostics").apply {
                 assertTrue(hasSucceeded())
                 val messages = generateSequence { sender.nextMessage() }.toList()
-                assertTrue(messages.any { it.contains("Metrics=inactive (bStats)") }, "messages=$messages")
+                assertTrue(messages.any { it.contains("Metrics=unavailable (bStats)") }, "messages=$messages")
             }
         } finally {
             MockBukkit.unmock()
