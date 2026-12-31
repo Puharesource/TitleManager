@@ -19,8 +19,8 @@ import Code from "../../components/Code.astro"
     </p>
     <h2>Check for unsupported features</h2>
     <p>
-      In addition to the <a href="/reference/compatibility/">Minecraft and Java requirements</a>,
-      two legacy features can prevent TitleManager from starting.
+      Check the <a href="/reference/compatibility/">Minecraft and Java requirements</a> and review
+      these migration warnings before you upgrade.
     </p>
     <ul class="list-disc pl-5">
       <li>
@@ -28,8 +28,18 @@ import Code from "../../components/Code.astro"
         in <code>config.yml</code>.
       </li>
       <li>
-        Move legacy scripts out of <code>plugins/TitleManager/scripts/</code>. TitleManager rejects
-        configurations that still contain script files there.
+        TitleManager warns about files in <code>scripts/</code> and leaves them untouched. Scripts
+        never run. Replace unresolved calls at the reported locations with supported animations.
+      </li>
+      <li>
+        Review customised and unsupported 2.x command responses under <code>messages</code> in your
+        backup. Commands use the bundled translations independently of date and number formats.
+      </li>
+      <li>
+        TitleManager ignores the retired <code>databaseConnectionString</code> in
+        <code>advanced.yml</code> and the CombatLogX setting. It no longer generates
+        <code>integrations.yml</code>. If that file and <code>hooks.yml</code> both contain
+        settings, resolve the conflict first.
       </li>
     </ul>
     <h2>Run the conversion</h2>
@@ -59,9 +69,8 @@ import Code from "../../components/Code.astro"
       The converter fills missing or empty feature files. If a feature file already contains
       settings, TitleManager keeps them. Apply any changes for that feature directly in its{" "}
       <a href="/reference/">configuration file</a>. Check for <code>scoreboard.yml</code>,
-      <code>announcer.yml</code>, <code>placeholder.yml</code> and <code>hooks.yml</code> before
-      adding a new file. The plugin reads these names in place and reports a conflict if both names
-      contain settings.
+      <code>announcer.yml</code> and <code>placeholder.yml</code> before adding a new file. The
+      plugin reads these names in place and reports a conflict if both names contain settings.
     </p>
   </div>
   <div>

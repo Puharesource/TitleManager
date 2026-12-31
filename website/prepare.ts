@@ -234,6 +234,15 @@ const tables = reference
   })
   .filter((t) => t.rows.length)
   .sort((a, b) => Number(globals.has(a.title)) - Number(globals.has(b.title)))
+  .map((table, i) => {
+    // Preserve bookmarks after retiring integrations.yml (file 11) and advanced.yml's connection string (row 5).
+    const number = i < 11 ? i : i + 1
+    const rowIds = table.rows.map((_, j) => {
+      const row = table.title === "advanced.yml" && j >= 5 ? j + 1 : j
+      return "r-" + number + "-" + row
+    })
+    return { ...table, number, rowIds }
+  })
 save("reference", tables)
 save(
   "effects",

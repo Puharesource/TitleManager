@@ -6,7 +6,7 @@ description: See how to replace legacy script features when moving an existing s
 
 import AnimationPreview from "../src/manual/AnimationPreview";
 
-TitleManager Next does not execute legacy script files. Arbitrary scripting is disabled, and servers with legacy files in `plugins/TitleManager/scripts/` enter safe mode until those files are removed or migrated manually.
+TitleManager leaves files in `plugins/TitleManager/scripts/` untouched and never executes them. The plugin and offline validator warn when files are present. Unused scripts can stay in place. If validation reports an unresolved call, replace it at the indicated location and validate again.
 
 Use registered animation placeholders instead. They work in titles, actionbars, player-list text, sidebars, and animation files.
 

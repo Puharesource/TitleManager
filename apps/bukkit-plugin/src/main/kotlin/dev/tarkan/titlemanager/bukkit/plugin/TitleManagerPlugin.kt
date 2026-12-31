@@ -363,11 +363,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun reportConfiguration(configurationManager: ConfigurationManager, moduleId: String) {
         val advancedConfiguration = configurationManager.advancedConfiguration
         configurationManager.warnings.forEach(logger::warning)
+        configurationManager.retiredWarnings(warnedRetiredSettings).forEach(logger::warning)
         configurationManager.extensionDiagnostics.forEach { logger.warning("${it.location}: ${it.message}") }
-        val retired = configurationManager.retiredAdvancedSettings.filter(warnedRetiredSettings::add)
-        if (retired.isNotEmpty()) {
-            logger.warning("Ignoring retired settings in advanced.yml. You can remove ${retired.joinToString()}.")
-        }
         if (advancedConfiguration.debug) {
             logger.info(
                 "Debug mode enabled: runtimeModule=$moduleId, " +

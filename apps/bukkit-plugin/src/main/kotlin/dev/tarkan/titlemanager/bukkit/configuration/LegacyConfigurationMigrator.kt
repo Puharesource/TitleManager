@@ -50,7 +50,6 @@ class LegacyConfigurationMigrator(
             add(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME)
             add(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME)
             add(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME)
-            add(ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME)
             val split = listOf(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
             val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
             if (!welcome.exists() || welcome.fileSize() == 0L) {
@@ -67,6 +66,10 @@ class LegacyConfigurationMigrator(
         rejectEnabledUnsupportedFeatures(legacyRoot)
 
         val warnings = mutableListOf<String>()
+        for (hook in legacyRoot["hooks"].asStringMap().keys) {
+            warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x hook 'hooks.$hook' was skipped. The original remains in the backup."
+        }
+        if ("messages" in legacyRoot) reportCommandMessages(legacyRoot["messages"], warnings)
         for (key in legacyRoot.keys - knownSettings) {
             warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x setting '$key' was skipped. The original remains in the backup."
         }
@@ -76,18 +79,24 @@ class LegacyConfigurationMigrator(
             for (file in missing) {
                 when (file) {
                     ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME -> if (!modern) put(file, buildAdvancedConfiguration(legacyRoot))
+
                     ConfigurationFiles.PLACEHOLDERS_FILE_NAME -> if (modern) {
                         put(file, "aliases: {}")
                     } else {
                         put(ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME, formatting(legacyRoot) + "\naliases: {}")
                     }
+
                     ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> put(file, buildWelcome(legacyRoot))
+
                     ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeTitleConfiguration(legacyRoot))
+
                     ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeActionbarConfiguration(legacyRoot))
+
                     ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME -> put(file, buildPlayerListConfiguration(legacyRoot))
+
                     ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME -> put(file, buildScoreboardConfiguration(legacyRoot, warnings))
+
                     ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME -> put(file, buildAnnouncerConfiguration(legacyRoot))
-                    ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME -> put(file, buildHooksConfiguration(legacyRoot))
                 }
             }
         }
@@ -132,6 +141,21 @@ class LegacyConfigurationMigrator(
         }
     }
 
+    private fun reportCommandMessages(messages: Any?, warnings: MutableList<String>) {
+        // Compare supplied responses with 2.3.6, without logging any message text.
+        val stream = checkNotNull(resourceProvider.openResource("migration/messages-2.3.6.yml"))
+        val defaults = stream.bufferedReader().use { loadYaml(it.readText()) }
+        fun compare(path: String, supplied: Any?, original: Any?) {
+            if (supplied is Map<*, *> && original is Map<*, *>) {
+                for ((key, value) in supplied) compare("$path.$key", value, original[key])
+            } else if (original == null || supplied != original) {
+                val kind = if (original == null) "Unsupported" else "Customised"
+                warnings += "$LEGACY_CONFIGURATION_FILE_NAME: $kind 2.x command response '$path' was skipped. The original remains in the backup."
+            }
+        }
+        compare("messages", messages, defaults["messages"])
+    }
+
     private fun rejectEnabledUnsupportedFeatures(legacyRoot: Map<String, Any?>) {
         require(!legacyRoot.boolean("legacy-client-support", false)) {
             "Legacy 1.7 client actionbar support is not supported in TitleManager Next. Disable legacy-client-support before migrating."
@@ -144,7 +168,9 @@ class LegacyConfigurationMigrator(
         if (ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME in inputs.supplied ||
             ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME in inputs.supplied ||
             ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME in inputs.supplied
-        ) return false
+        ) {
+            return false
+        }
 
         // An interrupted import may already have written these targets. Explicit empty worlds
         // and structured rows work identically in both layouts. Omitted worlds need split mode.
@@ -182,7 +208,6 @@ class LegacyConfigurationMigrator(
             usingConfig: ${legacyRoot.booleanAny(listOf("using-config", "usingConfig"), true)}
             usingBungeeCord: ${legacyRoot.boolean("using-bungeecord", false)}
             checkForUpdates: ${legacyRoot.boolean("check-for-updates", updaterSection.boolean("check-automatically", false))}
-            databaseConnectionString: ""
         """.trimIndent()
     }
 
@@ -359,14 +384,6 @@ class LegacyConfigurationMigrator(
         }
     }
 
-    private fun buildHooksConfiguration(legacyRoot: Map<String, Any?>): String {
-        val section = legacyRoot.map("hooks")
-
-        return """
-            combatLogX: ${section.boolean("combatlogx", true)}
-        """.trimIndent()
-    }
-
     private fun validateMigratedFiles(files: Map<String, String>) {
         for ((fileName, contents) in files) {
             val source = YamlReader.read(fileName, contents)
@@ -380,7 +397,6 @@ class LegacyConfigurationMigrator(
                 ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME -> source.decodeSettings<GradientsConfiguration>()
                 ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> WelcomeSource(source).resolve(MessageLibrary())
                 ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> AnnouncementSource(source).resolve(MessageLibrary())
-                ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> source.decodeSettings<HooksConfiguration>()
             }
         }
     }

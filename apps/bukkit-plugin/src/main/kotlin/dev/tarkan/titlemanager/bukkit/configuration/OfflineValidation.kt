@@ -169,9 +169,10 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         val staged = StagedConfiguration(copy, resources, report, conversions)
         val config = staged.config
         config.warnings.forEach(report::warning)
+        config.retiredWarnings().forEach(report::warning)
         config.extensionDiagnostics.forEach { report.record(it, "${it.location}: ${it.message}") }
         // The plugin only checks for script files. Never copy or open their contents.
-        rejectLegacyScriptsDirectory(candidate)
+        legacyScriptWarning(candidate)?.let(report::warning)
         report.checkPlatform(config)
         report.checkRuntime(config, copy, resources)
         if (report.errors.isEmpty()) staged.finish(candidate, apply)

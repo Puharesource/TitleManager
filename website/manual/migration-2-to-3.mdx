@@ -62,7 +62,13 @@ An existing 3.x `content` block still starts at the bottom. Only [converting tha
 
 Migration preserves the Player list and Sidebar update intervals. TitleManager always skips redundant packets, so the old `bandwidth.prevent-duplicate-packets` switch has no effect.
 
-If your existing `advanced.yml` contains `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+If your existing `advanced.yml` contains `databaseConnectionString`, `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+
+TitleManager skips `hooks.combatlogx` during import. It no longer creates `integrations.yml`. If both `integrations.yml` and `hooks.yml` contain settings, back them up and resolve the conflict before starting.
+
+Legacy files in `scripts/` remain untouched and never run. Their presence produces a warning. A reference such as `${my-effect:Hello}` still needs a registered animation. Replace unresolved calls at the reported locations with [supported animations](/manual/scripts/).
+
+Review the reported paths under `messages` in your backup. The importer identifies customised and unsupported 2.x command responses. Commands use the bundled translations independently of your number and date formats.
 
 ## Minecraft support floor
 

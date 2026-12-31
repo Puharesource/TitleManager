@@ -33,7 +33,7 @@ function describe(file: string, settings: Settings) {
       example: sample.name,
       href: guide + "#" + sample.id,
       reference:
-        table === -1 ? undefined : referenceFiles[table].href + "#r-" + table + "-" + index,
+        table === -1 ? undefined : referenceFiles[table].href + "#" + tables[table].rowIds[index],
     }
   })
   const groups = examples.map((item) => {

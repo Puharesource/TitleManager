@@ -10,7 +10,8 @@ export default defineConfig({
   redirects: {
     "/reference/scoreboard": "/reference/sidebar/",
     "/reference/announcer": "/reference/announcements/",
-    "/reference/hooks": "/reference/integrations/",
+    "/reference/hooks": "/docs/migration/",
+    "/reference/integrations": "/docs/migration/",
     "/learn/welcome": "/playground/?feature=welcome",
     "/learn/return": "/playground/?example=return",
     "/learn/animate": "/playground/?example=animate",

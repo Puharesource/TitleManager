@@ -7,7 +7,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationMigrationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
-import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
 import dev.tarkan.titlemanager.bukkit.configuration.configString
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -135,7 +134,7 @@ class ConfigurationManagerTest {
 
             val config = ConfigurationManager(classpathResourceProvider(), folder)
             assertEquals(migrate, config.scoreboardConfiguration.title == "Legacy Board")
-            assertEquals(!migrate, config.hooksConfiguration.combatLogX)
+            assertEquals("", folder.resolve("integrations.yml").readText())
             assertTrue(folder.resolve("welcome.yml").exists())
             assertTrue(folder.resolve("sidebar.yml").readText().startsWith("# My Sidebar"))
             assertTrue(folder.resolve("announcements.yml").fileSize() > 0)
@@ -177,7 +176,7 @@ class ConfigurationManagerTest {
                 val config = ConfigurationManager(classpathResourceProvider(), folder)
                 assertFalse(config.scoreboardConfiguration.enabled)
                 assertTrue(config.announcerConfiguration.enabled)
-                assertTrue(config.hooksConfiguration.combatLogX)
+                assertEquals("combatLogX: true", folder.resolve("integrations.yml").readText())
                 assertFalse(folder.resolve("sidebar.yml").exists())
                 assertEquals("", folder.resolve("announcements.yml").readText())
                 assertEquals("", folder.resolve("hooks.yml").readText())
@@ -225,7 +224,7 @@ class ConfigurationManagerTest {
             assertTrue(configurationManager.gradientsConfiguration.findGradient("RAINBOW") != null)
             assertFalse(configurationManager.announcerConfiguration.enabled)
             assertTrue(configurationManager.announcerConfiguration.schedules.containsKey("example"))
-            assertTrue(configurationManager.hooksConfiguration.combatLogX)
+            assertFalse(tempDirectory.resolve("integrations.yml").exists())
 
             val fresh = DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") || it == "advanced.yml" || it == "placeholder.yml" }
             for (fileName in fresh + listOf("config.yml", "placeholders.yml", "welcome.yml")) {
@@ -507,7 +506,8 @@ class ConfigurationManagerTest {
             assertEquals(false, configurationManager.scoreboardConfiguration.worlds["legacy-disabled-world"]?.enabled)
             assertEquals(false, configurationManager.scoreboardConfiguration.worlds["legacy-disabled-world-nether"]?.enabled)
             assertFalse(configurationManager.announcerConfiguration.enabled)
-            assertFalse(configurationManager.hooksConfiguration.combatLogX)
+            assertFalse(tempDirectory.resolve("integrations.yml").exists())
+            assertTrue(configurationManager.warnings.any { "hooks.combatlogx" in it })
 
             for (fileName in DEFAULT_CONFIG_FILES - "welcome-title.yml" - "welcome-actionbar.yml" + "welcome.yml") {
                 assertTrue(tempDirectory.resolve(fileName).exists(), "$fileName should be created by migration")
@@ -760,22 +760,17 @@ class ConfigurationManagerTest {
     }
 
     @Test
-    fun `reports legacy script files before loading split configuration`() {
-        val tempDirectory = Files.createTempDirectory("titlemanager-config")
-
-        try {
-            val scriptsDirectory = tempDirectory.resolve("scripts")
-            scriptsDirectory.createDirectories()
-            scriptsDirectory.resolve("legacy-script.js").writeText("print('legacy')")
-
-            val exception = assertFailsWith<UnsupportedLegacyFeatureException> {
-                ConfigurationManager(classpathResourceProvider(), tempDirectory)
-            }
-
-            assertTrue(exception.message!!.contains("Legacy script files in the scripts folder are not supported"))
-        } finally {
-            tempDirectory.toFile().deleteRecursively()
-        }
+    fun `unresolved script calls identify the affected file and field`(@TempDir folder: Path) {
+        folder.resolve("scripts").createDirectories().resolve("legacy.js").writeText("untrusted")
+        folder.resolve("player-list.yml").writeText("enabled: true\nheader: '\${legacy:Hello}'")
+        val report = validateOffline(folder)
+        assertEquals(1, report.exitCode)
+        val missing = report.diagnostics.single { it.code == "animation.missing" }
+        assertEquals("player-list.yml", missing.location.name)
+        assertEquals("header", missing.location.path)
+        assertEquals(2, missing.location.line)
+        assertTrue("legacy" in missing.message)
+        assertTrue(report.warnings.any { "scripts/" in it })
     }
 
     private fun classpathResourceProvider(): ConfigurationResourceProvider {
@@ -790,6 +785,7 @@ class ConfigurationManagerTest {
         val advanced = directory.resolve("advanced.yml").readText()
         assertFalse("threadPoolSize" in advanced)
         assertFalse("preventDuplicatePackets" in advanced)
+        assertFalse("databaseConnectionString" in advanced)
     }
 
     private companion object {
@@ -805,7 +801,6 @@ class ConfigurationManagerTest {
             "gradients.yml",
             "announcements.yml",
             "countdowns.yml",
-            "integrations.yml",
         )
 
         const val LEGACY_CONFIG = """

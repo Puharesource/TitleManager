@@ -367,7 +367,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     }
 
     @Test
-    fun `diagnostics command reports disabled CombatLogX hook status`() {
+    fun `diagnostics omit retired CombatLogX even with existing hook files`() {
         for (file in listOf("hooks.yml", "integrations.yml")) {
             val server = MockBukkit.mock()
 
@@ -384,7 +384,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 server.executeConsole("titlemanager", "diagnostics").apply {
                     assertTrue(hasSucceeded())
                     val messages = generateSequence { sender.nextMessage() }.toList()
-                    assertTrue(messages.any { it.contains("CombatLogX=inactive (disabled in $file)") }, "messages=$messages")
+                    assertTrue(messages.none { it.contains("CombatLogX") }, "messages=$messages")
                 }
             } finally {
                 MockBukkit.unmock()
@@ -406,7 +406,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
             assertTrue(softDepend.contains("PlaceholderAPI"))
             assertTrue(softDepend.contains("Vault"))
-            assertTrue(softDepend.contains("CombatLogX"))
+            assertFalse(softDepend.contains("CombatLogX"))
         } finally {
             MockBukkit.unmock()
         }

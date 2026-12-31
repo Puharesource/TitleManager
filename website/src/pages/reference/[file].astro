@@ -122,7 +122,7 @@ const { note, guideUrl, guideName, sample } = referenceDetails[i]
                 (j) => {
                   const row = rows[j]
                   return (
-                    <tr id={"r-" + i + "-" + j} data-setting-path={group ? row[0] : undefined}>
+                    <tr id={tables[i].rowIds[j]} data-setting-path={group ? row[0] : undefined}>
                       {row.map((cell, column) => (
                         <td hidden={!!example && column === 2 && cell === "—"}>
                           {column === 0 && head[0] === "Syntax" ? (

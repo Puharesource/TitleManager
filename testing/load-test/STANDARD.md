@@ -42,7 +42,7 @@ The command rejects incomplete reports, dirty checkouts and mismatched condition
 
 ### Comparing revisions across the filename change
 
-The [configuration names](../../docs/adr/0026-version-configuration-independently-of-releases.md) changed in #800. A fresh server now generates `sidebar.yml`, `announcements.yml` and `integrations.yml`. Both `fixtures/static` and `fixtures/animated` now contain `sidebar.yml`, and `standard.py` replaces that file at reload. Reports from opposite sides of this change have different configuration, fixture and workload hashes, even for byte-identical YAML.
+The [configuration names](../../docs/adr/0026-version-configuration-independently-of-releases.md) changed in #800. That release generated `sidebar.yml`, `announcements.yml` and `integrations.yml`. Fresh installations now omit the retired `integrations.yml`. Both `fixtures/static` and `fixtures/animated` now contain `sidebar.yml`, and `standard.py` replaces that file at reload. Reports from opposite sides of this change have different configuration, fixture and workload hashes, even for byte-identical YAML.
 
 For #816 keep the original reports and prepare a separate matched control. Use clean revisions with the same workload scripts and fixture names, the same generated filenames and identical file contents. Verify that every reload replaces the active Sidebar. Record the control revisions and their changes, and use the unchanged comparator for the matched pairs.
 

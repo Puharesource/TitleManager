@@ -2,7 +2,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
-import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
@@ -1291,6 +1290,12 @@ class ValidatorCliTest {
         JarFile(System.getProperty("validator.jar")).use { jar ->
             val plugin = jar.getInputStream(jar.getJarEntry("plugin.yml")).bufferedReader().use { it.readLines() }
             assertContains(plugin, "name: TitleManager")
+            assertTrue(plugin.none { "CombatLogX" in it })
+            assertEquals(null, jar.getJarEntry("DefaultConfigs/integrations.yml"))
+            for (folder in listOf("DefaultConfigs", "LegacyConfigs")) {
+                val settings = jar.getInputStream(jar.getJarEntry("$folder/advanced.yml")).bufferedReader().use { it.readText() }
+                assertTrue("databaseConnectionString" !in settings)
+            }
             assertContains(plugin, "version: $version")
             assertEquals("dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt", jar.manifest.mainAttributes.getValue("Main-Class"))
         }
@@ -1422,19 +1427,57 @@ class ValidatorCliTest {
     }
 
     @Test
-    fun `legacy scripts still fail after migration without creating split files or backups`() {
+    fun `retired settings warn privately and both old hook filenames still conflict`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("advanced.yml").writeText("databaseConnectionString: secret")
+        val hooks = listOf("hooks.yml", "integrations.yml")
+        for (file in hooks) {
+            candidate.resolve(file).writeText("combatLogX: true")
+            val warnings = report(candidate, 0).getValue("warnings").toString()
+            for (detail in listOf("advanced.yml", "databaseConnectionString", file, "combatLogX")) assertContains(warnings, detail)
+            assertTrue("secret" !in warnings)
+            candidate.resolve(file).deleteExisting()
+        }
+
+        hooks.forEach { candidate.resolve(it).writeText("combatLogX: false") }
+        val error = validate(candidate, 1)
+        hooks.forEach { assertContains(error, it) }
+    }
+
+    @Test
+    fun `migration reports only changed and unsupported 2x command responses by path`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val source = checkNotNull(javaClass.getResource("/config-2.3.6.yml")).readText()
+            .replace("&aTitleManager reloaded", "Genindlæst")
+            .replace("messages:\n", "messages:\n  custom: other\n")
+        candidate.resolve("config.yml").writeText(source)
+
+        val warnings = report(candidate, 0).getValue("warnings").toString()
+        assertContains(warnings, "messages.command-reload.reloaded")
+        assertContains(warnings, "messages.custom")
+        assertTrue("messages.no-permission" !in warnings && "messages.command-reload.description" !in warnings)
+        assertTrue("Genindlæst" !in warnings)
+
+        val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate)
+        assertTrue(config.warnings.any { "messages.command-reload.reloaded" in it })
+        assertEquals(source, candidate.resolve("config.yml.legacy-backup").readText())
+        assertTrue("messages" !in candidate.resolve("config.yml").readText())
+    }
+
+    @Test
+    fun `unused legacy scripts warn during migration and offline validation`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("config.yml").writeText("config-version: 2")
         candidate.resolve("scripts/legacy").createDirectories().resolve("example.js").writeText("untrusted")
         val plugin = workspace.resolve("plugin")
         candidate.toFile().copyRecursively(plugin.toFile())
-        val failure = assertFailsWith<UnsupportedLegacyFeatureException> {
-            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, plugin)
-        }
+        val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, plugin)
+        val warning = config.warnings.single { "scripts/" in it }
+        assertContains(warning, "ignored")
+        assertEquals("untrusted", plugin.resolve("scripts/legacy/example.js").readText())
         assertTrue(plugin.resolve("config.yml.legacy-backup").exists())
 
-        val output = validate(candidate, 1)
-        assertContains(output, failure.message!!)
+        assertContains(validate(candidate, 0), warning)
     }
 
     @Test

@@ -18,6 +18,8 @@ For an existing installation, pass `./plugins/TitleManager` instead. Use the plu
 
 Use `schemaVersion: 1` for modern global settings in `config.yml`. An unmarked file is a 2.x migration source. Invalid versions and conflicting settings fail validation. Keep aliases in one populated file, either `placeholders.yml` or the older `placeholder.yml`.
 
+Legacy files in `scripts/` cause a warning. The validator never opens or executes them. Fix unresolved calls at the reported locations. Review warnings for customised or unsupported 2.x command responses in `messages` and retired settings in `advanced.yml`, `hooks.yml` or `integrations.yml`. The two hook filenames still conflict if both contain settings.
+
 Offline checks include loading, animation compilation, the 15-row Sidebar limit and the proxy setting (`integrations.bungeeCord` in `config.yml` or `usingBungeeCord` in `advanced.yml`). To check compatibility, supply evidence from the target server's `/tm diagnostics` or your host. For example, this command checks a server that can display the Player list and lacks an economy provider.
 
 ```sh

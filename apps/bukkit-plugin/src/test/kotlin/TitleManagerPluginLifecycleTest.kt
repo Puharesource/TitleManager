@@ -819,7 +819,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     fun `existing advanced files remain intact and warn once for just the retired settings present`() {
         val packets = "preventDuplicatePackets: false"
         val threads = "threadPoolSize: 4"
-        for (settings in listOf(packets, threads, "$packets\n$threads")) {
+        val connection = "databaseConnectionString: secret"
+        for (settings in listOf(packets, threads, "$packets\n$threads", connection)) {
             val server = MockBukkit.mock()
             try {
                 val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
@@ -837,6 +838,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 val warning = warnings.single()
                 assertEquals(packets in settings, "preventDuplicatePackets" in warning)
                 assertEquals(threads in settings, "threadPoolSize" in warning)
+                assertEquals(connection in settings, "databaseConnectionString" in warning)
+                assertFalse("secret" in warning)
                 repeat(2) { plugin.reload() }
                 assertNotNull(TitleManagerServices.findFor(plugin))
                 assertEquals(listOf(warning), warnings)

@@ -5,11 +5,10 @@ Keep existing filenames when editing an installation. Fresh installs use the fir
 - `placeholders.yml` or `placeholder.yml`
 - `sidebar.yml` or `scoreboard.yml`
 - `announcements.yml` or `announcer.yml`
-- `integrations.yml` or `hooks.yml`
 
 Use just one populated file per pair. If both contain settings, validation reports both names.
 If neither contains settings, TitleManager checks for 2.x migration before creating defaults.
-Renaming alone preserves row order, timing and integration settings.
+Renaming alone preserves row order and timing.
 
 A star represents a map key such as a world name. Int and Long are whole numbers.
 Fresh installs use `schemaVersion: 1` in `config.yml`. The older `configVersion` records release metadata.
@@ -108,7 +107,6 @@ Older installations can keep the following split settings. Keep global options i
 | `usingConfig` | Boolean | — | no |
 | `usingBungeeCord` | Boolean | — | no |
 | `checkForUpdates` | Boolean | — | no |
-| `databaseConnectionString` | String | — | no |
 | `textFormat` | TextFormat | — | no |
 | `fontFallbacks` | map of object | — | no |
 | `fontFallbacks.*.font` | String | — | no |
@@ -121,7 +119,6 @@ debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-databaseConnectionString: "username"
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
@@ -132,7 +129,6 @@ debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-databaseConnectionString: ""
 textFormat: "legacy"
 fontFallbacks: {}
 ```
@@ -1142,16 +1138,6 @@ timings:
   fadeOut: "20t"
 titles: []
 actionbar: []
-```
-
-## `integrations.yml`
-
-| Key | Type | Unit | Required |
-| --- | --- | --- | --- |
-| `combatLogX` | Boolean | — | no |
-
-```yaml
-combatLogX: true
 ```
 
 ## `countdowns.yml`

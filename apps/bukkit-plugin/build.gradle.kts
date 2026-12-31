@@ -372,9 +372,6 @@ hangarPublish {
                     url("Vault", "https://www.spigotmc.org/resources/vault.34315/") {
                         required.set(false)
                     }
-                    url("CombatLogX", "https://www.spigotmc.org/resources/combatlogx.31689/") {
-                        required.set(false)
-                    }
                 }
             }
         }

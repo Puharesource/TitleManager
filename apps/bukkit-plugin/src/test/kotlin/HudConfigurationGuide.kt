@@ -9,7 +9,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvide
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownFile
 import dev.tarkan.titlemanager.bukkit.configuration.GlobalConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.IconsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
@@ -47,12 +46,13 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.")
     appendLine("Keep existing filenames when editing an installation. Fresh installs use the first name in each pair.")
     for ((current, historical) in ConfigurationFiles.historicalNames) {
+        if (current !in configurationModels) continue
         appendLine("- `$current` or `$historical`")
     }
     appendLine()
     appendLine("Use just one populated file per pair. If both contain settings, validation reports both names.")
     appendLine("If neither contains settings, TitleManager checks for 2.x migration before creating defaults.")
-    appendLine("Renaming alone preserves row order, timing and integration settings.")
+    appendLine("Renaming alone preserves row order and timing.")
     appendLine()
     appendLine("A star represents a map key such as a world name. Int and Long are whole numbers.")
     appendLine("Fresh installs use `schemaVersion: 1` in `config.yml`. The older `configVersion` records release metadata.")
@@ -303,7 +303,6 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Use `--announcements=apply` after review. The original stays beside the selected file with a `.backup` suffix, then `.backup-1` and so on.")
     appendLine("At 10 TPS the legacy minute takes 120 seconds. The converted interval takes 60 seconds, subject to the next update.")
     fallback(serializer<AnnouncerEntryConfiguration>(), "For each legacy announcement, omitted keys use these values.")
-    section(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
     section(files.COUNTDOWNS_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.")
@@ -348,7 +347,6 @@ internal val configurationModels = with(ConfigurationFiles) {
         SCOREBOARD_CONFIGURATION_FILE_NAME to serializer<ScoreboardFile>(),
         GRADIENTS_CONFIGURATION_FILE_NAME to serializer<GradientsConfiguration>(),
         ANNOUNCER_CONFIGURATION_FILE_NAME to serializer<AnnouncerFile>(),
-        HOOKS_CONFIGURATION_FILE_NAME to serializer<HooksConfiguration>(),
         COUNTDOWNS_CONFIGURATION_FILE_NAME to serializer<CountdownFile>(),
         STYLES_CONFIGURATION_FILE_NAME to serializer<StylesConfiguration>(),
         ICONS_CONFIGURATION_FILE_NAME to serializer<IconsConfiguration>(),

@@ -17,9 +17,10 @@ Back up affected files before editing. After saving, run [`/tm reload`](/manual/
 | `placeholders.yml` | `placeholder.yml` |
 | `sidebar.yml` | `scoreboard.yml` |
 | `announcements.yml` | `announcer.yml` |
-| `integrations.yml` | `hooks.yml` |
 
-Keep editing the file that contains your settings. Even `enabled: false` counts. Renaming a file preserves Sidebar row order, Announcement clocks and integration settings. The editor schemas cover both names.
+Keep editing the file that contains your settings. Even `enabled: false` counts. Renaming a file preserves Sidebar row order and Announcement clocks. The editor schemas cover both names.
+
+Older `hooks.yml` and `integrations.yml` files only controlled the retired CombatLogX setting. TitleManager warns when it finds the setting and reports a conflict if both files contain settings. New installations create neither file.
 
 If both files in a pair contain settings, validation identifies them together. Back up the folder and combine your settings in one file before reloading. Empty files and files containing only comments or whitespace do not count as settings in these pairs. If neither name contains settings, TitleManager checks for [2.x migration](/manual/migration-2-to-3/) before supplying defaults. The offline validator does this on a temporary copy.
 
@@ -184,7 +185,6 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `sidebar.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named gradients for `cycle`, `gradient` and `cgradient`.                  |
 | `announcements.yml`         | Reusable Announcements and automatic schedules.                              |
-| `integrations.yml`             | Optional integration behavior.                                            |
 | `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
 ## `config.yml`
@@ -1146,14 +1146,6 @@ schedule waits 60 elapsed seconds and fires on the next available update.
 
 To replace the candidate file, repeat with `--announcements=apply`. Validate
 again before deploying. Running conversion again skips existing schedules.
-
-## `integrations.yml`
-
-```yaml
-combatLogX: true
-```
-
-Optional hooks depend on the matching plugin being installed and enabled.
 
 ## `countdowns.yml`
 

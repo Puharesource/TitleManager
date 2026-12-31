@@ -3,6 +3,7 @@ import { guides } from "../lib/guides"
 const path = Astro.url.pathname.replace(/\/?$/, "/")
 const current = guides.find(({ url }) => url === path)!
 const legacy = Object.fromEntries(current.sections.map(({ id, href }) => [id, href]))
+if (path === "/reference/") legacy["file-11"] = "/docs/migration/"
 if (path === "/docs/") {
   legacy["welcome-example"] = "/docs/install/"
   legacy["example-welcome"] = "/docs/install/"
