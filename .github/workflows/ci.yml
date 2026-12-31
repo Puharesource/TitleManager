@@ -113,13 +113,14 @@ jobs:
       - name: Check offline YAML completion against the packaged release
         run: node website/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
 
-      - name: Capture the five homepage examples for marketplace listings
+      - name: Capture the shipped Showcase and five homepage examples for marketplace listings
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           (cd website && bun run build && ./node_modules/.bin/playwright install chromium --only-shell)
+          bun website/verify-showcase.ts build/listing-preview/skyhaven
           NODE_PATH="$PWD/website/node_modules" node scripts/capture-listings.cjs build/listing-preview
           python3 -B .github/scripts/listings.py build/listing-preview
 

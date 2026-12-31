@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from compatibility import copy_signatures
+from compatibility import copy_signatures, copy_sources
 
 CHECK = Path(__file__).with_name("architecture.py").resolve()
 
@@ -46,6 +46,23 @@ class SignatureArchiveTest(unittest.TestCase):
     def test_recording_requires_signatures(self):
         with self.assertRaisesRegex(ValueError, "No tracked API signatures"):
             copy_signatures(self.source, self.archive)
+
+
+class ConsumerArchiveTest(unittest.TestCase):
+    def test_original_browser_consumers_and_expected_frames_survive_an_upgrade(self):
+        with tempfile.TemporaryDirectory() as directory:
+            release = Path(directory) / "release"
+            release.mkdir()
+            for project in ("consumer", "embedded"):
+                (release / project).mkdir()
+            examples = ("engine.mts", "presentation.ts", "presentation.txt", "sidebar.ts", "sidebar.txt")
+            for name in examples:
+                (release / name).write_text("original " + name)
+            archive = Path(directory) / "archive"
+            copy_sources(release, archive)
+            for name in examples:
+                (release / name).write_text("replacement")
+                self.assertEqual("original " + name, (archive / name).read_text())
 
 
 class ArchitectureTest(unittest.TestCase):

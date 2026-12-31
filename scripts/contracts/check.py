@@ -9,15 +9,15 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from compatibility import rehearse
+from compatibility import check_browser_packages, rehearse
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 GROUP = Path("dev/tarkan/titlemanager")
 
 
-def reject(command, *messages):
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+def reject(command, *messages, cwd=ROOT):
+    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
     log = result.stdout + result.stderr
     if not result.returncode or not all(message in log for message in messages):
         sys.exit(f"Expected failure containing {messages}, got:\n{log}")
@@ -65,25 +65,6 @@ def check_bom(repository, version):
         sys.exit(f"BOM and staged publications disagree: {managed ^ coordinates}")
 
 
-def check_browser_packages(work, version):
-    archive = ROOT / f"build/distributions/titlemanager-browser-{version}.zip"
-    shutil.unpack_archive(archive, work / "node_modules")
-    packages = work / "node_modules/@titlemanager"
-    for package in packages.iterdir():
-        metadata = json.loads((package / "package.json").read_text())
-        if metadata["name"] != f"@titlemanager/{package.name}" or metadata["version"] != version:
-            sys.exit(f"Unexpected browser package identity: {metadata}")
-        for key in ("main", "types"):
-            if not (package / metadata[key]).is_file():
-                sys.exit(f"Missing {key} in {package}")
-    shutil.copy(HERE / "engine.mts", work)
-    subprocess.run([
-        ROOT / "build/js/node_modules/.bin/tsc", "--strict", "--target", "es2022",
-        "--module", "nodenext", "engine.mts",
-    ], cwd=work, check=True)
-    subprocess.run(["node", "engine.mjs"], cwd=work, check=True)
-
-
 def check_consumer(gradle, work):
     consumer = work / "consumer"
     shutil.copytree(
@@ -96,7 +77,7 @@ def check_consumer(gradle, work):
         if line.startswith("titleManager")
     )
     version = properties["titleManagerJvmVersion"]
-    check_browser_packages(work / "browser", version)
+    check_browser_packages(ROOT, version, HERE, work / "browser")
     plugin = ROOT / f"build/release-assets/TitleManager-{version}.jar"
     repository = ROOT / "build/maven-repository"
     check_bom(repository, version)

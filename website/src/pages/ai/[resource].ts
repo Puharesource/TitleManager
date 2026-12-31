@@ -2,6 +2,8 @@ import type { APIRoute } from "astro"
 import { version } from "../../generated/bukkit-api.json"
 import { compatibility } from "../../generated/compatibility.json"
 import ai from "../../generated/ai.json"
+import shipped from "../../generated/shipped.json"
+import { shippedName } from "../../lib/shipped"
 import tables from "../../generated/reference.json"
 import { personalWelcome } from "../../lib/settings/welcomes"
 import { settingsByFile } from "../../lib/settings"
@@ -67,6 +69,20 @@ for (const [file, { groups }] of Object.entries(settingsByFile)) {
     ...(table?.example ? ["## Shipped file", "```yaml\n" + table.example.trimEnd() + "\n```"] : []),
   ])
 }
+add("showcase", shippedName + " · shipped Showcase design", [
+  "Use these files together for a fresh installation. Back up existing settings and merge only requested changes. Keep welcome.yml together with config.yml and the named gradients.",
+  "The Showcase uses sample data. Leave %{name}, %{safe-online} and %{server-time} in place so the server supplies the player, visible count and clock. Verify visibility and compatibility on the actual server.",
+  ...Object.entries(shipped).map(
+    ([file, text]) =>
+      "## `" +
+      file +
+      "`\n\n```" +
+      (file.endsWith(".yml") ? "yaml" : "text") +
+      "\n" +
+      text.trimEnd() +
+      "\n```",
+  ),
+])
 function syntax(title: string) {
   return tables
     .find((table) => table.title === title)!

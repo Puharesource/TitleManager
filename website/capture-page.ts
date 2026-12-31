@@ -1,3 +1,4 @@
+import type { drawFrame } from "./src/lib/hud"
 import { chromium, type Page } from "@playwright/test"
 import { textures } from "./src/lib/minecraft-assets"
 
@@ -66,4 +67,15 @@ export async function captureScreenshot(
   } finally {
     await browser.close()
   }
+}
+
+export function captureFrame(frame: Parameters<typeof drawFrame>[1]) {
+  return captureScreenshot(async (page) => {
+    await page.evaluate(async (state) => {
+      const { drawFrame: draw }: typeof import("./src/lib/hud") = await import(
+        new URL("/hud.js", location.href).href
+      )
+      draw(document.querySelector<HTMLElement>(".minecraft")!, state)
+    }, frame)
+  })
 }

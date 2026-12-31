@@ -47,7 +47,9 @@ function replay(name: string, definition: Animation) {
       content.plainText(),
       spans.join(","),
     ]
-    document.body.append(line.join("|") + "\n")
+    const rowText = line.join("|")
+    if (typeof document === "undefined") console.log(rowText)
+    else document.body.append(rowText + "\n")
   }
 
   sample(1000, 1000)

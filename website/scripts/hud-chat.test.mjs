@@ -294,6 +294,7 @@ await test(
           [
             "/ai/docs.md",
             "/ai/animations.md",
+            "/ai/showcase.md",
             "/ai/compatibility.md",
             "/ai/validation.md",
           ].includes(pathname),

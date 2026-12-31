@@ -1753,12 +1753,13 @@ class FormattingDeliveryTest {
                 advanceTo(4)
                 val alice = client("Alice").apply { playerListOpen = true }
                 val list = assertNotNull(alice.playerList)
-                assertContains(list.header, "§3My Server")
-                assertContains(list.footer, "§7World time: §b")
-                assertContains(list.footer, "§b-")
-                assertTrue(alice.sidebar!!.rows.any { it.text == "§bAlice" })
-                advanceTo(40)
-                assertFalse(alice.playerList!!.footer.contains("&7"))
+                assertEquals("Skyhaven", list.header.replace(Regex("§."), ""))
+                assertContains(list.header, "§x")
+                assertContains(list.header, "§l")
+                assertContains(list.footer, "§7Online  §b1§7   §8•§7   Time  §f")
+                assertEquals("§fAlice", alice.sidebar!!.rows.first().value)
+                advanceTo(34)
+                assertNotEquals(list.header, client("Alice").apply { playerListOpen = true }.playerList!!.header)
             }
         } finally {
             folder.deleteRecursively()

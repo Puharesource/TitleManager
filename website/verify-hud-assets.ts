@@ -23,3 +23,4 @@ check(
   "public/fonts/minecraft/Minecraft-Bold.otf",
   "2a7216d047fd2991aa8a2fcbc002e0782a903d68de3cc248092ffa88aa941b4f",
 )
+check("public/valley.svg", "0995b9ef52c1a86884074b4f86d600484e9efccc44eddb3d8af7792dcdead37e")
