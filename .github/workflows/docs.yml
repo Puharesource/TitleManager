@@ -63,13 +63,27 @@ jobs:
           ./gradlew buildDocsSite syncPublicMavenRepository \
             :minecraft:core:verifyJsPackageMetadata :minecraft:formatting:jsNodeTest
 
+      - name: Compare the local Kotlin bundles, textures and simulated HUD with the website
+        run: |
+          bun website/verify-browser-bundles.ts
+          bun website/verify-hud-assets.ts
+          (cd website && bunx playwright install --with-deps chromium)
+          ./gradlew :testing:hud-simulation:test --tests '*HudCaptureTest'
+          bun website/verify-capture.ts
+          bun website/verify-hud-frames.ts build/hud-frames
+
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('build/hud-frames/**/frame.png') != ''
+        with:
+          name: simulated-hud
+          path: build/hud-frames/
+
       - name: Verify the website and its examples against this build
         working-directory: website
         env:
           TITLEMANAGER_SITE_BUILD: '1'
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |
-          bunx playwright install --with-deps chromium
           bun verify-gradients.ts
           python3 ../scripts/contracts/presentation.py --jvm-browser
           bun run verify

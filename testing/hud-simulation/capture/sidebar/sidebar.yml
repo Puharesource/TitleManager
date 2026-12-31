@@ -1,0 +1,8 @@
+title: '<bold>Survival'
+rows:
+  - {text: '<head:%{name}> <white>%{name}', value: '<green>%{ping} ms'}
+  - {text: '<sprite:particles:heart> Health', value: '<red>%{health}/%{max-health}'}
+  - {text: '<sprite:item/experience_bottle> Level', value: '<yellow>%{level}'}
+  - {text: '<sprite:item/emerald> Online', value: '<green>%{online}'}
+  - {text: '<sprite:item/diamond> <aqua>%{dimension}'}
+  - {text: '<icon:badge> Rank'}
