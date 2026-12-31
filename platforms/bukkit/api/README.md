@@ -37,7 +37,7 @@ The edit and the quest deadline cannot affect Combat. Closing Combat restores th
 - `bars.show(player, "reward")` uses the named definition in `actionbar.yml`, including its text format and clear or fade policy. Unknown IDs fail before replacement. Direct strings use the existing legacy formatting, animation and Placeholder syntax. Pass trusted templates.
 - `val pause = bars.suspendFor(player)` silences all TitleManager Actionbar writes, including clears. Call `pause.close()` when the external display ends. The last release resumes the current frame. Elapsed and tick clocks keep advancing. Expired notifications stay expired.
 
-The earlier `TitleManagerApi` calls, commands, Welcomes and Announcements use the same foreground. Use the returned handle to close your own request. The earlier `clearActionbar(player)` clears the current foreground regardless of owner. Independent runtimes cannot coordinate writes.
+Commands, Welcomes and Announcements use the same foreground. Close your own session to end a request. If another display replaced it, that display remains visible. Independent runtimes cannot coordinate writes.
 
 ## Delivery and fallbacks
 

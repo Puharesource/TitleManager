@@ -27,14 +27,14 @@ class CountdownApiTest {
     private val server = MockBukkit.mock()
     private val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
     private val owner = MockBukkit.createMockPlugin("Quest")
-    private val api = TitleManagerServices.require(owner)
+    private val api = TitleManagerServices.requireFor(owner)
 
     @AfterTest
     fun shutdown() = MockBukkit.unmock()
 
     @Test
     fun `a plugin controls and reads one tick timeline`() {
-        val timer = api.createCountdown(owner = owner, id = "gate", duration = 10.ticks)
+        val timer = api.countdowns.serverWide(id = "gate", duration = 10.ticks)
         assertEquals(CountdownState.IDLE, timer.state)
         timer.start()
         assertFailsWith<IllegalStateException> { timer.start() }
@@ -62,11 +62,11 @@ class CountdownApiTest {
         val other = MockBukkit.createMockPlugin("Shop")
         val alice = server.addPlayer("Alice").uniqueId
         val bob = server.addPlayer("Bob").uniqueId
-        val previous = api.createCountdown(owner, "gate", 8.ticks)
-        val quest = api.createCountdown(owner, "gate", 20.ticks)
-        val shop = api.createCountdown(other, "gate", 10.ticks)
-        val first = api.createCountdown(owner, "gate", 30.ticks, alice)
-        val second = api.createCountdown(owner, "gate", 40.ticks, bob)
+        val previous = api.countdowns.serverWide("gate", 8.ticks)
+        val quest = api.countdowns.serverWide("gate", 20.ticks)
+        val shop = TitleManagerServices.requireFor(other).countdowns.serverWide("gate", 10.ticks)
+        val first = api.countdowns.personal(alice, "gate", 30.ticks)
+        val second = api.countdowns.personal(bob, "gate", 40.ticks)
         assertSame(other, shop.owner)
         assertNull(quest.playerUniqueId)
         assertEquals(alice, first.playerUniqueId)
@@ -83,7 +83,7 @@ class CountdownApiTest {
         server.pluginManager.disablePlugin(owner)
         assertTrue(quest.isClosed && first.isClosed && second.isClosed)
         assertFailsWith<IllegalStateException> { quest.pause() }
-        assertFailsWith<IllegalArgumentException> { api.createCountdown(owner, "gate", 8.ticks) }
+        assertFailsWith<IllegalStateException> { api.countdowns.serverWide("gate", 8.ticks) }
         assertEquals(6.ticks, shop.remaining)
         server.pluginManager.disablePlugin(plugin)
         assertTrue(shop.isClosed)
@@ -141,14 +141,14 @@ class CountdownApiTest {
     fun `failed observers cannot stop other callbacks and retiring handles drops subscriptions`() {
         val viewer = MockBukkit.createMockPlugin("Shop")
         val calls = mutableListOf<String>()
-        val stale = api.createCountdown(owner, "gate", 1.ticks)
+        val stale = api.countdowns.serverWide("gate", 1.ticks)
         stale.onComplete { calls += "stale" }
         stale.start()
-        val timer = api.createCountdown(owner, "gate", 2.ticks)
+        val timer = api.countdowns.serverWide("gate", 2.ticks)
         timer.observe { error("Broken observer") }
         timer.onComplete { calls += "Quest" }
         timer.start()
-        val other = api.createCountdown(viewer, "gate", 2.ticks)
+        val other = TitleManagerServices.requireFor(viewer).countdowns.serverWide("gate", 2.ticks)
         other.onComplete {
             calls += "Shop"
             other.close()

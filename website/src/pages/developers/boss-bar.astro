@@ -27,13 +27,14 @@ const bar = {
     <ol>
       <li>
         Start with the <a href="/developers/actionbar/">LevelUp listener</a>. Import{" "}
-        <code>BossBarDisplay</code>, <code>BossBarColor</code> and <code>BossBarStyle</code> from{" "}
-        <code>dev.tarkan.titlemanager.bukkit.api</code>.
+        <code>BossBarColor</code> and <code>BossBarStyle</code> from{" "}
+        <code>dev.tarkan.titlemanager.bukkit.api</code>. From the same package, import{" "}
+        <code>BossBarDisplay</code> in Java or <code>bossBarDisplay</code> in Kotlin.
       </li>
       <li>
         Replace the Actionbar call with this example.{" "}
         <a href={bukkit.bossBar}>
-          <code>showBossBar</code>
+          <code>bossBars.show</code>
         </a>{" "}
         sends the bar to the player who triggered the event.
       </li>
@@ -54,7 +55,7 @@ const bar = {
       with a new display. <a href="/developers/sessions/">Close the session</a> when the goal ends.
     </p>
     <p>
-      Without Bukkit’s Boss bar API, <code>showBossBar</code> throws{" "}
+      Without Bukkit’s Boss bar API, <code>bossBars.show</code> throws{" "}
       <code>UnsupportedOperationException</code>. Check <code>/tm diagnostics</code> for native
       support.
     </p>

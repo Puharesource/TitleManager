@@ -159,7 +159,7 @@ class CountdownBossBarTest {
         ) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
-                api.showPersistentActionbar(alice, "%{countdown:event}")
+                api.actionbars.showPersistent(alice, "%{countdown:event}")
                 val event = checkNotNull(countdowns.global("event"))
                 advanceTo(1)
                 assertEquals(emptyList(), client("Alice").bossBars)

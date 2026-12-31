@@ -31,7 +31,6 @@ class InstalledActionbarOwnerTest {
             notice.close()
             assertFailsWith<IllegalStateException> { guide.suspendFor(previous) }
             assertFailsWith<IllegalStateException> { guide.send(previous, "Quest") }
-            api.clearActionbar(previous)
             alice.server.pluginManager.disablePlugin(quest)
             assertEquals(emptyList(), packets("Alice"))
             silence.close()

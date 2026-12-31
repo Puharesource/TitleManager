@@ -14,9 +14,9 @@ The Bukkit API package changed from the old `dev.tarkan.titlemanager.bukkitplugi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 ```
 
-The public type names remain stable:
+Acquire the installed service for your plugin with `TitleManagerServices.requireFor(this)` in `onEnable`. The current types include
 
-- `TitleManagerApi`
+- `TitleManager`
 - `TitleManagerSession`
 - `TitleManagerSessionType`
 - `TitleManagerServices`

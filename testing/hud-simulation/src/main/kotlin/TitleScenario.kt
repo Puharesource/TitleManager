@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
@@ -225,12 +225,10 @@ class Scenario internal constructor(
     val bossBars get() = plugin.bossBars
     val countdowns get() = plugin.countdowns
     val announcer get() = plugin.announcer
-    val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-
-    private val actionbarOwner by lazy { MockBukkit.createMockPlugin("Viewer") }
+    val api by lazy { TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Viewer")) }
 
     internal fun suspendActionbar(player: SimulatedPlayer) {
-        if (player.actionbarSuspension == null) player.actionbarSuspension = api.suspendActionbar(actionbarOwner, player)
+        if (player.actionbarSuspension == null) player.actionbarSuspension = api.actionbars.suspendFor(player)
     }
 
     fun at(tick: Long, change: EnvironmentInput) {
@@ -344,6 +342,6 @@ fun scenario(
 }
 
 fun runTitle(version: String, title: String, adapter: String? = null): Trace = scenario(version, adapter = adapter) {
-    api.showTitle(join("Alice"), title, "", Timing.createStatic(2500u))
+    api.titles.show(join("Alice"), title, "", Timing.createStatic(2500u))
     advanceTo(1)
 }

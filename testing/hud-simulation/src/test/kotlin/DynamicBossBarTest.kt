@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -24,6 +25,7 @@ class DynamicBossBarTest {
                 val server = players.first().server
                 val registry = checkNotNull(server.servicesManager.load(PlaceholderTransformationRegistry::class.java))
                 val owner = MockBukkit.createMockPlugin("Event")
+                val service = TitleManagerServices.requireFor(owner)
                 var reads = 0
                 registry.register(owner, "loadfactor", {}) { value, _ ->
                     reads++
@@ -40,7 +42,7 @@ class DynamicBossBarTest {
                     "animations/pulse.txt" to "[5]Ready\n[5]Go",
                 )
                 reload(files)
-                val event = api.broadcastBossBar(owner, "event")
+                val event = service.bossBars.broadcast("event")
                 fun assertPackets(expected: Int) {
                     for (player in players) assertEquals(expected, packets(player.name).size, player.name)
                 }
@@ -48,7 +50,7 @@ class DynamicBossBarTest {
                 // One add and 40 changed labels per player. One shared read per sample.
                 assertPackets(41)
                 assertEquals(41, reads)
-                val cover = api.broadcastBossBar(owner, "cover", BossBarOptions("Stop", mandatory = true))
+                val cover = service.bossBars.broadcast("cover", BossBarOptions("Stop", mandatory = true))
                 assertPackets(43)
                 advanceTo(400)
                 assertPackets(43)

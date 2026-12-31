@@ -1,6 +1,5 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -114,12 +113,12 @@ class TitleManagerPluginScoreboardTest : TitleManagerPluginMockBukkitTestSupport
 
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
 
-            api.showTitle(player, "Runtime Title", "Runtime Subtitle", Timing.default)
-            api.sendActionbar(player, "Runtime Actionbar")
-            api.setPlayerListHeaderAndFooter(player, "Runtime Header", "Runtime Footer")
-            api.setSidebar(player, "Runtime Sidebar", listOf("Runtime Line"))
+            api.titles.show(player, "Runtime Title", "Runtime Subtitle", Timing.default)
+            api.actionbars.send(player, "Runtime Actionbar")
+            api.playerLists.show(player, "Runtime Header", "Runtime Footer")
+            api.sidebars.show(player, "Runtime Sidebar", listOf("Runtime Line"))
 
             assertEventually {
                 assertTrue(module.operations.contains("show-title"), "operations=${module.operations}")

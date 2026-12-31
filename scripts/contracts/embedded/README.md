@@ -28,7 +28,7 @@ Arena never looks up or publishes a Bukkit service. Its clear can erase a Title 
 
 ## Verify the packaged plugin
 
-`verifyArena` inspects the runtime dependencies and shaded archive. [MockBukkit](src/verification/java/CheckArena.java) loads the packaged example without TitleManager, checks the clear at tick ten and counts pending tasks through 16 disconnects, replacement, failed startup, disable and repeated closure. A separate task owned by the same host plugin must still run. The [full contract check](../../../docs/contracts.md) also loads the TitleManager release JAR and [checks the registered provider](src/verification/java/CheckCoexistence.java) before, during and after Arena.
+`verifyArena` inspects the runtime dependencies and shaded archive. [MockBukkit](src/verification/java/CheckArena.java) loads the packaged example without TitleManager, checks the clear at tick ten and counts pending tasks through 16 disconnects, replacement, failed startup, disable and repeated closure. A separate task owned by the same host plugin must still run. The [full contract check](../../../docs/contracts.md) also loads the TitleManager release JAR and [acquires a service for a separate Guide plugin](src/verification/java/CheckCoexistence.java). Guide keeps the same handle while Arena delivers a Title and clears it on disable. The optional lookup returns no service after TitleManager shuts down.
 
 For live verification, build Arena above and follow the [EULA setup](../../../testing/load-test/README.md#one-time-setup). On macOS or Linux with Python 3.11+ run from the root
 

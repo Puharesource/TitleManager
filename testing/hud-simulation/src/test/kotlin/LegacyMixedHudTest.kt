@@ -31,11 +31,11 @@ class LegacyMixedHudTest {
         for (target in targets) {
             scenario(target.version, roster = true) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, "Hello", "")
+                val session = api.playerLists.show(alice, "Hello", "")
                 advanceTo(3)
                 val client = client("Alice").apply { playerListOpen = true }
                 assertEquals(PlayerList("Hello", "", listOf(listOf(ListedPlayer("Alice", 0)))), client.playerList)
-                api.clearPlayerListHeaderAndFooter(alice)
+                session.close()
                 advanceTo(5)
                 val expected = reference(target.version)
                 assertEquals(listOf(expected.first()) + expected.takeLast(2), packets("Alice").map { it.id.toString(16) + it.payload.toHexString() })
@@ -48,7 +48,7 @@ class LegacyMixedHudTest {
     fun `Spigot actionbar replacement matches CraftPlayer and expires after sixty client ticks`() {
         for (target in targets) {
             scenario(target.version) {
-                api.sendActionbar(join("Alice"), "Hello")
+                api.actionbars.send(join("Alice"), "Hello")
                 advanceTo(1)
                 assertEquals(if (target.release.protocol < 735) "§fHello" else "Hello", client("Alice").actionbar)
                 command("tm actionbar msg Alice &a&lGo")

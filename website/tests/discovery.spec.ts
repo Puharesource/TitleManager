@@ -106,15 +106,25 @@ test("the assistant can follow the live instructions to every Markdown topic and
   }
 })
 
+test("developer links open published Bukkit methods", () => {
+  for (const page of readdirSync("dist/developers", { withFileTypes: true })) {
+    if (!page.isDirectory()) continue
+    const guide = read("developers/" + page.name + "/index.html")
+    for (const [, path, method] of guide.matchAll(/href="\/(api\/javadoc\/[^"#]+)#([^"]+)"/g)) {
+      expect(read(path), page.name + " → " + method).toContain('id="' + method + '"')
+    }
+  }
+})
+
 test("Javadoc search opens the first matching API class with Enter", async ({ page }) => {
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
   await page.goto("/api/javadoc/")
   const field = page.locator("#search")
-  await field.fill("TitleManagerApi")
-  await expect(page.locator(".resultItem").first()).toContainText("TitleManagerApi")
+  await field.fill("TitleManagerServices")
+  await expect(page.locator(".resultItem").first()).toContainText("TitleManagerServices")
   await field.press("Enter")
-  await expect(page).toHaveTitle(/TitleManagerApi · TitleManager Bukkit Javadoc/)
+  await expect(page).toHaveTitle(/TitleManagerServices · TitleManager Bukkit Javadoc/)
   expect(errors).toEqual([])
 })
 

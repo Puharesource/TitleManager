@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
 import dev.tarkan.titlemanager.selection.SelectionEntry
@@ -36,7 +37,7 @@ class AnnouncementApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
-                val notices = api.announcements(MockBukkit.createMockPlugin("Shop"))
+                val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
                 notices.send(alice, "event")
                 val group = mutableListOf(bob, bob)
                 notices.send(group, "event")
@@ -59,7 +60,7 @@ class AnnouncementApiTest {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
-                val notices = api.announcements(MockBukkit.createMockPlugin("Shop"))
+                val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
                 val handle = notices.send(
                     alice,
                     Announcement(
@@ -95,8 +96,8 @@ class AnnouncementApiTest {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                val shop = api.announcements(MockBukkit.createMockPlugin("Shop"))
-                val guide = api.announcements(MockBukkit.createMockPlugin("Guide"))
+                val shop = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
+                val guide = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guide")).announcements
                 val options = AnnouncementScheduleOptions(
                     6.ticks,
                     listOf(
@@ -144,6 +145,7 @@ class AnnouncementApiTest {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val owner = MockBukkit.createMockPlugin("Shop")
+                val service = TitleManagerServices.requireFor(owner)
                 val warnings = mutableListOf<String>()
                 owner.logger.addHandler(object : Handler() {
                     override fun publish(record: LogRecord) {
@@ -152,12 +154,12 @@ class AnnouncementApiTest {
                     override fun flush() {}
                     override fun close() {}
                 })
-                JavaAnnouncementCaller.register(api, owner)
+                JavaAnnouncementCaller.register(service)
                 val alice = join("Alice")
                 val bob = join("Bob")
                 advanceTo(4)
                 for (p in listOf(alice, bob)) assertEquals("Common", p.nextMessage())
-                JavaAnnouncementCaller.invite(api, owner, alice)
+                JavaAnnouncementCaller.invite(service, alice)
                 advanceTo(6)
                 assertEquals("Invite", alice.nextMessage())
                 assertNull(bob.nextMessage())
@@ -174,8 +176,8 @@ class AnnouncementApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val shop = MockBukkit.createMockPlugin("Shop")
-                val first = api.announcements(shop)
-                val second = api.announcements(MockBukkit.createMockPlugin("Guide"))
+                val first = TitleManagerServices.requireFor(shop).announcements
+                val second = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guide")).announcements
                 val options = AnnouncementScheduleOptions(
                     4.ticks,
                     listOf(
@@ -193,7 +195,7 @@ class AnnouncementApiTest {
                 assertTrue(sale.isClosed)
                 assertFalse(tip.isClosed)
                 assertFalse(pending.cancel())
-                assertFailsWith<IllegalArgumentException> { first.send(alice, "event") }
+                assertFailsWith<IllegalStateException> { first.send(alice, "event") }
                 advanceTo(7)
                 assertEquals(1, client("Alice").bossBars.size)
                 assertEquals("", client("Alice").title)
@@ -208,7 +210,7 @@ class AnnouncementApiTest {
     fun `invalid replacements leave the active registration untouched`() {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
-                val notices = api.announcements(MockBukkit.createMockPlugin("Shop"))
+                val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
                 val event = SelectionEntry("intro", Announcement.named("event"))
                 val existing = notices.register("offers", AnnouncementScheduleOptions(4.ticks, listOf(event)))
                 fun reject(id: String, interval: Long, vararg entries: SelectionEntry<Announcement>) {
@@ -231,7 +233,7 @@ class AnnouncementApiTest {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                val notices = api.announcements(MockBukkit.createMockPlugin("Shop"))
+                val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
                 val handle = notices.register(
                     "offers",
                     AnnouncementScheduleOptions(

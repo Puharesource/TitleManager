@@ -13,7 +13,7 @@ class SidebarUpdateTest {
             val animation = frames.joinToString("\n") { "[0;4;0]$it" }
             val trace = withViewerFiles(mapOf("animations/row.txt" to animation)) { folder ->
                 scenario(version, folder) {
-                    api.setSidebar(join("Alice"), "Stats", listOf("\${row}"))
+                    api.sidebars.show(join("Alice"), "Stats", listOf("\${row}"))
                     for ((i, frame) in frames.withIndex()) {
                         advanceTo(2L + i * 4)
                         assertEquals(frame, client("Alice").sidebar!!.rows.single().text)
@@ -58,7 +58,7 @@ class SidebarUpdateTest {
                 scenario(version, folder) {
                     val frame = "\${clipped}"
                     val row = if (version == "1.20.4") "Row" else frame
-                    api.setSidebar(join("Alice"), frame, listOf(row))
+                    api.sidebars.show(join("Alice"), frame, listOf(row))
                     for (tick in listOf(2L, 6L, 10L)) {
                         advanceTo(tick)
                         val sidebar = client("Alice").sidebar!!
@@ -80,7 +80,7 @@ class SidebarUpdateTest {
                 val trace = withViewerFiles(mapOf("animations/style.txt" to animation)) { folder ->
                     scenario(version, folder, adapter = route) {
                         val frame = "\${style}"
-                        api.setSidebar(join("Alice"), frame, listOf(frame))
+                        api.sidebars.show(join("Alice"), frame, listOf(frame))
                         for (tick in listOf(2L, 6L, 10L)) {
                             advanceTo(tick)
                             val text = if (tick == 10L) "§a§lNew" else "§aNew"
@@ -110,7 +110,7 @@ class SidebarUpdateTest {
             val trace = withViewerFiles(mapOf("animations/color.txt" to animation)) { folder ->
                 scenario(version, folder) {
                     val frame = "\${color}"
-                    api.setSidebar(join("Alice"), frame, listOf(frame))
+                    api.sidebars.show(join("Alice"), frame, listOf(frame))
                     advanceTo(6)
                     assertEquals("§aNew", client("Alice").sidebar!!.rows.single().text)
                     advanceTo(10)

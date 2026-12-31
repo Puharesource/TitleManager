@@ -119,7 +119,7 @@ dependencies {
 }
 ```
 
-Use `TitleManagerServices.get(plugin)` for optional integrations, or `TitleManagerServices.require(plugin)` when TitleManager is a hard dependency.
+Use `TitleManagerServices.findFor(plugin)` for optional integrations, or `TitleManagerServices.requireFor(plugin)` when TitleManager is a hard dependency.
 
 API references are generated with both JavaDoc and Dokka:
 

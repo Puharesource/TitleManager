@@ -185,15 +185,15 @@ class TournamentReloadTest {
         val settings = files + ("player-list.yml" to "header: '%{name|rank}'\nfooter: Lobby")
         scenario("1.20.4") {
             val owner = MockBukkit.createMockPlugin("Ranks")
-            val registry = TitleManagerServices.transformations(owner)
-            val old = registry.register(owner, "rank", {}) { name, _ -> "Member $name" }
+            val registry = TitleManagerServices.requireFor(owner).transformations
+            val old = registry.register("rank", {}) { name, _ -> "Member $name" }
             reload(settings)
             join("Alice", returning = true)
             advanceTo(4)
             fun header() = client("Alice").apply { playerListOpen = true }.playerList?.header
             assertEquals("Member Alice", header())
             old.close()
-            registry.register(owner, "rank", {}) { name, _ -> "Admin $name" }
+            registry.register("rank", {}) { name, _ -> "Admin $name" }
             reload(settings)
             advanceTo(8)
             assertEquals("Admin Alice", header())

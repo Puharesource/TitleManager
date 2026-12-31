@@ -20,7 +20,7 @@ server without loading TitleManager or selecting a runtime adapter. See
 
 ```kotlin
 fun welcome() = scenario("1.20.4") {
-    val alice = join("Alice")
+    join("Alice")
     join("Bob")
     command("tm msg -fadein=4 -stay=2 -fadeout=6 Alice Hello<nl>Hi")
     advanceTo(3)
@@ -28,7 +28,6 @@ fun welcome() = scenario("1.20.4") {
     assertEquals("Hi", client("Alice").subtitle)
     assertEquals(TitlePacket.Times(4, 2, 6), decoded("Alice").first())
     assertEquals(emptyList(), packets("Bob"))
-    api.clearTitle(alice)
     advanceTo(72_000)
 }
 
@@ -37,7 +36,7 @@ welcome().assertMatches(expected)
 ```
 
 - `command` uses the console by default. Pass a joined player as the second
-  argument to exercise their permissions. `api` is the registered TitleManager API.
+  argument to exercise their permissions. `api` is the installed service bound to a simulated caller named `Viewer`.
 - `advanceTo` takes an absolute tick. It drains pending coroutine work, advances
   the virtual clock (50 ms per tick by default), runs the Bukkit scheduler,
   then drains continuations. An uncaught plugin job failure interrupts
@@ -135,7 +134,7 @@ any filter to include all ticks, players or displays.
 
 ```kotlin
 val trace = scenario("1.20.4") {
-    api.setPlayerListHeaderAndFooter(join("Alice"), "Hello", "")
+    api.playerLists.show(join("Alice"), "Hello", "")
     advanceTo(1200)
 }
 val initial = trace.work(0L..1, "Alice", Display.PLAYER_LIST)
@@ -405,7 +404,7 @@ plugin-only traces focused. Header and footer packets are captured in either cas
 scenario("1.20.4", roster = true) {
     val alice = join("Alice")
     join("Bob")
-    api.setPlayerListHeaderAndFooter(alice, "&aHello\n\nAlice", "&lBye")
+    api.playerLists.show(alice, "&aHello\n\nAlice", "&lBye")
     advanceTo(2)
     val hud = client("Alice")
     hud.playerListOpen = true

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -11,15 +12,16 @@ class BukkitHandoffTest {
             val bob = join("Bob")
             advanceTo(1)
             timing(lagMillis = 400)
-            api.sendActionbar(bob, "Ready")
+            api.actionbars.send(bob, "Ready")
+            lateinit var pending: TitleManagerSession
             repeat(4096) {
-                api.setPlayerListHeaderAndFooter(alice, "Pending $it", "")
+                pending = api.playerLists.show(alice, "Pending $it", "")
                 advanceTo(1) // Workers keep running while Bukkit cannot drain handoffs.
             }
             assertEquals(2, pendingHandoffs())
-            api.clearPlayerListHeaderAndFooter(alice)
+            pending.close()
             command("tm msg -fadein=0 -stay=100 -fadeout=0 Alice Quest<nl>Active")
-            api.setPlayerListHeaderAndFooter(alice, "Fresh", "")
+            api.playerLists.show(alice, "Fresh", "")
             advanceTo(2)
             assertEquals("Fresh", client("Alice").apply { playerListOpen = true }.playerList!!.header)
             assertEquals("Quest", client("Alice").title)
@@ -37,15 +39,15 @@ class BukkitHandoffTest {
             val bob = join("Bob")
             advanceTo(1)
             val rows = List(15) { "Row $it" }
-            for (player in group) api.setSidebar(player, "Stats", rows)
+            for (player in group) api.sidebars.show(player, "Stats", rows)
             advanceTo(1)
             assertEquals(2048, pendingHandoffs())
-            api.sendActionbar(bob, "Ready")
+            api.actionbars.send(bob, "Ready")
             repeat(256) {
-                api.setPlayerListHeaderAndFooter(alice, "Pending $it", "")
+                api.playerLists.show(alice, "Pending $it", "")
                 advanceTo(1)
             }
-            api.setPlayerListHeaderAndFooter(alice, "Fresh", "")
+            api.playerLists.show(alice, "Fresh", "")
             advanceTo(1)
             assertEquals(2048, pendingHandoffs())
             advanceTo(2)

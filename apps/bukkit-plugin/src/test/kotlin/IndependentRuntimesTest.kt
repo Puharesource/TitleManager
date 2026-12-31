@@ -1,5 +1,5 @@
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.units.seconds
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -28,12 +28,12 @@ class IndependentRuntimesTest {
         val server = MockBukkit.mock()
         try {
             val owner = MockBukkit.createMockPlugin("Quest")
-            fun provider(host: Host) = server.servicesManager.getRegistrations(TitleManagerApi::class.java)
-                .single { it.plugin === host }.provider
+            fun provider(host: Host) = server.servicesManager.getRegistrations(TitleManagerProvider::class.java)
+                .single { it.plugin === host }.provider.forPlugin(owner)
             val first = start("First")
             val second = start("Second")
-            val left = provider(first).createCountdown(owner, "gate", 2.seconds)
-            val right = provider(second).createCountdown(owner, "gate", 2.seconds)
+            val left = provider(first).countdowns.serverWide("gate", 2.seconds)
+            val right = provider(second).countdowns.serverWide("gate", 2.seconds)
             left.start()
             right.start()
             var completed = false
@@ -45,7 +45,7 @@ class IndependentRuntimesTest {
             second.elapsedTimeSource += 2.elapsedSeconds
             server.scheduler.performOneTick()
             assertTrue(completed)
-            provider(second).createCountdown(owner, "next", 2.seconds).close()
+            provider(second).countdowns.serverWide("next", 2.seconds).close()
             server.pluginManager.disablePlugin(second)
             assertTrue(right.isClosed)
         } finally {
@@ -65,8 +65,8 @@ class IndependentRuntimesTest {
             val registrations = server.servicesManager.getRegistrations(PlaceholderTransformationRegistry::class.java)
             assertEquals(listOf(healthy), registrations.map { it.plugin })
             healthy.reload()
-            val provider = server.servicesManager.getRegistrations(TitleManagerApi::class.java).single().provider
-            provider.createCountdown(healthy, "gate", 1.seconds).close()
+            val provider = server.servicesManager.getRegistrations(TitleManagerProvider::class.java).single().provider
+            provider.forPlugin(healthy).countdowns.serverWide("gate", 1.seconds).close()
         } finally {
             MockBukkit.unmock()
         }
