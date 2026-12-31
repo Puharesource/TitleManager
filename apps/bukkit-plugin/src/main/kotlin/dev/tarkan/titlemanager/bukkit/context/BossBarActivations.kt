@@ -69,14 +69,17 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager, countdowns: CountdownService?) {
         this.config = config
         this.contexts = contexts
-        for ((key, activation) in active.toMap()) rebind(key, activation)
-        for ((id, bar) in config?.bars.orEmpty()) {
+        val automatic = config?.takeIf { it.automatic }
+        for ((key, activation) in active.toMap()) {
+            if (key.audience == Persistent && automatic == null) activation.stop() else rebind(key, activation)
+        }
+        for ((id, bar) in automatic?.bars.orEmpty()) {
             if (bar.enabledAnywhere && bar.type == BossBarType.PERSISTENT) {
                 val key = Key(id, plugin, Persistent)
                 if (key !in active) active[key] = Activation(key, bar.type, null)
             }
         }
-        configureFollowers(config, countdowns)
+        configureFollowers(automatic, countdowns)
         // The new Countdown clock must advance before surviving activations render after reload.
         task?.cancel()
         task = null

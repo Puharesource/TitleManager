@@ -56,7 +56,7 @@ internal class WelcomeCatalog(design: ResolvedWelcomes, bars: BossBarsConfigurat
     val enabledMessages = enabledContexts.flatMap { context -> context.enabledEntries.map { it.value } }
     val warnings = buildList {
         enabledContexts.mapNotNullTo(this) { it.weightWarning }
-        if (!bars.enabled && enabledMessages.any { it.bossBar != null }) {
+        if (!bars.acceptsRequests && enabledMessages.any { it.bossBar != null }) {
             add("welcome.yml: Boss bars are disabled in boss-bars.yml. Other Welcome displays remain available.")
         }
     }

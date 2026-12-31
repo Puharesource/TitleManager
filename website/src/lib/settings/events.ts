@@ -21,7 +21,7 @@ const announcements: Settings = {
   descriptions: {
     textFormat,
     enabled:
-      "Start automatic delivery. Set false to keep named messages available for private previews without running schedules.",
+      "Start automatic delivery. Set false to stop schedules while keeping named messages available to commands and integrations.",
     messages:
       "Define reusable messages by name. Use the same name in a schedule or preview command.",
     ...Object.fromEntries(

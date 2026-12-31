@@ -130,7 +130,7 @@ const families: Command[] = [
     aliases: ["bb"],
     summary: "Show a named Boss bar, start a temporary bar or control an active broadcast.",
     notes: [
-      "Enable Boss bars in boss-bars.yml. Choose a timed or controlled definition for `show` or `-bar`. Persistent definitions start automatically.",
+      "Choose a timed or controlled definition for `show` or `-bar`. With `schemaVersion: 1` in `config.yml`, these commands work even when automatic bars are off.",
       "For a new bar, set `-duration=30s` to expire it or `-id=raid` to control it by name. Customize it with `-color=red`, `-progress=75` or `-mandatory`.",
       "Use `msg` for `message` and `bc` for `broadcast`.",
       targets,

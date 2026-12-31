@@ -85,7 +85,7 @@ const unified: Settings = {
     example(
       "delivery",
       "Title timing and displays",
-      "Wait one second, then show the Title, Actionbar and a six-second Boss bar. Enable Boss bars in boss-bars.yml for the banner to appear.",
+      "Wait one second, then show the Title, Actionbar and a six-second Boss bar.",
       {
         textFormat: "minimessage",
         actionbarTextFormat: "minimessage",

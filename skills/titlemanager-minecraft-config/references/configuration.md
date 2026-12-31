@@ -754,7 +754,10 @@ maxVisibleBars: null
 bars: {}
 ```
 
-Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
+Set `enabled: true` in `boss-bars.yml` to start persistent bars and follow Countdowns automatically in standard mode.
+With `schemaVersion: 1` in `config.yml`, commands, integrations, Welcomes and Announcements can request timed or controlled bars even with automatic bars off.
+For example, use `/tm bb show Alice double-xp`. The bar's own switch, player preferences and server support still apply.
+Before migration, keep `usingConfig: true` in `advanced.yml` and `enabled: true` in `boss-bars.yml` for named requests.
 Start the animated capacity meter with `/tm bb bc -bar=server-capacity` and the ten-minute event with `/tm bb bc -bar=double-xp`.
 Use `/tm bb remove server-capacity` to end the meter. Verify live counts in game after offline validation.
 For a Replay, combine the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),
@@ -1106,7 +1109,7 @@ Use `actionbar: {reference: reward, duration: 5s}` for a named message from `act
 Inline and named Actionbars accept the same lifetime, expiration and animation settings. Replacing an Actionbar leaves the Title running.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
 Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`.
-Enable Boss bars in `boss-bars.yml`. Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.
+Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.
 Override `text`, `color`, `style`, `progress` and `duration` locally. Omit duration for a controlled bar. A bar with `follow: true` requires an active Countdown and cannot have a duration.
 Global bars include late arrivals at current progress. Scoped sends keep their original audience. Minecraft 1.8 skips the bar and keeps supported displays.
 The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.

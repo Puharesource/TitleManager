@@ -260,6 +260,7 @@ final class dev.tarkan.titlemanager.minecraft.authoring/BossBarSource { // dev.t
         final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/BossBarSource.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
 
     final fun resolve(dev.tarkan.titlemanager.minecraft.authoring/ResolvedCountdowns): dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars // dev.tarkan.titlemanager.minecraft.authoring/BossBarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.authoring.ResolvedCountdowns){}[0]
+    final fun resolve(dev.tarkan.titlemanager.minecraft.authoring/ResolvedCountdowns, kotlin/Boolean): dev.tarkan.titlemanager.minecraft.authoring/ResolvedBossBars // dev.tarkan.titlemanager.minecraft.authoring/BossBarSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.authoring.ResolvedCountdowns;kotlin.Boolean){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction { // dev.tarkan.titlemanager.minecraft.authoring/ChatInteraction|null[0]

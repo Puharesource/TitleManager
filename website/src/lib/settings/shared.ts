@@ -41,7 +41,6 @@ export const messageFields = {
   delay: "Wait this long before delivering the message.",
   actionbar:
     "Show text above the hotbar. Use a map with text and duration to control how long it stays.",
-  bossBar:
-    "Use a name from boss-bars.yml or define the bar here. Enable Boss bars in boss-bars.yml for this part to appear.",
+  bossBar: "Name a timed or controlled bar from boss-bars.yml or define the bar here.",
 }
 export const cleanName = (file: string) => file.replace(/\.yml$/, "")

@@ -287,26 +287,30 @@ private fun ValidationReport.checkPlatform(config: ConfigurationManager) {
             platform("shadow", SupportLevel.UNKNOWN, "Check the adapter for shadow support on each display and verify server and client versions are 1.21.4 or newer.")
         }
     }
+    checkBossBars(config, version)
     if (config.advancedConfiguration.usingConfig) {
-        if (config.bossBarsConfiguration.enabled) {
-            if (version == "1.8" || version.startsWith("1.8.")) {
-                val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
-                    " Other enabled displays in welcome.yml remain available."
-                } else {
-                    ""
-                }
-                val reason = "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome"
-                config.bossBarsConfiguration.design.delivery(Support(SupportLevel.UNAVAILABLE, reason))?.let { record(it) }
-            } else {
-                val support = Support(SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.")
-                config.bossBarsConfiguration.design.delivery(support)?.let { record(it) }
-            }
-        }
         when {
             version == UNKNOWN -> platform("rgb", SupportLevel.UNKNOWN, "Confirm the Server version and its RGB color support.")
             usesLegacyColors(version) -> platform("rgb", SupportLevel.DEGRADED, "Minecraft $version lacks RGB colors. TitleManager maps RGB text and gradients to the nearest legacy colors.")
         }
     }
+}
+
+private fun ValidationReport.checkBossBars(config: ConfigurationManager, version: String) {
+    val bars = config.bossBarsConfiguration
+    if (!bars.acceptsRequests) return
+    if (!bars.automatic && config.allBossBarDisplays.none { it.bar.enabled && it.bar.type != BossBarType.PERSISTENT }) return
+    val support = if (version == "1.8" || version.startsWith("1.8.")) {
+        val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
+            " Other enabled displays in welcome.yml remain available."
+        } else {
+            ""
+        }
+        Support(SupportLevel.UNAVAILABLE, "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome")
+    } else {
+        Support(SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.")
+    }
+    bars.design.delivery(support)?.let { record(it) }
 }
 
 private fun ValidationReport.checkRuntime(config: ConfigurationManager, copy: Path, resources: ConfigurationResourceProvider) {
