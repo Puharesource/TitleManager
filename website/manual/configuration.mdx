@@ -1042,10 +1042,17 @@ order. Shuffle skips entries already shown in this cycle and includes new
 entries. Removing an entry forgets its history. Changing `selection` starts
 the new strategy fresh and keeps the last surviving choice for `avoidRepeats`.
 
-Set `persistSelection: true` to save this history in `announcement-history.json`
-on clean shutdown. By default, each restart starts a new rotation. In both
-cases the schedule starts with its configured initial delay. Pending displays
-and pauses end at shutdown.
+Set `persistSelection: true` to resume a schedule from `data/titlemanager.sqlite`.
+On upgrade, TitleManager backs up `announcement-history.json` under `data/backups/`
+and imports opted-in schedules once. Existing database records take precedence.
+
+A scheduled choice or `/tm ann next` counts when at least one player is online,
+even if the message has a delay. Previews and direct sends leave the rotation
+alone. TitleManager saves changes in the background and waits for pending writes
+during a clean shutdown. A crash can lose choices that have yet to commit.
+
+By default, each restart starts a new rotation. All schedules start with their
+configured initial delay. Pending displays and pauses end at shutdown.
 
 ```yaml
 enabled: true
