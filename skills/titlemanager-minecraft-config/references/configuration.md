@@ -71,7 +71,7 @@ general:
 formatting:
   textFormat: minimessage
   locale: en-US
-  dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
+  dateFormat: "HH:mm"
   numberFormat:
     enabled: true
     format: "#,###.##"
@@ -92,6 +92,18 @@ integrations:
 | `refreshIntervalsMilliseconds` | map of Long | — | no |
 
 ```yaml
+# Use %{server-label} in any message. Formats apply to numbers.
+aliases:
+  server-label: Skyhaven
+formats:
+  whole: {pattern: "#,##0"}
+# Example override for a provider you use: {'%{balance}': 2000}
+refreshIntervalsMilliseconds: {}
+```
+
+When you omit keys from an existing file, the plugin uses these values.
+
+```text
 aliases: {}
 formats: {}
 refreshIntervalsMilliseconds: {}
@@ -173,7 +185,7 @@ live placeholder values and resource pack contents in game.
 
 ### Named styles
 
-Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.
+New standard installations include `styles.yml` and `icons.yml`. In MiniMessage or mixed mode use the same style in several displays.
 For example, set `title: '<style:heading>Online</style>'` in sidebar.yml and `header: '<style:heading>Hi <green>%{name}</green>!</style>'` in player-list.yml.
 Change the heading color and run `/tm reload` to update both displays. Legacy fields stay unchanged.
 Use case-sensitive names with letters, digits, dots, underscores or hyphens. Omitted properties inherit.
@@ -211,58 +223,14 @@ Title phases count client ticks. Use `fadeIn: 20t`, `stay: 40t` and `fadeOut: 20
 | `worlds.*.footer` | String | — | no |
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                     Player list                      | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Toggles this feature.
 enabled: true
-
-# Minimum delay between animated player-list updates. Use 1t to follow server ticks.
 updateInterval: 50ms
 
-# Sets the header of the player list.
-header: |-
-
-  ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  <reset>
-
-# Sets the footer of the player list.
-footer: |-
-
-  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
-  <gray>Server time: <aqua>%{server-time}</aqua></gray>
-
-
-  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
-
-############################################################
-# +------------------------------------------------------+ #
-# |             World specific configuration             | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Each key under "worlds" is the name of the world that you want to the specific header/footer in.
-# Setting enabled to false, will disable the header and footer in the given world.
-# Otherwise, the configuration is the exact same as before, just specific to the world you're configuring.
-worlds:
-  "world_nether":
-    enabled: true
-    updateInterval: 50ms
-    header: |-
-
-      ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      <reset>
-
-    footer: |-
-
-      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
-      <gray>Server time: <aqua>%{server-time}</aqua></gray>
-
-
-      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
+# Try ${left-to-right} or ${right-to-left} from animations/ as a divider.
+# The glacier gradient in gradients.yml moves one step every 200 ms.
+header: "${cgradient:[0;200;0][glacier]<bold>Skyhaven</bold>}"
+# Count only players this viewer can see. The clock uses config.yml's dateFormat.
+footer: "<gray>Online  <aqua>%{safe-online}</aqua>   <dark_gray>•</dark_gray>   Time  <white>%{server-time}</white></gray>"
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
@@ -462,24 +430,22 @@ formats: {}
 | `worlds.*.onEnter.variants.*.weight` | Double | — | no |
 
 ```yaml
+# The same greeting runs on first visits and return visits.
 enabled: true
 delay: 1s
-timings: {fadeIn: 20t, stay: 40t, fadeOut: 20t}
+timings: {fadeIn: 8t, stay: 32t, fadeOut: 10t}
 variants:
   greeting:
-    title: "Welcome to My Server"
-    subtitle: "Hope you enjoy your stay"
-    actionbar: "Welcome to My Server"
+    title: "${shine:[0;3;0][0;9;0][0;20;0][&b;&f]<bold>Skyhaven</bold>}"
+    subtitle: "<white>Welcome, <yellow>%{name}</yellow>!</white>"
+    actionbar: {delay: 72t, text: "<gray>Press <aqua>Tab</aqua> for the player list</gray>"}
+
+# A world greeting replaces the main greeting on entry.
 worlds:
-  world_nether:
-    title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "<red>Hope you enjoy your stay</red>"
-    onJoin:
-      actionbar: "Welcome to My Server"
   world_the_end:
-    title: "<dark_purple>Welcome to the End!</dark_purple>"
-    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    actionbar: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
+    title: "<light_purple><bold>The End</bold></light_purple>"
+    subtitle: "<white>Watch your step, <yellow>%{name}</yellow>!</white>"
+    actionbar: {delay: 72t, text: "<gray>Keep an eye on the sky</gray>"}
 ```
 
 A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.
@@ -719,22 +685,23 @@ Set `actionbarSuspended` to true on a player step. Deadlines still advance while
 | `bars.*.worlds.*.effects.fog` | Boolean | — | no |
 
 ```yaml
+# Enable persistent bars here. Start the others with /tm bb bc -bar=server-capacity or -bar=double-xp.
 enabled: false
 bars:
   server-info:
     type: persistent
     order: 30
-    text: "<aqua>Welcome to My Server,</aqua> <white>%{name}</white>"
+    text: "<aqua>Welcome to Skyhaven,</aqua> <white>%{name}</white>"
     color: blue
     style: solid
     progress: 100
   server-capacity:
     type: controlled
     order: 40
-    text: "${left-to-right} %{online}/%{max} online"
+    text: "${left-to-right} %{safe-online}/%{max} online"
     color: green
     style: segmented-10
-    progress: { current: "%{online}", max: "%{max}" }
+    progress: { current: "%{safe-online}", max: "%{max}" }
   double-xp:
     type: timed
     order: 20
@@ -887,32 +854,17 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 | `worlds.*.inheritScoreStyle` | Boolean | — | no |
 
 ```yaml
-# The Sidebar appears on the right side of the screen.
 enabled: true
 updateInterval: 50ms
-title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
+# Pause between passes so the heading rests while players read the rows.
+title: "${shine:[0;3;0][0;25;0][0;25;0][&b;&f]<bold>Status</bold>}"
 
-# Use up to 15 rows in reading order. An empty string reserves a blank row.
-# Older servers may still display the ordering numbers.
+# Values align on the right. Older servers show them beside each label.
 showScores: false
 rows:
-  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
-  - text: "<aqua>> </aqua><dark_aqua><bold>Player Name:</bold></dark_aqua>"
-  - "<aqua>%{name}</aqua>"
-  - ""
-  - "<aqua>> </aqua><dark_aqua><bold>Online:</bold></dark_aqua>"
-  - "<aqua>%{online} players</aqua>"
-  - ""
-  - "<aqua>> </aqua><dark_aqua><bold>Server Time:</bold></dark_aqua>"
-  - "<aqua>%{server-time}</aqua>"
-  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
-
-# Worlds inherit the main Sidebar. A new rows list replaces the entire list.
-# worlds:
-#   world_nether:
-#     title: "<red>The Nether</red>"
-#   world_the_end:
-#     enabled: false
+  - {text: "<gray>Player</gray>", value: "<white>%{name}</white>"}
+  - {text: "<gray>Online</gray>", value: "<aqua>%{safe-online}</aqua>"}
+  - {text: "<gray>Time</gray>", value: "<white>%{server-time}</white>"}
 ```
 
 Use at most 15 rows, counting repeated and blank entries. Choose one layout per world.
@@ -945,26 +897,16 @@ Removing `animations/route.txt` causes an `animation.missing` error because a Si
 | `gradients.*.colors` | list of String | — | yes |
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                       Gradients                      | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Use these names in ${cycle:aurora}, ${gradient:[aurora]Welcome} or ${cgradient:[aurora]Welcome}.
-
+# Use a name in ${cgradient:[glacier]Skyhaven} or ${cycle:glacier}.
 gradients:
+  glacier:
+    colorSpace: OKLCH
+    precision: 16
+    colors: ['#63ffde', '#68daff', '#a8a2ff']
+
   sunset:
-    # HSL and OKLCH take the shorter path around their hue circles.
-    # HSL Long and OKLCH Long take the longer path through more hues.
-    # Choose OKLCH for more even changes in perceived lightness.
     colorSpace: 'HSL'
-
-    # Number of samples for cycle and gradient. Higher values use more memory.
-    # cgradient uses the text length plus one instead.
     precision: 100
-
-    # Supply at least two colors. You can mix hex and OKLCH in any color space.
     colors:
       - '#833AB4'
       - '#FD1D1D'
@@ -1013,6 +955,47 @@ gradients:
     colors:
       - '#ff6a90'
       - 'oklch(80% .3 160)'
+```
+
+## `styles.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `styles` | map of object | — | yes |
+| `styles.*.color` | String | — | no |
+| `styles.*.font` | String | — | no |
+| `styles.*.bold` | Boolean | — | no |
+| `styles.*.italic` | Boolean | — | no |
+| `styles.*.underlined` | Boolean | — | no |
+| `styles.*.strikethrough` | Boolean | — | no |
+| `styles.*.obfuscated` | Boolean | — | no |
+| `styles.*.shadow` | string or object | — | no |
+| `styles.*.fallback` | object | — | no |
+| `styles.*.fallback.font` | String | — | no |
+| `styles.*.fallback.text` | String | — | no |
+| `styles.*.fallback.packId` | String | — | no |
+
+```yaml
+# Reuse a style in MiniMessage with <style:accent>News</style>.
+styles:
+  accent: {color: aqua, bold: true}
+  label: {color: gray}
+```
+
+## `icons.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `icons` | map of object | — | yes |
+| `icons.*.sprite` | String | — | no |
+| `icons.*.head` | String | — | no |
+| `icons.*.atlas` | String | — | no |
+| `icons.*.fallback` | String | — | no |
+
+```yaml
+# Use <icon:diamond> in MiniMessage. Older clients see the fallback text.
+icons:
+  diamond: {sprite: item/diamond, fallback: Diamond}
 ```
 
 ## `announcements.yml`
@@ -1066,13 +1049,13 @@ enabled: false
 
 messages:
   welcome:
-    title: "<green>This is the 1st title announcement</green>"
-    subtitle: "<green>This is the subtitle</green>"
-    actionbar: "<green>This is the 1st actionbar announcement</green>"
+    title: "<aqua><bold>Skyhaven</bold></aqua>"
+    subtitle: "<white>Welcome, %{name}!</white>"
+    actionbar: "<gray>Invite a friend to explore with you</gray>"
   reminder:
-    title: "<aqua>This is the 2nd title announcement</aqua>"
-    subtitle: "<aqua>This is the subtitle</aqua>"
-    actionbar: "<aqua>This is the 2nd actionbar announcement</aqua>"
+    title: "<yellow><bold>Build together</bold></yellow>"
+    subtitle: "<white>Respect other builds</white>"
+    actionbar: "<aqua>Leave a sign by your creations</aqua>"
 
 schedules:
   example:
@@ -1213,7 +1196,7 @@ Use synthetic players for previews. Exclude `data/`, `playerinfo.sqlite` and `co
 
 ## Registered values
 
-Each row lists equivalent spellings. Define literal or computed aliases in `placeholder.yml`.
+Each row lists equivalent spellings. Define literal or computed aliases in `placeholders.yml`.
 Under `aliases`, set `Health: Vitality`, `reading: '%{builtin:health|fixed:2}'` and `status: '%{Health} %{reading}'` to show each player's points with a label.
 Aliases may reference one another in any order. If validation reports a cycle, break the chain at the named key and reload.
 Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.
@@ -1235,7 +1218,7 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 | `%{world-online}`, `%{world-players}` | Players in this world |
 | `%{world}`, `%{world-name}` | Current world name |
 | `%{world-time}` | World time in ticks |
-| `%{server-time}` | Server clock formatted by `placeholder.yml` |
+| `%{server-time}` | Server clock formatted by `formatting.dateFormat` in `config.yml` |
 | `%{24h-world-time}` | World clock in the indicated format |
 | `%{12h-world-time}` | World clock in the indicated format |
 | `%{name}`, `%{player}`, `%{username}` | Player username |
@@ -1283,6 +1266,7 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 | `%{direction}`, `%{builtin:direction}` | Nearest of eight compass directions, such as Southwest. |
 | `%{biome}`, `%{builtin:biome}` | Biome at the player's feet, such as Dark Forest. Servers with one biome per column ignore height and report this in diagnostics. |
 | `%{dimension}`, `%{builtin:dimension}` | Overworld, Nether, The End or Custom. Use `%{world}` for the world's name. |
+| `%{server-label}` | Example alias from `placeholders.yml`. Change it to your server name. |
 
 ## Registered animations
 

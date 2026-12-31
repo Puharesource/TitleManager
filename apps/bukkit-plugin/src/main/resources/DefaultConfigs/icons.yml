@@ -1,0 +1,3 @@
+# Use <icon:diamond> in MiniMessage. Older clients see the fallback text.
+icons:
+  diamond: {sprite: item/diamond, fallback: Diamond}

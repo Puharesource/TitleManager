@@ -122,15 +122,13 @@ internal fun Path.isEmptyConfiguration(): Boolean {
     return useLines { lines -> lines.all { it.isBlank() || it.trimStart().startsWith('#') } }
 }
 
-internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path, legacy: Boolean) {
-    val resourcePath = ConfigurationFiles.defaultResourcePath(fileName, legacy)
-
-    openResource(resourcePath)?.use { defaultConfigStream ->
-        target.outputStream(APPEND).use { output ->
-            if (target.fileSize() > 0) output.write('\n'.code)
-            defaultConfigStream.transferTo(output)
-        }
-    } ?: error("Missing default configuration resource: $resourcePath")
+internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path, legacy: Boolean, defaults: HudDefaults? = null) {
+    val source = readDefaultConfiguration(fileName, legacy)
+    val contents = defaults?.adapt(fileName, source) ?: source
+    target.outputStream(APPEND).use { output ->
+        if (target.fileSize() > 0) output.write('\n'.code)
+        output.write(contents.toByteArray())
+    }
 }
 
 internal fun ConfigurationResourceProvider.readDefaultConfiguration(fileName: String, legacy: Boolean = false): String {

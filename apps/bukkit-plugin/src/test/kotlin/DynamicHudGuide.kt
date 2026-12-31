@@ -34,7 +34,7 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
     appendLine()
     appendLine("## Registered values")
     appendLine()
-    appendLine("Each row lists equivalent spellings. Define literal or computed aliases in `placeholder.yml`.")
+    appendLine("Each row lists equivalent spellings. Define literal or computed aliases in `placeholders.yml`.")
     appendLine("Under `aliases`, set `Health: Vitality`, `reading: '%{builtin:health|fixed:2}'` and `status: '%{Health} %{reading}'` to show each player's points with a label.")
     appendLine("Aliases may reference one another in any order. If validation reports a cycle, break the chain at the named key and reload.")
     appendLine("Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.")
@@ -61,7 +61,8 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
             "world-time" -> "World time in ticks"
             "12h-world-time", "24h-world-time" -> "World clock in the indicated format"
             "world-online" -> "Players in this world"
-            "server-time" -> "Server clock formatted by `placeholder.yml`"
+            "server-time" -> "Server clock formatted by `formatting.dateFormat` in `config.yml`"
+            "server-label" -> "Example alias from `placeholders.yml`. Change it to your server name."
             "max-players" -> "Local capacity"
             "online-players" -> "Local count. With BungeeCord, append a server name as in `%{online:lobby}`. Without it this still counts local players."
             "safe-online" -> "Local players visible to this player"

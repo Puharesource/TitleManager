@@ -232,7 +232,9 @@ await test("the release ZIP contains exactly one skill and the matching release 
   ).filter((file) => file.endsWith(".yml"))
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
     for (const file of defaults) {
-      if (["welcome.yml", "config.yml", "placeholders.yml"].includes(file)) {
+      if (
+        ["welcome.yml", "config.yml", "placeholders.yml", "styles.yml", "icons.yml"].includes(file)
+      ) {
         assert.ok(
           !files[`${name}/examples/designs/${design}/${file}`],
           `${design} must keep its split files`,

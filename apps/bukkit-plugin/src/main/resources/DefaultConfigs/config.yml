@@ -9,7 +9,7 @@ general:
 formatting:
   textFormat: minimessage
   locale: en-US
-  dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
+  dateFormat: "HH:mm"
   numberFormat:
     enabled: true
     format: "#,###.##"

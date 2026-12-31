@@ -40,20 +40,18 @@ Aspire launches a separate JVM for clients. After diagnostics, ten offline playe
 
 Each connection feeds real HUD packets to the [shared client](../../testing/hud-client). Check Gradle output for ten `Verified` lines and `All clients verified`. For each player, Quick checks the following within five seconds of receiving the Play login packet.
 
-- The welcome Title and subtitle match the defaults. The Title arrives after at least 500 ms with 20, 40 and 20 ticks for fade-in, stay and fade-out.
-- The welcome Actionbar is visible alongside the Title.
-- The Player list shows “My Server” and “Online Players”.
-- The visible Sidebar shows “My Server” and the player's own name. Another test player's name in a row fails the run.
+- The Skyhaven Title arrives after at least 500 ms with 8, 32 and 10 ticks for fade-in, stay and fade-out. The subtitle greets the player by name.
+- The player-list tip follows the Title in the Actionbar.
+- The Player list shows “Skyhaven” and an online count.
+- The Status Sidebar shows the player's own name. Another test player's name in either column fails the run.
 
 The whole group has 30 seconds to join and verify. Failure output identifies pending players and reports their last HUD state. Each `HUD received` line counts the four displays' packets and uncompressed bytes including packet IDs, excluding frame lengths, roster traffic and non-HUD packets.
 
 ## Timing observation
 
-The [default welcome Actionbar](../../apps/bukkit-plugin/src/main/resources/DefaultConfigs/welcome-actionbar.yml) sets a 1,000 ms first-join delay. Reproduce with the Quick command above and no fixture. Compare each `Joined` and `Verified` line against Paper's `joined the game` line in the printed log. The monotonic timer starts when the client reads Play login, before it processes HUD packets. Paper logs join times to the second, so the exact interval from the server event is unknown.
+The [default Welcome](../../apps/bukkit-plugin/src/main/resources/DefaultConfigs/welcome.yml) schedules the Title at one second and the player-list tip at tick 72. At 20 TPS the tip follows the fade. Compare the `Joined` and `Verified` lines against Paper's join log. The monotonic timer starts at Play login. The [shipped HUD Scenario](../hud-simulation/src/test/kotlin/ShippedHudTest.kt) checks the simulated Client state on each side of the transition.
 
-With plugin revision `f094f56`, Paper 1.21.11 build 133 and Temurin 25.0.5.1+2 on macOS ARM64, Paper logged all ten joins at 13:57:54 UTC. The clients read Play login at 13:57:54.713–13:57:54.799 UTC. Titles arrived 1,004–1,067 ms later, but Actionbars arrived after only 76–164 ms. For example, `TM0001` received its Title after 1,030 ms and Actionbar after 76 ms. Quick reports the actual delays and checks timely delivery and overlap. It does not establish that the Actionbar honors the configured initial delay.
-
-The [welcome Scenario](../hud-simulation/src/test/kotlin/DisplaySessionTest.kt) reproduces the early delivery with the shipped defaults. The plugin now waits before starting the animation. At 50 ms per simulated tick, the test expects no Actionbar through tick 19 and exactly one at tick 20 alongside the Title.
+The [split Welcome Scenario](../hud-simulation/src/test/kotlin/DisplaySessionTest.kt) retains the historical check for early Actionbar delivery. At 50 ms per simulated tick the older design shows no Actionbar through tick 19 and exactly one at tick 20 alongside the Title.
 
 ## Cleanup and acceptance tests
 

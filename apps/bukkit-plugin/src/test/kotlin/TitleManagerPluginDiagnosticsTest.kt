@@ -42,6 +42,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.ServicePriority
 import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -500,6 +501,33 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     }
 
     @Test
+    fun `fresh partial API paths keep the Sidebar and explain unavailable Welcome and Player list options`() {
+        for (version in listOf("1.8.9", "1.14.1")) {
+            MockBukkit.mock(object : ServerMock() {
+                override fun getBukkitVersion() = "$version-R0.1-SNAPSHOT"
+            })
+            try {
+                val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+                assertNotNull(TitleManagerServices.findFor(plugin), version)
+                val list = plugin.dataFolder.resolve("player-list.yml")
+                val welcome = plugin.dataFolder.resolve("welcome.yml").readText()
+                assertTrue("enabled: false" in list.readText() && "unavailable" in list.readText())
+                assertTrue("enabled: true" in plugin.dataFolder.resolve("sidebar.yml").readText())
+                assertEquals(version == "1.14.1", "actionbar:" in welcome)
+                assertEquals(version == "1.14.1", "timings:" in welcome)
+                assertTrue("%{name}" in welcome)
+                val request = "enabled: true\nheader: My list\n"
+                list.writeText(request)
+                val error = assertFailsWith<dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException> { plugin.reload() }
+                assertTrue("player-list.yml" in error.message.orEmpty())
+                assertEquals(request, list.readText())
+            } finally {
+                MockBukkit.unmock()
+            }
+        }
+    }
+
+    @Test
     fun `plugin enters safe mode when selected runtime module cannot support enabled sidebar`() {
         val server = MockBukkit.mock()
 
@@ -508,6 +536,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(UnsupportedSidebarModuleFactory))
             }
+            plugin.dataFolder.resolve("sidebar.yml").writeText("enabled: true\ntitle: Requested")
 
             server.pluginManager.enablePlugin(plugin)
 

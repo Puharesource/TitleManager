@@ -181,12 +181,12 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
             val oldWorld = player.world
             val endWorld = server.addSimpleWorld("world_the_end")
 
-            assertEquals("Welcome to My Server", awaitNextTitle(player).title)
+            assertEquals("Skyhaven", awaitNextTitle(player).title)
 
             assertTrue(player.teleport(Location(endWorld, 0.0, 64.0, 0.0)))
             server.pluginManager.callEvent(PlayerChangedWorldEvent(player, oldWorld))
 
-            assertEquals("Welcome to the End!", awaitNextTitle(player, expectedTitle = "Welcome to the End!").title)
+            assertEquals("The End", awaitNextTitle(player, expectedTitle = "The End").title)
         } finally {
             MockBukkit.unmock()
         }
@@ -317,12 +317,12 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
             val oldWorld = player.world
             val endWorld = server.addSimpleWorld("world_the_end")
 
-            assertEquals("Welcome to My Server", awaitNextActionBar(player))
+            assertEquals("Press Tab for the player list", awaitNextActionBar(player))
 
             assertTrue(player.teleport(Location(endWorld, 0.0, 64.0, 0.0)))
             server.pluginManager.callEvent(PlayerChangedWorldEvent(player, oldWorld))
 
-            assertEquals("Welcome to My Server", awaitNextActionBar(player))
+            assertEquals("Keep an eye on the sky", awaitNextActionBar(player))
         } finally {
             MockBukkit.unmock()
         }
@@ -339,7 +339,7 @@ class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() 
             server.addPlayer(player)
             player.setOp(true)
 
-            assertEquals("Welcome to My Server", awaitNextTitle(player).title)
+            assertEquals("Skyhaven", awaitNextTitle(player).title)
 
             server.execute("titlemanager", player, "title", "toggle").apply {
                 assertTrue(hasSucceeded())

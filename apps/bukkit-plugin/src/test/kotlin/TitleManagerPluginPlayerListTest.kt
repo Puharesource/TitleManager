@@ -88,8 +88,8 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             }
 
             awaitNextPlayerList(player).apply {
-                assertTrue(header.contains("My Server"))
-                assertTrue(footer.contains("Online Players"))
+                assertTrue(header.contains("Skyhaven"))
+                assertTrue(footer.contains("Online  1"))
                 assertFalse(footer.contains("Unknown-Animation-Placeholder"))
             }
         } finally {

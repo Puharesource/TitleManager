@@ -206,10 +206,9 @@ open class TitleManagerPlugin : JavaPlugin() {
             val registry = transformationRegistry()
             registry.activate()
             server.pluginManager.registerEvents(registry, this)
-            val configuration = ConfigurationManager(this, dataFolder.toPath())
             val selector = createVersionModuleSelector()
             adapter = selector.select(server, RuntimeServerVersion.from(server), paperComponents)
-            applyConfiguration(configuration, adapter)
+            applyConfiguration(ConfigurationManager(this, adapter), adapter)
         } catch (failure: Throwable) {
             if (active == null) runCatching { adapter?.close() }.onFailure(failure::addSuppressed)
             if (failure !is ConfigurationException) {
@@ -576,7 +575,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     fun reload() {
         val services = active
         if (services != null) {
-            applyConfiguration(ConfigurationManager(this, dataFolder.toPath()), services.adapter)
+            applyConfiguration(ConfigurationManager(this, services.adapter), services.adapter)
         } else {
             stopRuntime()
             onEnable()

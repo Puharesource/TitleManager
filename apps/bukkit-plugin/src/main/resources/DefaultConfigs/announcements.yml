@@ -4,13 +4,13 @@ enabled: false
 
 messages:
   welcome:
-    title: "<green>This is the 1st title announcement</green>"
-    subtitle: "<green>This is the subtitle</green>"
-    actionbar: "<green>This is the 1st actionbar announcement</green>"
+    title: "<aqua><bold>Skyhaven</bold></aqua>"
+    subtitle: "<white>Welcome, %{name}!</white>"
+    actionbar: "<gray>Invite a friend to explore with you</gray>"
   reminder:
-    title: "<aqua>This is the 2nd title announcement</aqua>"
-    subtitle: "<aqua>This is the subtitle</aqua>"
-    actionbar: "<aqua>This is the 2nd actionbar announcement</aqua>"
+    title: "<yellow><bold>Build together</bold></yellow>"
+    subtitle: "<white>Respect other builds</white>"
+    actionbar: "<aqua>Leave a sign by your creations</aqua>"
 
 schedules:
   example:

@@ -1,19 +1,20 @@
+# Enable persistent bars here. Start the others with /tm bb bc -bar=server-capacity or -bar=double-xp.
 enabled: false
 bars:
   server-info:
     type: persistent
     order: 30
-    text: "<aqua>Welcome to My Server,</aqua> <white>%{name}</white>"
+    text: "<aqua>Welcome to Skyhaven,</aqua> <white>%{name}</white>"
     color: blue
     style: solid
     progress: 100
   server-capacity:
     type: controlled
     order: 40
-    text: "${left-to-right} %{online}/%{max} online"
+    text: "${left-to-right} %{safe-online}/%{max} online"
     color: green
     style: segmented-10
-    progress: { current: "%{online}", max: "%{max}" }
+    progress: { current: "%{safe-online}", max: "%{max}" }
   double-xp:
     type: timed
     order: 20
