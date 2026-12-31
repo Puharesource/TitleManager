@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {
-  AnimationEngine, ExtensionPoint, Frame, InlineIcon, RichStyle, richText, runs, typewriter
+  AnimationEngine, ExtensionPoint, Frame, InlineIcon, marquee, RichStyle, richText, runs, typewriter
 } from "../../engine/animation/build/dist/js/productionLibrary/TitleManager-engine-animation.mjs"
 
 const key = new InlineIcon({ item: 12 }, "[key]")
@@ -24,6 +24,8 @@ assert.equal(second.frameAt(1148).content.plainText(), "e\u0301")
 assert.equal(second.frameAt(1200).remainingMillis, null)
 assert.throws(() => reveal.frameAt(Number.MAX_SAFE_INTEGER + 1))
 assert.throws(() => reveal.frameAt(0.5))
+assert.throws(() => marquee(content, 50, 1.5))
+assert.throws(() => marquee(content, 50, 2 ** 31))
 
 const engine = new AnimationEngine()
 const owner = engine.owner()

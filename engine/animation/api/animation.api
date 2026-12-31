@@ -56,6 +56,9 @@ public abstract interface class dev/tarkan/titlemanager/engine/animation/Animati
 }
 
 public final class dev/tarkan/titlemanager/engine/animation/Animations {
+	public static final fun gradient (Ldev/tarkan/titlemanager/engine/text/RichText;J[Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+	public static final fun marquee (Ldev/tarkan/titlemanager/engine/text/RichText;JI)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
+	public static final fun shine (Ldev/tarkan/titlemanager/engine/text/RichText;JLdev/tarkan/titlemanager/engine/text/RichStyle;Ldev/tarkan/titlemanager/engine/text/RichStyle;)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
 	public static final fun typewriter (Ldev/tarkan/titlemanager/engine/text/RichText;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
 	public static final fun typewriter (Ljava/lang/String;J)Ldev/tarkan/titlemanager/engine/animation/AnimationDefinition;
 }

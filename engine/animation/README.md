@@ -1,6 +1,6 @@
 # TitleManager Animation
 
-Add `dev.tarkan.titlemanager:engine-animation` to a JVM or Kotlin Multiplatform project. It includes [Text](../text/README.md). Your game owns the display and supplies the time. Evaluating a frame starts no jobs and sends no messages.
+Use the [complete engine](../README.md) or add `dev.tarkan.titlemanager:engine-animation` to a JVM or Kotlin Multiplatform project for Animation and [Text](../text/README.md) alone. Your game owns the display and supplies the time. Evaluating a frame starts no jobs and sends no messages.
 
 ## Run the standalone game
 
@@ -35,6 +35,28 @@ Java callers use `Animations.typewriter("Castle", 50)`. Pass a literal string or
 - `AnimationDefinition.frameAt` and `PreparedAnimation.frameAt` take elapsed milliseconds from zero. The first call to `prepare`, `frameAt` or `startAt` compiles the Definition once. Call `prepare` before a time-critical update to do this work up front.
 - `AnimationInstance.frameAt` takes host time on the same clock as `startAt`. Use nonnegative whole milliseconds and seek at or after the start. Serialize access to each Instance. Closing twice is safe. Evaluation after close throws.
 - `remainingMillis` gives the delay from this sample to the next change. Null means the host can stop scheduling updates. After a stall, sample once at the current time. Handle commands and other required events separately. Keep game ticks and their conversions in the host.
+
+## Animate a label
+
+The four factories in `dev.tarkan.titlemanager.engine.animation` return reusable Definitions. Java calls the same functions on `Animations`. TypeScript exports them from `@titlemanager/engine` and `@titlemanager/animation`.
+
+```kotlin
+val label = RichText("Gate")
+val blue = RichStyle().withColor("#0044ff")
+val gold = RichStyle().withColor("#ffcc00")
+val scroll = marquee(label, 50, 3)
+val light = shine(label, 50, blue, gold)
+val wave = gradient(label, 50, arrayOf("#0044ff", "#ffcc00", "#884400"))
+check(scroll.frameAt(173).content.plainText() == "eGa")
+check(light.frameAt(173).remainingMillis == 27L)
+check(wave.frameAt(50).content.runs().first().style.color == "#ffcc00")
+```
+
+- `marquee` scrolls left forever. The width counts whole graphemes and Inline elements. A window wider than the content wraps.
+- `shine` starts with the base style, moves a three-unit highlight across the label once and holds the base style. A short label stays highlighted until the trailing edge reaches it.
+- `gradient` wraps a nonempty palette over the label and rotates it one position per step. Supply application colour names or sample [a Gradient](../color/README.md) first. The Definition snapshots those colours. Both colour effects preserve explicit styles on the content.
+
+Preparation splits the label once per Definition. Each sample constructs just the requested window or styled frame. A constant window or palette needs no scheduled updates. The [staged replay](../../scripts/contracts/consumer/presentation/src/commonMain/kotlin/Replay.kt) exercises independent clocks for all four effects.
 
 ## Build another effect
 

@@ -37,6 +37,9 @@ export declare namespace Gradient {
     }
 }
 export declare function typewriter(content: RichText, stepMillis: number): Animation;
+export declare function marquee(content: RichText, stepMillis: number, width: number): Animation;
+export declare function shine(content: RichText, stepMillis: number, base: RichStyle, highlight: RichStyle): Animation;
+export declare function gradient(content: RichText, stepMillis: number, colors: Array<string>): Animation;
 export declare class Animation {
     private constructor();
     prepare(): Animation;
