@@ -1,4 +1,4 @@
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import org.bukkit.event.HandlerList
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -32,16 +32,18 @@ fun main() {
             return counts
         }
         measure("enable") { server.pluginManager.enablePlugin(plugin) }
-        val api = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+        val owner = MockBukkit.createMockPlugin("Guide")
+        val api = TitleManagerServices.requireFor(owner)
         resources("enabled")
         repeat(5) { plugin.reload() }
         val settled = resources("warm")
         repeat(30) {
             measure("reload", plugin::reload)
-            check(server.servicesManager.load(TitleManagerApi::class.java) === api)
+            check(TitleManagerServices.findFor(owner) === api)
         }
         check(resources("reloaded") == settled)
         server.pluginManager.disablePlugin(plugin)
+        check(TitleManagerServices.findFor(owner) == null)
         server.scheduler.performOneTick()
         check(resources("disabled").all { it == 0 })
     } finally {

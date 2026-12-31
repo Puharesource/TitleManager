@@ -24,7 +24,7 @@ class PlayerListDeliveryTest {
                     assertEquals(bob, overlay("Bob"))
                 }
                 updatePlayer("Alice", displayName = "&lBye")
-                api.setPlayerListHeaderAndFooter(alice, "%hud_rank%", "%{nick}")
+                api.playerLists.show(alice, "%hud_rank%", "%{nick}")
                 checkAt(1, "§aHello\n\nAlice", "§lBye")
                 integrations(header("&bWelcome\n\nAlice"))
                 checkAt(22, "§bWelcome\n\nAlice", "§lBye")
@@ -59,7 +59,7 @@ class PlayerListDeliveryTest {
         for ((version, adapter) in listOf("1.8.8" to null, "1.20.4" to null, "1.20.4" to "nms-v1_20_R3")) {
             withViewerFiles(inputs) { folder ->
                 scenario(version, folder, adapter = adapter) {
-                    api.setPlayerListHeaderAndFooter(join("Alice"), "\${color}", "")
+                    api.playerLists.show(join("Alice"), "\${color}", "")
                     fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
                     val legacy = version == "1.8.8"
                     advanceTo(6)
@@ -85,7 +85,7 @@ class PlayerListDeliveryTest {
         )) {
             fun replay() = withViewerFiles(inputs) { folder ->
                 scenario(version, folder, adapter = adapter) {
-                    api.setPlayerListHeaderAndFooter(join("Alice"), "\${equivalent}", "")
+                    api.playerLists.show(join("Alice"), "\${equivalent}", "")
                     join("Bob")
                     advanceTo(1)
                     assertEquals("Hello", client("Alice").apply { playerListOpen = true }.playerList!!.header)
@@ -159,9 +159,9 @@ class PlayerListDeliveryTest {
             scenario(version, adapter = adapter) {
                 val alice = join("Alice")
                 join("Bob")
-                api.setPlayerListHeaderAndFooter(alice, "Hello", "")
+                val session = api.playerLists.show(alice, "Hello", "")
                 advanceTo(100)
-                api.clearPlayerListHeaderAndFooter(alice)
+                session.close()
                 advanceTo(102)
                 val expected = if (version == "1.8.8") {
                     listOf("47072248656c6c6f22022222", "47022222022222")

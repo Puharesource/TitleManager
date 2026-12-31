@@ -15,7 +15,7 @@ class EnvironmentTest {
     fun `unordered duration changes replay the current connection at the same elapsed time`() {
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
-            api.sendActionbar(alice, "Previous")
+            api.actionbars.send(alice, "Previous")
             advanceTo(2)
             disconnect("Alice")
             join("Alice")

@@ -1,7 +1,6 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -135,7 +134,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = MockBukkit.load(FixedClockPlugin::class.java)
             val owner = MockBukkit.createMockPlugin("Quest")
-            val api = TitleManagerServices.require(owner)
+            val api = TitleManagerServices.requireFor(owner)
             val viewer = MockBukkit.createMockPlugin("Shop")
             val messages = mutableListOf<String>()
             val events = mutableListOf<CountdownMilestoneEvent>()
@@ -147,7 +146,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 viewer,
             )
 
-            val timer = api.createCountdown(owner, "gate", 12.elapsedSeconds)
+            val timer = api.countdowns.serverWide("gate", 12.elapsedSeconds)
             val warning = timer.onMilestone(10.elapsedSeconds) { messages += "ten ${it.missed}" }
             timer.onMilestone(5.elapsedSeconds) { messages += "five ${it.missed}" }
             timer.onComplete { messages += "complete" }
@@ -809,12 +808,12 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 }
 
                 server.pluginManager.enablePlugin(plugin)
-                assertNotNull(TitleManagerServices.get(plugin))
+                assertNotNull(TitleManagerServices.findFor(plugin))
                 val warning = warnings.single()
                 assertEquals(packets in settings, "preventDuplicatePackets" in warning)
                 assertEquals(threads in settings, "threadPoolSize" in warning)
                 repeat(2) { plugin.reload() }
-                assertNotNull(TitleManagerServices.get(plugin))
+                assertNotNull(TitleManagerServices.findFor(plugin))
                 assertEquals(listOf(warning), warnings)
                 assertEquals(original, file.readText())
             } finally {
@@ -1142,7 +1141,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertNoActionBarWithin(player)
             assertNoPlayerListWithin(player)
             assertFalse(plugin.runtime.contexts.getContext(player).hasScoreboard())
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
         } finally {
             MockBukkit.unmock()
         }
@@ -1161,12 +1160,12 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
 
-            api.showTitle(player, "Reload Title", "Reload Subtitle", Timing.default)
-            api.sendActionbar(player, "Reload Actionbar")
-            api.setPlayerListHeaderAndFooter(player, "Reload Header", "Reload Footer")
-            api.setSidebar(player, "Reload Sidebar", listOf("Reload Line"))
+            api.titles.show(player, "Reload Title", "Reload Subtitle", Timing.default)
+            api.actionbars.send(player, "Reload Actionbar")
+            api.playerLists.show(player, "Reload Header", "Reload Footer")
+            api.sidebars.show(player, "Reload Sidebar", listOf("Reload Line"))
 
             assertEventually {
                 assertTrue(module.operations.contains("show-title"), "operations=${module.operations}")
@@ -1199,7 +1198,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             player.setOp(true)
             val originalPlayerStorage = plugin.runtime.storage
             val originalPlayerContextManager = plugin.runtime.contexts
-            val originalApi = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val originalApi = TitleManagerServices.requireFor(plugin)
 
             server.execute("titlemanager", player, "sidebar", "toggle").apply {
                 assertTrue(hasSucceeded())
@@ -1213,7 +1212,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             val reloadedPlayerStorage = plugin.runtime.storage
             val reloadedPlayerContextManager = plugin.runtime.contexts
-            val reloadedApi = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val reloadedApi = TitleManagerServices.requireFor(plugin)
 
             assertSame(originalPlayerStorage, reloadedPlayerStorage)
             assertSame(originalPlayerContextManager, reloadedPlayerContextManager)
@@ -1302,7 +1301,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             plugin.runtime.contexts.getContext(player).setConfigPlayerList()
 
             assertTrue(plugin.isEnabled)
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
             awaitNextPlayerList(player, expectedHeader = "lobby|lobby|5|5|2|5")
 
             server.executeConsole("titlemanager", "diagnostics").apply {

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSession
 import dev.tarkan.titlemanager.minecraft.platform.Capability
 import dev.tarkan.titlemanager.minecraft.platform.PlayerConnection
 import dev.tarkan.titlemanager.minecraft.platform.PlayerQueue
@@ -24,12 +25,13 @@ class PlayerQueueScenarioTest {
             val queue = PlayerQueue(player, scheduler, 3)
             val header = queue.replace(Capability<String>("example:player_list"))
             queue.submit { command("tm msg -fadein=0 -stay=100 -fadeout=0 Alice Quest<nl>Active") }
+            lateinit var session: TitleManagerSession
             var tick = 0
             repeat(32) {
-                header.frame { api.setPlayerListHeaderAndFooter(alice, "Frame $tick", "") }
+                header.frame { session = api.playerLists.show(alice, "Frame $tick", "") }
             }
-            queue.submit { api.sendActionbar(alice, "Ready") }
-            assertEquals(Submission.FULL, header.end { api.clearPlayerListHeaderAndFooter(alice) })
+            queue.submit { api.actionbars.send(alice, "Ready") }
+            assertEquals(Submission.FULL, header.end { session.close() })
             advanceTo(40)
             tick = 40
             assertEquals(emptyList(), packets("Alice"))
@@ -41,7 +43,7 @@ class PlayerQueueScenarioTest {
             assertEquals("Ready", visible.actionbar)
             assertEquals("Quest", visible.title)
             assertEquals("Active", visible.subtitle)
-            assertEquals(Submission.ACCEPTED, header.end { api.clearPlayerListHeaderAndFooter(alice) })
+            assertEquals(Submission.ACCEPTED, header.end { session.close() })
             wakeups.single().run()
             advanceTo(44)
             assertEquals("", client("Alice").apply { playerListOpen = true }.playerList?.header.orEmpty())

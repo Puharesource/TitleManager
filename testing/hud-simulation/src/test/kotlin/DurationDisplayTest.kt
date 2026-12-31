@@ -14,7 +14,7 @@ class DurationDisplayTest {
                 val player = join("Alice")
                 val start = environment()
                 val duration = TitleManagerDuration.ticks(100)
-                api.sendActionbar(player, DurationFormatter.CLOCK.formatRemaining(duration))
+                api.actionbars.send(player, DurationFormatter.CLOCK.formatRemaining(duration))
                 advanceTo(1)
                 assertEquals("00:00:05", client("Alice").actionbar)
 

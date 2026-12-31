@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import dev.tarkan.titlemanager.time.TitleManagerDuration
@@ -65,7 +66,7 @@ class AnnouncementBossBarTest {
                 scenario(version, folder) {
                     val alice = join("Alice", returning = true)
                     val guide = MockBukkit.createMockPlugin("Guide")
-                    api.broadcastBossBar(guide, "event", BossBarOptions("Quest", fog = true))
+                    TitleManagerServices.requireFor(guide).bossBars.broadcast("event", BossBarOptions("Quest", fog = true))
                     advanceTo(3)
                     val initial = client("Alice").bossBars
                     assertEquals(listOf("Quest", "Race"), initial.map { it.text })

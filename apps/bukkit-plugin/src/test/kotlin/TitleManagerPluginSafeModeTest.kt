@@ -1,6 +1,5 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -83,7 +82,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
 
             server.executeConsole("titlemanager", "diagnostics").apply {
                 assertTrue(hasSucceeded())
@@ -112,7 +111,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
 
             server.pluginManager.enablePlugin(plugin)
             assertTrue(plugin.isEnabled)
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
 
             scriptFile.deleteExisting()
 
@@ -123,7 +122,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 assertNull(sender.nextMessage())
             }
 
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
         } finally {
             MockBukkit.unmock()
         }
@@ -142,7 +141,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
 
             assertTrue(plugin.isEnabled)
             assertNotNull(server.getPluginCommand("titlemanager"))
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
 
             server.executeConsole("titlemanager").apply {
                 assertTrue(hasSucceeded())
@@ -311,7 +310,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
 
             val operator = server.addPlayer("Operator")
             server.execute("titlemanager", operator, "reload")
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
             assertTrue("titlemanager.command.reload" in operator.nextMessage().orEmpty())
             assertNull(operator.nextMessage())
 
@@ -320,7 +319,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
             assertEquals("Reloading TitleManager from safe mode...", operator.nextMessage())
             assertEquals("Reload finished. TitleManager is now running normally.", operator.nextMessage())
             assertNull(operator.nextMessage())
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
 
             server.executeConsole("titlemanager", "version").apply {
                 assertTrue(hasSucceeded())

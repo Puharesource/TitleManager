@@ -1177,13 +1177,15 @@ Reaching zero, including by subtraction, supersedes all warnings and triggers `o
 
 A successful reload changes the display format, text and Milestones immediately. A running or paused timer keeps its clock, total and remaining time until you reset or start it again. Removing a definition removes its runs silently. A rejected reload leaves existing timers unchanged.
 
-Relative timers start fresh after a server restart by default. Set `persistent: true` on a definition to save its server-wide or personal runs at plugin shutdown. Absolute timers always keep their progress origin and deadline, including an adjusted deadline.
+Relative timers start fresh after a server restart by default. Set `persistent: true` on a definition to save its server-wide or personal runs in `data/titlemanager.sqlite`. Absolute timers always keep their progress origin and deadline, including an adjusted deadline.
 
 - A running elapsed timer with 10 seconds left has 6 seconds left after 4 seconds offline. If it expires offline, it returns as completed without a completion notification.
 - A running tick timer with 40 ticks left still has 40 ticks left after a restart. Paused timers keep their exact balance on either clock.
 - Named completed and cancelled timers remain inspectable until reset or the next activation. The top-level `adHocRetention` setting applies only to ended ad hoc runs. It defaults to `5m` and accepts elapsed or tick durations.
 
-Keep `countdown-state.json` private. It can contain player UUIDs. Include only `countdowns.yml` when sharing timer settings or preparing a Viewer package.
+Starts, controls and endings queue a save in the background. Every 200 server ticks TitleManager also saves the balance of running tick timers and personal timers that pause on disconnect. A clean shutdown saves the latest balances and waits for pending writes. After a crash, changes still waiting for a write can be lost. Timers that freeze offline can return to their last committed checkpoint. A missing quit event still applies the personal disconnect policy.
+
+On upgrade, TitleManager backs up `countdown-state.json` under `data/backups/` and imports it once. Existing database runs take precedence. Keep the original file, database and backups private because they can contain player UUIDs. Include only `countdowns.yml` when sharing timer settings or preparing a Viewer package.
 
 ### Personal Countdowns
 

@@ -154,7 +154,7 @@ class InstalledServicesTest : TitleManagerPluginMockBukkitTestSupport() {
             server.addPlayer(alice)
             manager.titles.show(alice, Title(richText("Quest")))
             server.pluginManager.disablePlugin(installed)
-            assertNull(TitleManagerServices.get(installed))
+            assertNull(TitleManagerServices.findFor(installed))
             assertFailsWith<IllegalStateException> { manager.after(1) {} }
         } finally {
             MockBukkit.unmock()

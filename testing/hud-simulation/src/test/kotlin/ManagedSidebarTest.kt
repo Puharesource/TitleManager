@@ -18,7 +18,7 @@ class ManagedSidebarTest {
     fun `Kotlin caller keeps two columns in place as placeholders change`() {
         scenario("1.20.4") {
             val alice = join("Alice")
-            val session = api.setSidebar(
+            val session = api.sidebars.show(
                 alice,
                 sidebar {
                     title("Stats for %{name}")
@@ -89,7 +89,7 @@ class ManagedSidebarTest {
             for (version in listOf("1.20.4", "1.20.2")) {
                 scenario(version, folder) {
                     val alice = join("Alice")
-                    api.setSidebar(
+                    api.sidebars.show(
                         alice,
                         sidebar {
                             title(richText("Stats", color = "aqua"))
@@ -140,7 +140,7 @@ class ManagedSidebarTest {
                 showScores(true)
                 repeat(15) { row("Same") }
             }
-            val session = api.setSidebar(alice, full)
+            val session = api.sidebars.show(alice, full)
             advanceTo(5)
             val expected = Sidebar("Full", (14 downTo 0).map { SidebarRow("Same", it) })
             assertEquals(expected, client("Alice").sidebar)
@@ -149,7 +149,7 @@ class ManagedSidebarTest {
                 sidebar { scoreStyle("&6points") },
                 sidebar { row { scoreStyle("points") } },
             )) {
-                val error = assertFailsWith<IllegalArgumentException> { api.setSidebar(alice, bad) }
+                val error = assertFailsWith<IllegalArgumentException> { api.sidebars.show(alice, bad) }
                 assertContains(error.message.orEmpty(), "scoreStyle")
                 assertContains(error.message.orEmpty(), "value")
             }
@@ -165,18 +165,18 @@ class ManagedSidebarTest {
     fun `the old JVM signature and source callers keep bottom-first rows when replacing a structured session`() {
         scenario("1.20.4") {
             val alice = join("Alice")
-            val first = api.setSidebar(alice, sidebar { row("Old", "%{name}") })
+            val first = api.sidebars.show(alice, sidebar { row("Old", "%{name}") })
             advanceTo(5)
             val linked = SidebarExample.legacyBinary(api, alice)
             first.close()
             advanceTo(10)
             val expected = Sidebar("§bLegacy", listOf(SidebarRow("Top", 1), SidebarRow("Bottom", 0)))
             assertEquals(expected, client("Alice").sidebar)
-            val source = api.setSidebar(alice, title = "&bLegacy", lines = listOf("Bottom", "Top"))
+            val source = api.sidebars.show(alice, title = "&bLegacy", lines = listOf("Bottom", "Top"))
             linked.close()
             advanceTo(15)
             assertEquals(expected, client("Alice").sidebar)
-            val current = api.setSidebar(alice, sidebar { row("New") })
+            val current = api.sidebars.show(alice, sidebar { row("New") })
             source.close()
             advanceTo(20)
             assertEquals(listOf(SidebarRow("New", null)), client("Alice").sidebar!!.rows)
@@ -190,7 +190,7 @@ class ManagedSidebarTest {
     @Test
     fun `disconnect stops live updates and a previous connection cannot clear the new session`() {
         scenario("1.20.4") {
-            val first = api.setSidebar(join("Alice"), sidebar { row("Online", "%{online}") })
+            val first = api.sidebars.show(join("Alice"), sidebar { row("Online", "%{online}") })
             advanceTo(5)
             assertEquals("1", client("Alice").sidebar!!.rows.single().value)
             disconnect("Alice")
@@ -200,11 +200,11 @@ class ManagedSidebarTest {
             advanceTo(65)
             assertEquals(sent, decoded("Alice").filterIsInstance<SidebarPacket>())
             val returning = join("Alice")
-            val active = api.setSidebar(returning, sidebar { row("Name", "%{name}") })
+            val active = api.sidebars.show(returning, sidebar { row("Name", "%{name}") })
             first.close()
             advanceTo(70)
             assertEquals(listOf(SidebarRow("Name", 0, "Alice")), client("Alice").sidebar!!.rows)
-            api.clearSidebar(returning)
+            active.close()
             active.close()
             advanceTo(75)
             assertNull(client("Alice").sidebar)
@@ -218,7 +218,7 @@ class ManagedSidebarTest {
             folder.resolve("scoreboard.yml").writeText("textFormat: minimessage")
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                api.setSidebar(alice, sidebar { row("Keep") })
+                api.sidebars.show(alice, sidebar { row("Keep") })
                 advanceTo(5)
                 for ((field, invalid) in listOf(
                     "rows[0].fallback" to sidebar {
@@ -236,7 +236,7 @@ class ManagedSidebarTest {
                     },
                     "title" to sidebar { title(richText("Bad", color = "missing")) },
                 )) {
-                    val error = assertFailsWith<IllegalArgumentException> { api.setSidebar(alice, invalid) }
+                    val error = assertFailsWith<IllegalArgumentException> { api.sidebars.show(alice, invalid) }
                     assertContains(error.message.orEmpty(), field)
                 }
                 advanceTo(10)

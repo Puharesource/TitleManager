@@ -36,7 +36,6 @@ class InstalledPlayerListOwnerTest {
                 advanceTo(8)
                 match.close()
                 assertFailsWith<IllegalStateException> { second.show(previous, "Arena", "") }
-                api.clearPlayerListHeaderAndFooter(previous)
                 advanceTo(20)
                 assertEquals("Lobby", view().header)
                 assertEquals("", view().footer)

@@ -16,13 +16,13 @@ import { sidebar, sidebarExample } from "../../lib/developer-examples"
     <h1>Show player stats in a Sidebar</h1>
     <VersionTags features={["sidebar"]} />
     <p class="lead">
-      Use <code>setSidebar</code> to update one player’s scoreboard after a level increase.
+      Use <code>sidebars.show</code> to update one player’s scoreboard after a level increase.
     </p>
     <p>
       In the <a href="/developers/actionbar/">LevelUp listener</a>, replace the Actionbar call with
       the list of lines and{" "}
       <a href={bukkit.sidebar}>
-        <code>setSidebar</code>
+        <code>sidebars.show</code>
       </a>
       . This overload takes a heading and up to 15 lines.
     </p>

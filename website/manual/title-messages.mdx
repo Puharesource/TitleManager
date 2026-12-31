@@ -13,25 +13,20 @@ Title messages are displayed in the center of a player's screen. TitleManager se
 <section data-tab="Java">
 
 ```java
-TitleManagerSession session = api.showTitle(
-                player,
-                "Welcome",
-                "Enjoy your stay",
-                Timing.Companion.getDefault()
-            );
+TitleManagerSession session = api.getTitles().show(player, "Welcome", "Enjoy your stay");
 ```
 
 </section>
 <section data-tab="Kotlin">
 
 ```kotlin
-val session = api.showTitle(player, "Welcome", "Enjoy your stay")
+val session = api.titles.show(player, "Welcome", "Enjoy your stay")
 ```
 
 </section>
 </div>
 
-`Timing` values are measured in milliseconds. The Kotlin API can construct custom `Timing` values directly; Java callers should use the provided default timing unless a Java-friendly timing factory is added.
+To change the default timing, pass a fourth argument. See [custom timings in Java and Kotlin](/developers/titles/) for values in milliseconds.
 
 ## Sending a styled greeting
 
@@ -40,18 +35,13 @@ inherits the heading font, turns green and switches off bold. The final
 exclamation mark inherits gold and bold from the greeting.
 
 ```kotlin
-import dev.tarkan.titlemanager.text.RichStyle
-import dev.tarkan.titlemanager.text.RichText
+import dev.tarkan.titlemanager.text.richText
 
-val greeting = RichText(
-    "Welcome ",
-    RichStyle(color = "gold", bold = true, font = "minecraft:uniform"),
-    children = listOf(
-        RichText(player.name, RichStyle(color = "green", bold = false)),
-        RichText("!")
-    )
+val greeting = richText(
+    "Welcome ", color = "gold", bold = true, font = "minecraft:uniform",
+    children = listOf(richText(player.name, color = "green", bold = false), richText("!"))
 )
-val session = api.showTitle(player, greeting)
+val session = api.titles.show(player, greeting)
 ```
 
 A span can set a named color or an RGB value such as `#12AB34`, a
@@ -344,24 +334,7 @@ the design in game.
 
 ## Clearing titles
 
-<div data-tabs="">
-<section data-tab="Java">
-
-```java
-api.clearTitle(player);
-```
-
-</section>
-<section data-tab="Kotlin">
-
-```kotlin
-api.clearTitle(player)
-```
-
-</section>
-</div>
-
-If you kept the returned session, closing it clears the title only if that session is still active:
+Close the session returned by `titles.show`. If a newer Title has replaced it, that Title stays visible.
 
 <div data-tabs="">
 <section data-tab="Java">

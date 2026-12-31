@@ -27,7 +27,7 @@ import { cleanup } from "../../lib/developer-examples"
         </a>{" "}
         returned by{" "}
         <a href={bukkit.playerList}>
-          <code>setPlayerListHeaderAndFooter</code>
+          <code>playerLists.show</code>
         </a>
         . Schedule its <code>close()</code> after 100 server ticks.
       </li>
@@ -41,13 +41,6 @@ import { cleanup } from "../../lib/developer-examples"
     <p>
       For longer displays, store sessions by player UUID. Close and remove them when players leave.
       Close the rest in <code>onDisable()</code>.
-    </p>
-    <p>
-      Use{" "}
-      <a href={bukkit.clearList}>
-        <code>clearPlayerListHeaderAndFooter</code>
-      </a>{" "}
-      only when you want to clear whichever greeting is visible.
     </p>
   </div>
   <div>

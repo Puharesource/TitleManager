@@ -41,14 +41,14 @@ class LegacyHudTest {
             }
             scenario(target.version, roster = true) {
                 val alice = join("Alice")
-                api.sendActionbar(alice, "Hello")
+                api.actionbars.send(alice, "Hello")
                 advanceTo(1)
-                api.setPlayerListHeaderAndFooter(alice, "Hello", "")
+                val session = api.playerLists.show(alice, "Hello", "")
                 advanceTo(3)
                 val display = client("Alice").apply { playerListOpen = true }
                 assertEquals("Hello", display.actionbar)
                 assertEquals(PlayerList("Hello", "", listOf(listOf(ListedPlayer("Alice", 0)))), display.playerList)
-                api.clearPlayerListHeaderAndFooter(alice)
+                session.close()
                 advanceTo(61)
                 assertEquals(null, client("Alice").actionbar)
                 assertEquals("", client("Alice").apply { playerListOpen = true }.playerList!!.header)

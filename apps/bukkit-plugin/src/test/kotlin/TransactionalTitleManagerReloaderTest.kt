@@ -1,4 +1,4 @@
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
@@ -28,15 +28,15 @@ class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSu
             val active = "header: '\${banner}'"
             list.writeText(active)
             server.pluginManager.enablePlugin(plugin)
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
             list.writeText("header: 'Welcome'")
             plugin.reload()
-            val api = assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = assertNotNull(TitleManagerServices.findFor(plugin))
             list.writeText(active)
             val failure = assertFailsWith<ConfigurationException> { plugin.reload() }
             assertContains(failure.message.orEmpty(), "banner.txt")
             assertContains(failure.message.orEmpty(), "usingBungeeCord")
-            assertSame(api, server.servicesManager.load(TitleManagerApi::class.java))
+            assertSame(api, TitleManagerServices.findFor(plugin))
         } finally {
             MockBukkit.unmock()
         }
@@ -50,7 +50,7 @@ class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSu
             plugin.dataFolder.mkdirs()
             plugin.dataFolder.resolve("config.yml").writeText("player-list:\n  header: '\${cycle:absent}'")
             server.pluginManager.enablePlugin(plugin)
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
             val messages = server.executeConsole("titlemanager").sender
             messages.nextMessage()
             assertContains(messages.nextMessage().orEmpty(), "No gradient with name 'absent' found")
@@ -73,13 +73,13 @@ class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSu
             }
             server.pluginManager.enablePlugin(plugin)
             repeat(2) {
-                assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+                assertNull(TitleManagerServices.findFor(plugin))
                 assertEquals(listOf("module-close"), adapters.last().operations.toList())
                 plugin.reload()
             }
             plugin.dataFolder.resolve("config.yml").writeText("schemaVersion: 1\nmode: api-only")
             plugin.reload()
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
             plugin.reload()
             assertEquals(4, adapters.size)
             assertEquals(emptyList(), adapters.last().operations.toList())

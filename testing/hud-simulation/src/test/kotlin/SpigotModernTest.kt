@@ -12,7 +12,7 @@ class SpigotModernTest {
     @Test
     fun `Spigot without the Paper actionbar method delivers styled chat above the hotbar`() {
         scenario("1.17.1") {
-            val session = api.sendActionbar(join("Alice"), "&a&lHello")
+            val session = api.actionbars.send(join("Alice"), "&a&lHello")
             advanceTo(1)
             assertEquals("§a§lHello", client("Alice").actionbar)
             session.close()
@@ -34,7 +34,7 @@ class SpigotModernTest {
     fun `Spigot before the Criteria API can display and remove a sidebar`() {
         scenario("1.17.1") {
             val alice = join("Alice")
-            val session = api.setSidebar(alice, "Hello", listOf("row"))
+            val session = api.sidebars.show(alice, "Hello", listOf("row"))
             advanceTo(2)
             assertEquals("Hello", client("Alice").sidebar!!.title)
             assertEquals("row", client("Alice").sidebar!!.rows.single().text)
@@ -46,7 +46,7 @@ class SpigotModernTest {
     @Test
     fun `Spigot retains the converted header when opening the list`() {
         scenario("1.17.1", roster = true) {
-            api.setPlayerListHeaderAndFooter(join("Alice"), "Hello", "")
+            api.playerLists.show(join("Alice"), "Hello", "")
             advanceTo(1)
             assertEquals(
                 listOf(

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.convertWelcomeOffline
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import dev.tarkan.titlemanager.hud.TitlePacket
@@ -275,7 +276,7 @@ class WelcomeScenarioTest {
         scenario("1.20.4", folder) {
             val guide = MockBukkit.createMockPlugin("Guide")
             val names = listOf("Alice", "Bob", "Cara")
-            val holds = names.associateWith { api.suspendActionbar(guide, join(it, returning = true)) }
+            val holds = names.associateWith { TitleManagerServices.requireFor(guide).actionbars.suspendFor(join(it, returning = true)) }
             advanceTo(2)
             changeWorld("Alice", "away")
             holds.getValue("Alice").close()
@@ -563,7 +564,7 @@ class WelcomeScenarioTest {
         )
         scenario("1.20.4", folder) {
             join("Alice")
-            api.suspendActionbar(MockBukkit.createMockPlugin("Guide"), player("Alice"))
+            TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guide")).actionbars.suspendFor(player("Alice"))
             changeWorld("Alice", "arena")
             advanceTo(2)
             assertEquals("Hello", client("Alice").title)

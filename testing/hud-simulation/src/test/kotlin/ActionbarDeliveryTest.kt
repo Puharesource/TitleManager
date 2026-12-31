@@ -170,7 +170,7 @@ class ActionbarDeliveryTest {
         fun balance(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
         scenario("1.20.4", folder, integrations = balance(10.0)) {
             val alice = join("Alice", returning = true)
-            api.showPersistentActionbar(alice, "Balance %{balance|fixed:0}")
+            api.actionbars.showPersistent(alice, "Balance %{balance|fixed:0}")
             advanceTo(1)
             assertEquals("Balance 10", client("Alice").actionbar)
             changeWorld("Alice", "arena")
@@ -236,8 +236,8 @@ class ActionbarDeliveryTest {
         scenario("1.20.4", folder) {
             val guide = MockBukkit.createMockPlugin("Guide")
             val alice = join("Alice", returning = true, world = "arena")
-            val stale = api.suspendActionbar(guide, alice)
-            val old = api.showPersistentActionbar(alice, "First")
+            val stale = TitleManagerServices.requireFor(guide).actionbars.suspendFor(alice)
+            val old = api.actionbars.showPersistent(alice, "First")
             advanceTo(1)
             command("tm reload")
             disconnect("Alice")
@@ -245,7 +245,7 @@ class ActionbarDeliveryTest {
             assertEquals(alice.uniqueId, again.uniqueId)
             advanceTo(2)
             assertEquals("Lobby", client("Alice").actionbar)
-            api.showPersistentActionbar(again, "Current")
+            api.actionbars.showPersistent(again, "Current")
             advanceTo(3)
             stale.close()
             old.text = "Late"
@@ -274,7 +274,7 @@ class ActionbarDeliveryTest {
         scenario("1.20.4", folder) {
             timing(tps = 10)
             val alice = join("Alice")
-            api.sendActionbar(alice, "Reward", 2.seconds)
+            api.actionbars.send(alice, "Reward", 2.seconds)
             advanceTo(4)
             changeWorld("Alice", "arena")
             val files = ViewerFiles(folder).read()
@@ -306,14 +306,14 @@ class ActionbarDeliveryTest {
             val original = api
             val guide = MockBukkit.createMockPlugin("Guide")
             val shop = MockBukkit.createMockPlugin("Shop")
-            val stale = original.suspendActionbar(guide, alice)
-            val second = original.suspendActionbar(shop, alice)
-            val old = original.showPersistentActionbar(alice, "First")
+            val stale = TitleManagerServices.requireFor(guide).actionbars.suspendFor(alice)
+            val second = TitleManagerServices.requireFor(shop).actionbars.suspendFor(alice)
+            val old = original.actionbars.showPersistent(alice, "First")
             advanceTo(4)
             reload(ViewerFiles(folder).read() + ("actionbar.yml" to "enabled: true\ntext: New"))
             alice.server.pluginManager.disablePlugin(guide)
             old.text = "Edit"
-            val current = original.showPersistentActionbar(alice, "Replacement")
+            val current = original.actionbars.showPersistent(alice, "Replacement")
             advanceTo(40)
             assertEquals(emptyList(), packets("Alice"))
             second.close()
@@ -363,8 +363,8 @@ class ActionbarDeliveryTest {
     fun `API release immediately after a text edit sends only the replacement once`() {
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
-            val suspension = api.suspendActionbar(MockBukkit.createMockPlugin("Guide"), alice)
-            val session = api.showPersistentActionbar(alice, "First")
+            val suspension = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guide")).actionbars.suspendFor(alice)
+            val session = api.actionbars.showPersistent(alice, "First")
             advanceTo(10)
             session.text = "Hello"
             suspension.close()
@@ -385,9 +385,9 @@ class ActionbarDeliveryTest {
         )
         scenario("1.20.4", folder) {
             val alice = join("Alice")
-            val reward = api.showActionbar(alice, "reward")
+            val reward = api.actionbars.show(alice, "reward")
             advanceTo(1)
-            val suspension = api.suspendActionbar(MockBukkit.createMockPlugin("Shop"), alice)
+            val suspension = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).actionbars.suspendFor(alice)
             advanceTo(10)
             suspension.close()
             reward.text = "Late"
@@ -411,10 +411,11 @@ class ActionbarDeliveryTest {
         scenario("1.20.4", folder) {
             timing(tps = 10)
             val shop = MockBukkit.createMockPlugin("Shop")
+            val shopService = TitleManagerServices.requireFor(shop)
             val alice = join("Alice", returning = true).apply { isOp = true }
             val bob = join("Bob", returning = true).apply { isOp = true }
-            val first = api.suspendActionbar(shop, alice)
-            val second = api.suspendActionbar(shop, bob)
+            val first = shopService.actionbars.suspendFor(alice)
+            val second = shopService.actionbars.suspendFor(bob)
             advanceTo(1)
             command("tm a toggle persistent", alice)
             command("tm a toggle welcome", bob)
@@ -443,8 +444,8 @@ class ActionbarDeliveryTest {
         fun balance(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
         scenario("1.20.4", folder, integrations = balance(10.0)) {
             val alice = join("Alice")
-            val suspension = api.suspendActionbar(MockBukkit.createMockPlugin("Shop"), alice)
-            api.showPersistentActionbar(alice, "${'$'}{balance}")
+            val suspension = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).actionbars.suspendFor(alice)
+            api.actionbars.showPersistent(alice, "${'$'}{balance}")
             advanceTo(100)
             assertEquals(0, balanceRequests)
             integrations(balance(20.0))
@@ -462,17 +463,19 @@ class ActionbarDeliveryTest {
             val alice = join("Alice")
             val bob = join("Bob")
             val shop = MockBukkit.createMockPlugin("Shop")
+            val shopService = TitleManagerServices.requireFor(shop)
             val guide = MockBukkit.createMockPlugin("Guide")
-            val stale = api.suspendActionbar(shop, alice)
-            api.suspendActionbar(shop, alice)
-            val first = api.suspendActionbar(guide, alice)
-            val second = api.suspendActionbar(guide, alice)
-            val old = api.showPersistentActionbar(alice, "First")
-            api.sendActionbar(bob, "Independent")
+            val guideService = TitleManagerServices.requireFor(guide)
+            val stale = shopService.actionbars.suspendFor(alice)
+            shopService.actionbars.suspendFor(alice)
+            val first = guideService.actionbars.suspendFor(alice)
+            val second = guideService.actionbars.suspendFor(alice)
+            val old = api.actionbars.showPersistent(alice, "First")
+            api.actionbars.send(bob, "Independent")
             advanceTo(1)
             assertEquals("Independent", client("Bob").actionbar)
-            api.clearActionbar(alice)
-            val current = api.showPersistentActionbar(alice, "Replacement")
+            old.close()
+            val current = api.actionbars.showPersistent(alice, "Replacement")
             advanceTo(2)
             alice.server.pluginManager.disablePlugin(shop)
             first.close()
@@ -500,10 +503,10 @@ class ActionbarDeliveryTest {
         for ((version, adapter, _, _, styled) in references) {
             val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
                 val alice = join("Alice")
-                val first = api.suspendActionbar(MockBukkit.createMockPlugin("Shop"), alice)
-                val second = api.suspendActionbar(MockBukkit.createMockPlugin("Guide"), alice)
+                val first = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).actionbars.suspendFor(alice)
+                val second = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guide")).actionbars.suspendFor(alice)
                 advanceTo(1)
-                api.sendActionbar(alice, "Hello", 5.seconds)
+                api.actionbars.send(alice, "Hello", 5.seconds)
                 advanceTo(60)
                 first.close()
                 first.close()
@@ -528,18 +531,18 @@ class ActionbarDeliveryTest {
         )
         scenario("1.20.4", folder) {
             val alice = join("Alice")
-            val reward = api.showActionbar(alice, "reward")
+            val reward = api.actionbars.show(alice, "reward")
             assertEquals("For %{name}", reward.text)
             advanceTo(1)
             assertEquals("For Alice", client("Alice").actionbar)
-            assertFailsWith<IllegalArgumentException> { api.showActionbar(alice, "missing") }
+            assertFailsWith<IllegalArgumentException> { api.actionbars.show(alice, "missing") }
             reward.text = "Thanks"
             advanceTo(5)
             assertEquals("Thanks", client("Alice").actionbar)
             advanceTo(6)
             assertEquals(null, client("Alice").actionbar)
 
-            val notice = api.showActionbar(alice, "notice")
+            val notice = api.actionbars.show(alice, "notice")
             advanceTo(7)
             notice.text = "Changed"
             advanceTo(8)
@@ -557,12 +560,12 @@ class ActionbarDeliveryTest {
         scenario("1.20.4") {
             timing(tps = 10)
             val alice = join("Alice")
-            val elapsed = api.sendActionbar(alice, "First", 1.seconds)
-            val ticks = api.sendActionbar(join("Bob"), "First", TitleManagerDuration.ticks(20))
+            val elapsed = api.actionbars.send(alice, "First", 1.seconds)
+            val ticks = api.actionbars.send(join("Bob"), "First", TitleManagerDuration.ticks(20))
             advanceTo(5)
             elapsed.text = "Updated"
             ticks.text = "Updated"
-            assertFailsWith<IllegalArgumentException> { api.sendActionbar(alice, "Invalid", TitleManagerDuration.ticks(0)) }
+            assertFailsWith<IllegalArgumentException> { api.actionbars.send(alice, "Invalid", TitleManagerDuration.ticks(0)) }
             advanceTo(10)
             assertEquals("Updated", client("Alice").actionbar)
             advanceTo(11)
@@ -747,7 +750,7 @@ class ActionbarDeliveryTest {
     fun `Spigot diagnostics identify the actionbar fallback after delivery`() {
         scenario("1.17.1") {
             val alice = join("Alice").apply { isOp = true }
-            api.sendActionbar(alice, "Hello")
+            api.actionbars.send(alice, "Hello")
             advanceTo(2)
             assertEquals("Hello", client("Alice").actionbar)
             command("tm diagnostics", alice)
@@ -779,7 +782,7 @@ class ActionbarDeliveryTest {
     @Test
     fun `closing the current actionbar session immediately clears the player's screen`() {
         val trace = scenario("1.20.4") {
-            val session = api.sendActionbar(join("Alice"), "Hello")
+            val session = api.actionbars.send(join("Alice"), "Hello")
             advanceTo(1)
             assertEquals("Hello", client("Alice").actionbar)
             session.close()
@@ -824,13 +827,13 @@ class ActionbarDeliveryTest {
             val trace = scenario(version, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
                 val alice = join("Alice")
                 join("Bob")
-                val first = api.sendActionbar(alice, "Hello")
+                val first = api.actionbars.send(alice, "Hello")
                 advanceTo(1)
                 command("/tm actionbar msg Alice &a&lHello")
                 advanceTo(2)
                 first.close()
                 assertEquals("§a§lHello", client("Alice").actionbar)
-                val latest = api.sendActionbar(alice, "Hello")
+                val latest = api.actionbars.send(alice, "Hello")
                 advanceTo(3)
                 latest.close()
                 assertEquals(null, client("Alice").actionbar)
@@ -844,11 +847,11 @@ class ActionbarDeliveryTest {
         for (version in listOf("1.8.8", "1.20.4")) {
             scenario(version) {
                 val alice = join("Alice")
-                api.showTitle(alice, "Quest", "Active", Timing.createStatic(6000u))
-                api.sendActionbar(alice, "Ready")
+                api.titles.show(alice, "Quest", "Active", Timing.createStatic(6000u))
+                api.actionbars.send(alice, "Ready")
                 advanceTo(51)
                 assertEquals(0.5, client("Alice").actionbarOpacity)
-                api.sendActionbar(alice, "Ready")
+                api.actionbars.send(alice, "Ready")
                 advanceTo(52)
                 val message = ActionbarPacket("Ready", if (version == "1.8.8") 2 else null)
                 assertEquals(listOf(message, message), decoded("Alice").filterIsInstance<ActionbarPacket>())
@@ -870,13 +873,13 @@ class ActionbarDeliveryTest {
         for ((version, adapter, build, hello, _, reset) in references) {
             assertEquals(build, System.getProperty("hud.build.$version"))
             val trace = scenario(version, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
-                val alice = join("Alice")
+                join("Alice")
                 command("tm actionbar msg -persistent Alice Hello")
                 advanceTo(96)
                 assertEquals("Hello", client("Alice").actionbar)
                 assertEquals(1.0, client("Alice").actionbarOpacity)
-                api.clearActionbar(alice)
-                api.clearActionbar(alice)
+                command("tm a clear Alice")
+                command("tm a clear Alice")
                 advanceTo(161)
                 assertEquals(null, client("Alice").actionbar)
             }
@@ -899,7 +902,6 @@ class ActionbarDeliveryTest {
                 assertEquals(0.5, client("Alice").actionbarOpacity)
                 advanceTo(61)
                 assertEquals(null, client("Alice").actionbar)
-                api.clearActionbar(alice)
                 assertEquals(listOf(1L, 11L, 21L, 31L), packets("Alice").map { it.tick })
             }
         }
@@ -944,7 +946,7 @@ class ActionbarDeliveryTest {
                 assertEquals("§a§lHello", client("Alice").actionbar)
                 advanceTo(201)
                 assertEquals(null, client("Alice").actionbar)
-                api.sendActionbar(alice, "\${notice}")
+                api.actionbars.send(alice, "\${notice}")
                 advanceTo(282)
                 assertEquals(null, client("Alice").actionbar)
             }
@@ -993,7 +995,7 @@ class ActionbarDeliveryTest {
         for (version in listOf("1.8.8", "1.20.4")) {
             scenario(version, folder) {
                 val alice = join("Alice")
-                api.showTitle(alice, "Quest", "Active", Timing.createStatic(6000u))
+                api.titles.show(alice, "Quest", "Active", Timing.createStatic(6000u))
                 command("tm amsg -duration=5s -animationMode=hold Alice \${ready}")
                 advanceTo(6)
                 assertEquals("Ready", client("Alice").actionbar)
@@ -1217,7 +1219,7 @@ class ActionbarDeliveryTest {
             join("Bob")
             advanceTo(1)
             assertEquals(emptyList(), packets("Alice"))
-            api.sendActionbar(alice, "&aLegacy")
+            api.actionbars.send(alice, "&aLegacy")
             advanceTo(2)
             assertEquals("§aLegacy", client("Alice").actionbar)
             command("tm amsg Alice &bCommand")
@@ -1319,17 +1321,17 @@ class ActionbarDeliveryTest {
             assertEquals(build, System.getProperty("hud.build.$version"))
             val trace = scenario(version, folder, integrations = values, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
                 val alice = join("Alice")
-                val pulse = api.showPersistentActionbar(alice, "\${pulse}")
+                val pulse = api.actionbars.showPersistent(alice, "\${pulse}")
                 advanceTo(200)
                 assertEquals(40, packets("Alice").size)
-                api.showPersistentActionbar(alice, "Hello")
+                api.actionbars.showPersistent(alice, "Hello")
                 advanceTo(201)
                 pulse.text = "Late"
                 pulse.close()
                 advanceTo(400)
                 assertEquals(50, packets("Alice").size)
                 val guide = MockBukkit.createMockPlugin("Guide")
-                api.suspendActionbar(guide, alice)
+                TitleManagerServices.requireFor(guide).actionbars.suspendFor(alice)
                 advanceTo(600)
                 assertEquals(50, packets("Alice").size)
                 assertEquals(0, balanceRequests)
@@ -1392,13 +1394,13 @@ class ActionbarDeliveryTest {
             command("tm amsg -duration=10t Alice Reward")
             advanceTo(2)
             integrations(balance(20.0))
-            command("tm amsg -persistent Alice Maintenance")
+            val maintenance = api.actionbars.showPersistent(alice, "Maintenance")
             advanceTo(13)
             assertEquals("Maintenance", client("Alice").actionbar)
             integrations(balance(30.0))
-            api.clearActionbar(alice)
+            maintenance.close()
             assertEquals("Balance 30", client("Alice").actionbar)
-            api.clearActionbar(alice)
+            maintenance.close()
             advanceTo(15)
             assertEquals("Balance 30", client("Alice").actionbar)
             assertEquals(
@@ -1434,7 +1436,6 @@ class ActionbarDeliveryTest {
                 changeWorld("Alice", "world")
                 advanceTo(12)
                 assertEquals(null, client("Alice").actionbar)
-                api.clearActionbar(alice)
             }
             trace.assertMatches(Trace(version, adapter, listOf(packet(1, hello), packet(6, styled), packet(7, hello), packet(12, clear))))
         }
@@ -1498,9 +1499,9 @@ class ActionbarDeliveryTest {
         for ((version, adapter, _, hello, styled) in references) {
             val trace = scenario(version, folder, adapter = adapter.takeIf { it == "nms-v1_20_R3" }) {
                 val alice = join("Alice")
-                val first = api.sendActionbar(alice, "Hello")
+                val first = api.actionbars.send(alice, "Hello")
                 advanceTo(51)
-                val latest = api.sendActionbar(alice, "\${notice}")
+                val latest = api.actionbars.send(alice, "\${notice}")
                 advanceTo(53)
                 first.close()
                 advanceTo(107)
@@ -1512,7 +1513,7 @@ class ActionbarDeliveryTest {
                 latest.close()
                 advanceTo(118)
                 assertEquals("§a§lHello", client("Alice").actionbar)
-                val current = api.sendActionbar(alice, "Hello")
+                val current = api.actionbars.send(alice, "Hello")
                 advanceTo(119)
                 current.close()
                 current.close()
@@ -1546,7 +1547,7 @@ class ActionbarDeliveryTest {
         folder.resolve("animations").mkdirs()
         folder.resolve("animations/slow.txt").writeText("[0;80;0]First\n[0;100;0]Last")
         scenario("1.20.4", folder) {
-            api.sendActionbar(join("Alice"), "\${slow}")
+            api.actionbars.send(join("Alice"), "\${slow}")
             advanceTo(60)
             assertEquals("First", client("Alice").actionbar)
             advanceTo(61)

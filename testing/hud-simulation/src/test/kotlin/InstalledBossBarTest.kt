@@ -369,7 +369,7 @@ class InstalledBossBarTest {
             disconnect("Alice")
             val returned = join("Alice")
             assertFailsWith<IllegalArgumentException> { active.hide(alice) }
-            assertFailsWith<IllegalStateException> { api.showBossBar(alice, BossBarDisplay("Old")) }
+            assertFailsWith<IllegalStateException> { api.bossBars.show(alice, BossBarDisplay("Old")) }
             assertTrue(active.isVisible(returned))
             timer.cancel()
             assertFalse(active.isActive)

@@ -1,6 +1,5 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -84,16 +83,16 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
 
             module.operations.clear()
             module.offMainThreadOperations.clear()
 
             playerContext.sendTitle("Threaded Title")
-            api.sendActionbar(player, "Threaded Actionbar")
-            api.setPlayerListHeaderAndFooter(player, "Threaded Header", "Threaded Footer")
-            api.setSidebar(player, "Threaded Sidebar", listOf("Threaded Line"))
+            api.actionbars.send(player, "Threaded Actionbar")
+            api.playerLists.show(player, "Threaded Header", "Threaded Footer")
+            api.sidebars.show(player, "Threaded Sidebar", listOf("Threaded Line"))
             playerContext.setScoreboardValue(1, "Manual Threaded Line")
 
             assertEventually {
@@ -129,15 +128,15 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
 
             module.operations.clear()
             module.offMainThreadOperations.clear()
 
             playerContext.sendTitle("Thread-Safe Title")
-            api.sendActionbar(player, "Thread-Safe Actionbar")
-            api.setPlayerListHeaderAndFooter(player, "Thread-Safe Header", "Thread-Safe Footer")
+            api.actionbars.send(player, "Thread-Safe Actionbar")
+            api.playerLists.show(player, "Thread-Safe Header", "Thread-Safe Footer")
 
             assertEventually {
                 assertTrue(module.offMainThreadOperations.contains("title"), "offMain=${module.offMainThreadOperations}")

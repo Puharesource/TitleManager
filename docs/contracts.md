@@ -67,6 +67,23 @@ The optional [JVM storage library](../minecraft/storage/README.md) has its own [
 
 ## Calls from an installed plugin
 
+The [Java and Kotlin consumers](../scripts/contracts/consumer/bukkit/src/main) check `findFor` and `requireFor` before enable, hold a Player list across `/tm reload`, and verify cleanup when the caller and provider disable. Run just these and the independent [Arena checks](../scripts/contracts/embedded/README.md) with cached dependencies.
+
+```sh
+./gradlew --offline syncPublicMavenRepository preparePluginReleaseJar
+version=$(sed -n 's/^titleManagerJvmVersion=//p' gradle.properties)
+paper=$(sed -n 's/^titleManagerPaperApiVersion=//p' gradle.properties)
+core=$(sed -n 's/^titleManagerCoreVersion=//p' gradle.properties)
+check_consumer() {
+  ./gradlew --offline -Prepository="$PWD/build/maven-repository" \
+    -PpluginJar="$PWD/build/release-assets/TitleManager-$version.jar" \
+    -PtitleManagerJvmVersion="$version" -PtitleManagerCoreVersion="$core" \
+    -PtitleManagerPaperApiVersion="$paper" "$@"
+}
+check_consumer -p scripts/contracts/consumer :bukkit:runPackaged
+check_consumer -p scripts/contracts/embedded verifyArena verifyCoexistence
+```
+
 The Bukkit plugin relocates Kotlin classes inside its JAR. Consumers compile against unshaded signatures. A signature that names a relocated class can compile successfully and then throw `NoSuchMethodError` on first use.
 
 - Use a TitleManager `fun interface` for callbacks across this boundary. For example, [GraphemeStyle](../engine/text/src/commonMain/kotlin/dev/tarkan/titlemanager/engine/text/RichText.kt) keeps the JVM descriptor independent of Kotlin's `Function2`. Kotlin and Java callers can still pass lambdas.

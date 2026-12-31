@@ -31,7 +31,7 @@ test("developer navigation follows the build, plugin setup, working displays and
   await expect(page.locator("#plugin-depend")).toContainText("main: dev.example.levels.LevelUp")
   await next.click()
   await expect(page).toHaveURL("/developers/actionbar/")
-  await expect(page.locator("#send-level")).toContainText("api.sendActionbar")
+  await expect(page.locator("#send-level")).toContainText("api.getActionbars().send")
   await next.click()
   await expect(page.locator("#messages .mc-action")).toContainText("LEVEL UP!")
   await next.click()
@@ -243,18 +243,26 @@ test("all developer samples follow the selected language independently of the bu
   await page.goto("/developers/")
   const programs = page.locator('[data-preference="language"] pre:visible')
   const samples: [string, RegExp, RegExp][] = [
-    ["getting-started", /api.sendActionbar[\s\S]*;/, /api.sendActionbar/],
-    ["api-only", /api.sendActionbar[\s\S]*;/, /api.sendActionbar/],
+    ["getting-started", /api\.getActionbars\(\)\.send[\s\S]*;/, /api\.actionbars\.send/],
+    ["api-only", /api\.getActionbars\(\)\.send[\s\S]*;/, /api\.actionbars\.send/],
     ["boss-bar", /Math.min/, /coerceAtMost/],
     ["timed-messages", /session.setText/, /session.text =/],
-    ["bukkit-service", /var api/, /val api/],
+    [
+      "bukkit-service",
+      /var api = TitleManagerServices\.requireFor/,
+      /val api = TitleManagerServices\.requireFor/,
+    ],
     ["actionbar", /class LevelUp extends/, /class LevelUp :/],
     ["messages", /getConfig\(\)/, /config.getString/],
     ["titles", /Timing.Companion/, /Timing\(200u/],
     ["sidebar", /List.of/, /listOf/],
     ["player-list", /player.getName\(\)/, /player.name/],
     ["sessions", /session::close/, /session.close\(\)/],
-    ["optional", /getPluginManager\(\)/, /server.pluginManager/],
+    [
+      "optional",
+      /var api = TitleManagerServices\.findFor/,
+      /TitleManagerServices\.findFor\(this\)\s+\} else null/,
+    ],
   ]
   await choose(page, "gradle", "xml")
   await expect(page.locator("#gradle-xml")).toContainText("<scope>provided</scope>")
@@ -400,7 +408,7 @@ test("documentation starts with an audience choice and direct routes to common t
   await page.keyboard.press("Escape")
   await audiences.getByRole("link", { name: "Developers" }).click()
   await expect(page).toHaveURL("/developers/getting-started/")
-  await expect(page.locator("#first-call")).toContainText("api.sendActionbar")
+  await expect(page.locator("#first-call")).toContainText("api.getActionbars().send")
   await expect(page.locator(".mc-action")).toContainText("LEVEL 32")
   await expect(page.locator('article a[rel="next"]')).toHaveAttribute("href", "/developers/")
   await page.goBack()

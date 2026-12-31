@@ -22,7 +22,7 @@ class SharedAnimationTest {
             val names = listOf("Alice", "Bob")
             for (name in names) {
                 val player = join(name)
-                live.watch(name, heading) { api.setPlayerListHeaderAndFooter(player, "#${it.plainText()}", "") }
+                live.watch(name, heading) { api.playerLists.show(player, "#${it.plainText()}", "") }
             }
             fun headers() = names.map { client(it).apply { playerListOpen = true }.playerList!!.header }
             advanceTo(4)
@@ -51,8 +51,8 @@ class SharedAnimationTest {
                     for (name in names) {
                         val player = join(name)
                         val text = "Team \${pulse}"
-                        api.setPlayerListHeaderAndFooter(player, text, text)
-                        api.setSidebar(player, text, listOf(text))
+                        api.playerLists.show(player, text, text)
+                        api.sidebars.show(player, text, listOf(text))
                     }
                     for ((tick, expected) in listOf(1L to "Team Blue", 6L to "Team Gold", 10L to "Team Blue")) {
                         advanceTo(tick)
@@ -80,7 +80,7 @@ class SharedAnimationTest {
                 fun start(name: String, world: String, colors: String) {
                     val heading = "\${shine:[0;4;0][$colors]ABC}"
                     val footer = "\${cycle:[0;200;0]sunset}Line"
-                    api.setPlayerListHeaderAndFooter(join(name, world = world), heading, footer)
+                    api.playerLists.show(join(name, world = world), heading, footer)
                 }
                 fun list(name: String) = client(name).apply { playerListOpen = true }.playerList!!
                 start("Alice", "world", "&3;&b")
@@ -116,7 +116,7 @@ class SharedAnimationTest {
             scenario("1.20.4", folder, integrations = ranks) {
                 val heading = "\${pulse} %{name} %{world} %hud_rank%"
                 for ((name, world) in listOf("Alice" to "world", "Bob" to "island")) {
-                    api.setPlayerListHeaderAndFooter(join(name, world = world), heading, "")
+                    api.playerLists.show(join(name, world = world), heading, "")
                 }
                 fun heading(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
                 advanceTo(1)
@@ -140,21 +140,21 @@ class SharedAnimationTest {
                 val frame = "\${pulse}"
                 val alice = join("Alice")
                 val bob = join("Bob")
-                api.setPlayerListHeaderAndFooter(alice, frame, frame)
-                api.setPlayerListHeaderAndFooter(bob, frame, frame)
+                api.playerLists.show(alice, frame, frame)
+                api.playerLists.show(bob, frame, frame)
                 advanceTo(2)
-                api.setPlayerListHeaderAndFooter(alice, "Fixed", "")
+                api.playerLists.show(alice, "Fixed", "")
                 advanceTo(6)
                 fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
                 assertEquals("Fixed", header("Alice"))
                 assertEquals("Gold", header("Bob"))
                 disconnect("Bob")
                 advanceTo(9)
-                api.setPlayerListHeaderAndFooter(alice, frame, frame)
+                api.playerLists.show(alice, frame, frame)
                 advanceTo(11)
                 assertEquals("Blue", header("Alice"))
                 reload(mapOf("advanced.yml" to "usingConfig: false\n", path to "[4]Red\n[4]Green\n"))
-                api.setPlayerListHeaderAndFooter(alice, frame, frame)
+                api.playerLists.show(alice, frame, frame)
                 advanceTo(13)
                 assertEquals("Red", header("Alice"))
                 advanceTo(17)
@@ -175,7 +175,7 @@ class SharedAnimationTest {
         val trace = scenario("1.20.4") {
             val names = listOf("Alice", "Bob")
             for (name in names) {
-                api.setPlayerListHeaderAndFooter(
+                api.playerLists.show(
                     join(name),
                     "\${gradient:[0;200;0][sunset]ABC}",
                     "\${cgradient:[0;200;0][sunset]ABC}",

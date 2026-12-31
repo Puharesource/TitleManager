@@ -1,6 +1,6 @@
 import com.destroystokyo.paper.profile.ProfileProperty
 import dev.tarkan.titlemanager.bukkit.api.HudText
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.Timing
@@ -26,7 +26,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
         val server = MockBukkit.mock()
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val title = HudText.parse("<font:hud:heading><!shadow>A<sprite:block/stone>B</!shadow></font>")
             for (protocol in listOf(772, 773)) {
                 val titles = ConcurrentLinkedQueue<Component>()
@@ -37,7 +37,7 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                     }
                 }
                 server.addPlayer(player)
-                api.showTitle(player, title)
+                api.titles.show(player, title)
                 val image = Component.`object`(ObjectContents.sprite(Key.key("block/stone")))
                 val expected = if (protocol == 772) {
                     Component.text("AStoneB")
@@ -163,8 +163,8 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                     }
                 }
                 server.addPlayer(player)
-                val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-                api.showTitle(player, title)
+                val api = TitleManagerServices.requireFor(plugin)
+                api.titles.show(player, title)
                 fun sprite(atlas: String, key: String) = Component.`object`(ObjectContents.sprite(Key.key(atlas), Key.key(key)))
                 val expected = Component.text("A")
                     .append(sprite(items, "item/diamond"))
@@ -197,13 +197,13 @@ class InlineTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                 }
             }
             server.addPlayer(player)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val uuid = UUID.fromString("12345678-1234-1234-1234-123456789abc")
             val title = HudText.parse(
                 """A<sprite:block/stone><sprite:items:"hud:item/ruby"><head:Alice:false><head:$uuid><head:entity/player/wide/steve>""" +
                     """<head:"hud:skins/ruby":false>B""",
             )
-            api.showTitle(player, title)
+            api.titles.show(player, title)
             val expected = Component.text("A")
                 .append(Component.`object`(ObjectContents.sprite(Key.key("block/stone"))))
                 .append(Component.`object`(ObjectContents.sprite(Key.key("items"), Key.key("hud:item/ruby"))))

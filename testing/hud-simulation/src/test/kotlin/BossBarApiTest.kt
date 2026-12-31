@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.hud.BossBarEffects
@@ -27,8 +28,9 @@ class BossBarApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val owner = MockBukkit.createMockPlugin("Quest")
-                val broadcast = api.broadcastBossBar(owner, "progress")
-                val personal = api.showBossBar(owner, alice, "progress")
+                val service = TitleManagerServices.requireFor(owner)
+                val broadcast = service.bossBars.broadcast("progress")
+                val personal = service.bossBars.show(alice, "progress")
                 val bob = join("Bob")
                 assertTrue(broadcast.isActive)
                 assertFalse(broadcast.isVisible(alice))
@@ -52,9 +54,9 @@ class BossBarApiTest {
             scenario("1.9", folder) {
                 val alice = join("Alice")
                 val owner = MockBukkit.createMockPlugin("Shop")
-                val sale = api.broadcastBossBar(owner, "progress", BossBarOptions("Sale", progress = 75.0))
-                val offer = api.showBossBar(
-                    owner,
+                val service = TitleManagerServices.requireFor(owner)
+                val sale = service.bossBars.broadcast("progress", BossBarOptions("Sale", progress = 75.0))
+                val offer = service.bossBars.show(
                     alice,
                     "progress",
                     BossBarOptions("Coupon", TitleManagerDuration.ticks(20), 30.0, BossBarColor.RED),
@@ -82,10 +84,11 @@ class BossBarApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val shop = MockBukkit.createMockPlugin("Shop")
+                val shopService = TitleManagerServices.requireFor(shop)
                 val guide = MockBukkit.createMockPlugin("Guide")
-                val broadcast = api.broadcastBossBar(shop, "progress", BossBarOptions("Sale", fog = true))
-                val personal = api.showBossBar(shop, alice, "progress", BossBarOptions("Coupon", darkenSky = true))
-                val quest = api.broadcastBossBar(guide, "progress", BossBarOptions("Quest", playMusic = true))
+                val broadcast = shopService.bossBars.broadcast("progress", BossBarOptions("Sale", fog = true))
+                val personal = shopService.bossBars.show(alice, "progress", BossBarOptions("Coupon", darkenSky = true))
+                val quest = TitleManagerServices.requireFor(guide).bossBars.broadcast("progress", BossBarOptions("Quest", playMusic = true))
                 val before = client("Alice").bossBars
                 assertEquals(listOf("Coupon", "Quest"), before.map { it.text })
                 assertEquals(BossBarEffects(darkenSky = true, playMusic = true), client("Alice").bossBarEffects)
@@ -97,7 +100,7 @@ class BossBarApiTest {
                 assertEquals(before.last(), client("Alice").bossBars.single())
                 assertEquals(BossBarEffects(playMusic = true), client("Alice").bossBarEffects)
                 assertEquals(count + 1, packets("Alice").size)
-                assertFailsWith<IllegalArgumentException> { api.broadcastBossBar(shop, "progress") }
+                assertFailsWith<IllegalStateException> { shopService.bossBars.broadcast("progress") }
             }
         }
     }
@@ -108,12 +111,13 @@ class BossBarApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val shop = MockBukkit.createMockPlugin("Shop")
-                val old = JavaBossBarCaller.offer(api, shop, alice)
+                val shopService = TitleManagerServices.requireFor(shop)
+                val old = JavaBossBarCaller.offer(shopService, alice)
                 val sale = client("Alice").bossBars.single()
                 assertEquals("Sale", sale.text)
                 assertEquals("GREEN", sale.color)
                 assertEquals(0.25f, sale.progress)
-                val current = api.broadcastBossBar(shop, "progress")
+                val current = shopService.bossBars.broadcast("progress")
                 current.setText("New")
                 current.setColor(BossBarColor.YELLOW)
                 current.setProgress(75.0)
@@ -142,7 +146,8 @@ class BossBarApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val guide = MockBukkit.createMockPlugin("Guide")
-                val (group, personal) = JavaBossBarCaller.start(api, guide, alice)
+                val guideService = TitleManagerServices.requireFor(guide)
+                val (group, personal) = JavaBossBarCaller.start(guideService, alice)
                 advanceTo(10)
                 reload(settings(definition.replace("Hunt", "Race").replace("1s", "2h")))
                 join("Bob")
@@ -155,7 +160,7 @@ class BossBarApiTest {
                 assertTrue(group.isVisible(alice))
                 assertEquals("Group", client("Alice").bossBars.single().text)
                 assertEquals(emptyList(), client("Bob").bossBars)
-                val named = api.broadcastBossBar(guide, listOf(alice), "progress")
+                val named = guideService.bossBars.broadcast(listOf(alice), "progress")
                 reload(settings("other: {type: controlled, text: Other}"))
                 assertFalse(named.isActive)
                 assertEquals(emptyList(), client("Alice").bossBars)
@@ -169,12 +174,12 @@ class BossBarApiTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
-                val guide = MockBukkit.createMockPlugin("Guide")
-                val quest = api.showBossBar(guide, alice, "progress")
-                assertFailsWith<IllegalArgumentException> { api.broadcastBossBar(guide, emptyList(), "progress") }
-                assertFailsWith<IllegalArgumentException> { api.broadcastBossBar(guide, " ", BossBarOptions("Oops")) }
-                assertFailsWith<IllegalArgumentException> { api.showBossBar(guide, alice, "missing") }
-                assertFailsWith<IllegalArgumentException> { api.showBossBar(guide, alice, "progress", BossBarOptions("")) }
+                val bars = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guide")).bossBars
+                val quest = bars.show(alice, "progress")
+                assertFailsWith<IllegalArgumentException> { bars.broadcast(emptyList(), "progress") }
+                assertFailsWith<IllegalArgumentException> { bars.broadcast(" ", BossBarOptions("Oops")) }
+                assertFailsWith<IllegalArgumentException> { bars.show(alice, "missing") }
+                assertFailsWith<IllegalArgumentException> { bars.show(alice, "progress", BossBarOptions("")) }
                 assertFailsWith<IllegalArgumentException> { BossBarOptions("Oops", TitleManagerDuration.ticks(0)) }
                 assertFailsWith<IllegalArgumentException> { quest.setProgress(Double.NaN) }
                 assertTrue(quest.isVisible(alice))
@@ -183,10 +188,10 @@ class BossBarApiTest {
             }
             scenario("1.8.8", folder) {
                 val alice = join("Alice")
-                val guide = MockBukkit.createMockPlugin("Guide")
-                assertFailsWith<UnsupportedOperationException> { api.showBossBar(guide, alice, "progress") }
+                val bars = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guide")).bossBars
+                assertFailsWith<UnsupportedOperationException> { bars.show(alice, "progress") }
                 assertFailsWith<UnsupportedOperationException> {
-                    api.broadcastBossBar(guide, "progress", BossBarOptions("Quest"))
+                    bars.broadcast("progress", BossBarOptions("Quest"))
                 }
                 assertEquals(emptyList(), client("Alice").bossBars)
             }

@@ -186,7 +186,7 @@ class SidebarDeliveryTest {
         for ((version, limit) in mapOf("1.8.8" to 32, "1.13" to 128, "1.17.1" to 128)) {
             scenario(version) {
                 val long = "Q".repeat(limit + 1)
-                api.setSidebar(join("Alice"), long, listOf(long, long))
+                api.sidebars.show(join("Alice"), long, listOf(long, long))
                 advanceTo(3)
                 val warning = assertNotNull(hudWarning)
                 assertContains(warning, "sidebar heading")
@@ -203,7 +203,7 @@ class SidebarDeliveryTest {
             val prefix = "A".repeat(64)
             val suffix = "B".repeat(64)
             val alice = join("Alice")
-            api.setSidebar(alice, "Stats", listOf(prefix, prefix + "B", prefix + suffix))
+            api.sidebars.show(alice, "Stats", listOf(prefix, prefix + "B", prefix + suffix))
             advanceTo(3)
             assertEquals(listOf(prefix + suffix, prefix + "B", prefix), client("Alice").sidebar!!.rows.map { it.text })
             assertNull(hudWarning)
@@ -219,7 +219,7 @@ class SidebarDeliveryTest {
             scenario(version) {
                 val alice = join("Alice")
                 join("Bob")
-                val first = api.setSidebar(alice, "Stats", listOf("End", "", "End", "Start"))
+                val first = api.sidebars.show(alice, "Stats", listOf("End", "", "End", "Start"))
                 advanceTo(2)
                 assertEquals(
                     Sidebar(
@@ -236,11 +236,11 @@ class SidebarDeliveryTest {
                 val count = packets("Alice").size
                 advanceTo(100)
                 assertEquals(count, packets("Alice").size, "unchanged rows")
-                api.setSidebar(alice, "Next", listOf("End"))
+                val session = api.sidebars.show(alice, "Next", listOf("End"))
                 first.close()
                 advanceTo(102)
                 assertEquals(Sidebar("Next", listOf(SidebarRow("End", 0))), client("Alice").sidebar)
-                api.clearSidebar(alice)
+                session.close()
                 advanceTo(104)
                 assertNull(client("Alice").sidebar)
                 val objectives = decoded("Alice").filterIsInstance<SidebarPacket.Objective>().filter { it.mode != 2 }
@@ -259,7 +259,7 @@ class SidebarDeliveryTest {
             scenario(version) {
                 val alice = join("Alice")
                 val line = "P".repeat(limit) + "S".repeat(limit) + "!"
-                api.setSidebar(alice, "H".repeat(limit * 2 + 1), listOf(line))
+                api.sidebars.show(alice, "H".repeat(limit * 2 + 1), listOf(line))
                 advanceTo(2)
                 val team = decoded("Alice").filterIsInstance<SidebarPacket.Team>().last()
                 assertEquals("H".repeat(2 * limit), client("Alice").sidebar!!.title)
@@ -276,7 +276,7 @@ class SidebarDeliveryTest {
                 val split = "a".repeat(limit - 1)
                 val styled = "b".repeat(limit - 4)
                 val heading = "H".repeat(limit * 2 - 1)
-                api.setSidebar(join("Alice"), heading + "&aX", listOf(split + "&aNext", "&a&l" + styled + "Bold"))
+                api.sidebars.show(join("Alice"), heading + "&aX", listOf(split + "&aNext", "&a&l" + styled + "Bold"))
                 advanceTo(2)
                 assertEquals(heading, client("Alice").sidebar!!.title)
                 val updates = decoded("Alice").filterIsInstance<SidebarPacket.Team>().filter { it.mode == 2 }
@@ -296,9 +296,9 @@ class SidebarDeliveryTest {
             for (version in versions) {
                 scenario(version, config) {
                     val alice = join("Alice").apply { isOp = true }
-                    val session = api.setSidebar(alice, "Full", List(15) { "Row" })
+                    val session = api.sidebars.show(alice, "Full", List(15) { "Row" })
                     advanceTo(2)
-                    assertFailsWith<IllegalArgumentException> { api.setSidebar(alice, "Overflow", List(16) { "" }) }
+                    assertFailsWith<IllegalArgumentException> { api.sidebars.show(alice, "Overflow", List(16) { "" }) }
                     assertEquals((14 downTo 0).toList(), client("Alice").sidebar!!.rows.map { it.score })
                     command("tm sidebar toggle", alice)
                     advanceTo(4)
@@ -320,9 +320,9 @@ class SidebarDeliveryTest {
         for (version in versions) {
             fun run(adapter: String?) = scenario(version, adapter = adapter) {
                 val alice = join("Alice")
-                api.setSidebar(alice, "Stats", listOf("TitleManager"))
+                val session = api.sidebars.show(alice, "Stats", listOf("TitleManager"))
                 advanceTo(2)
-                api.clearSidebar(alice)
+                session.close()
             }
             val automatic = run(null)
             run(null).assertMatches(automatic)

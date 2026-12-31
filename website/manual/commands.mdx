@@ -70,7 +70,7 @@ Put lifetime flags before the player or broadcast message. With no flags, Minecr
 
 - `-duration` starts with the first displayed frame and clears the Actionbar at the deadline by default (`-expiration=clear`).
 - Add `-expiration=fade` to stop refreshing at the deadline. Minecraft removes the message about three seconds after the last update. For a static five-second message, the last refresh is usually at four seconds, so the message disappears around seven seconds.
-- Use `-persistent` to keep a message visible until another message replaces it or a plugin calls `api.clearActionbar(player)`.
+- Use `-persistent` to keep a message visible until another message replaces it or an administrator runs `/tm actionbar clear <player>`.
 
 Timed and persistent messages refresh unchanged text about once per second. Animations loop by default
 (`-animationMode=loop`). Add `-animationMode=hold` to keep the last frame and continue updating its placeholders.

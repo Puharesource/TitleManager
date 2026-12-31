@@ -102,7 +102,7 @@ class SidebarValueDeliveryTest {
                     assertContains(warning, "cannot style")
                     assertContains(warning, "scores remain visible")
                 }
-                val replacement = api.setSidebar(alice, "Next", listOf("Native"))
+                val replacement = api.sidebars.show(alice, "Next", listOf("Native"))
                 advanceTo(10)
                 assertEquals(listOf(SidebarRow("Native", 0)), client("Alice").sidebar!!.rows)
                 replacement.close()
