@@ -193,7 +193,7 @@ class AnnouncementScenarioTest {
     @Test
     fun `concurrent schedules only look up ranks for delivered chat, with no backlog after cancellation and removal`(@TempDir folder: File) {
         fun schedules(count: Int) = "schedules:\n" + (1..count).joinToString("\n") { id ->
-            "  event$id: {initialDelay: 5t, interval: 10t, messages: [{delay: 4t, chat: ['Event $id %{papi:hud_rank}']}]}"
+            "  event$id: {initialDelay: 5t, interval: 10t, persistSelection: true, messages: [{id: tip, delay: 4t, chat: ['Event $id %{papi:hud_rank}']}]}"
         }
         folder.schedule(schedules(12))
         val names = (1..100).map { "Player$it" }
