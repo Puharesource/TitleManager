@@ -79,10 +79,10 @@ class ConfigurationManager private constructor(
 
     internal val sources = ConfigurationSources()
     internal val transformationIds = transformations?.identities().orEmpty()
-    internal val inputs = ConfigurationInputs(dataFolder)
-    internal val sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
-    internal val announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
-    internal val integrationsFile = inputs[HOOKS_CONFIGURATION_FILE_NAME]
+    internal val inputs: ConfigurationInputs
+    internal val sidebarFile: String
+    internal val announcementsFile: String
+    internal val integrationsFile: String
     internal val namedStyles: NamedStyles
     internal val retiredAdvancedSettings: List<String>
     internal val global: GlobalConfiguration?
@@ -115,7 +115,12 @@ class ConfigurationManager private constructor(
     internal val warnings: List<String>
 
     init {
-        val migration = LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded(inputs)
+        val initial = ConfigurationInputs(dataFolder)
+        val migration = LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded(initial)
+        inputs = if (migration is LegacyConfigurationMigrationResult.Migrated) ConfigurationInputs(dataFolder) else initial
+        sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
+        announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
+        integrationsFile = inputs[HOOKS_CONFIGURATION_FILE_NAME]
         rejectLegacyScriptsDirectory(dataFolder)
 
         val existing = inputs.supplied.isNotEmpty() || migration is LegacyConfigurationMigrationResult.Migrated ||
