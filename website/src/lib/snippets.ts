@@ -65,6 +65,6 @@ export function languageSamples(java: string, kotlin: string) {
 }
 export function serviceSamples(plugin = "plugin") {
   const imports = "import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices"
-  const service = `api = TitleManagerServices.require(${plugin})`
+  const service = `api = TitleManagerServices.requireFor(${plugin})`
   return languageSamples(imports + ";\n\nvar " + service + ";", imports + "\n\nval " + service)
 }

@@ -490,7 +490,7 @@ with no roster packets and a static title. Run one automatic route at a time.
 ./gradlew --offline :testing:hud-simulation:test --tests HelloScenarioTest.hello_1_20_4 --rerun
 ```
 
-Each calls `TitleManagerApi.showTitle` with `Hello`, an empty subtitle and
+Each calls `api.titles.show` with `Hello`, an empty subtitle and
 a duration of 2,500 ms. The plugin adds one second of stay, so Alice receives
 timings (0, 70, 0), title and subtitle at tick 1. The title stays fully
 visible through tick 70 and clears at tick 71. [TitleReferenceTest](src/test/kotlin/TitleReferenceTest.kt)

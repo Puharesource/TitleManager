@@ -179,7 +179,7 @@ class WorkScenarioTest {
             advanceTo(11)
             assertEquals("Island", header("Alice"))
             assertEquals("§aWelcome", header("Bob"))
-            api.setPlayerListHeaderAndFooter(alice, "Island", "Lobby")
+            api.playerLists.show(alice, "Island", "Lobby")
             advanceTo(14)
             assertEquals("Island", header("Alice"))
             reload(inputs("News"))
@@ -201,8 +201,8 @@ class WorkScenarioTest {
         val trace = scenario("1.20.4") {
             for (name in listOf("Alice", "Bob")) {
                 val player = join(name)
-                api.setPlayerListHeaderAndFooter(player, "[2]&aHello", "Lobby")
-                api.setSidebar(player, "Stats", listOf("Coins", "", "Coins"))
+                api.playerLists.show(player, "[2]&aHello", "Lobby")
+                api.sidebars.show(player, "Stats", listOf("Coins", "", "Coins"))
             }
             advanceTo(2)
             // One minute per tick crosses even a UInt millisecond deadline.
@@ -232,8 +232,8 @@ class WorkScenarioTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val frame = $$"${repeat}"
-                api.setPlayerListHeaderAndFooter(alice, frame, "")
-                api.setSidebar(alice, frame, listOf(frame))
+                api.playerLists.show(alice, frame, "")
+                api.sidebars.show(alice, frame, listOf(frame))
                 advanceTo(12)
                 val client = client("Alice").apply { playerListOpen = true }
                 assertEquals("Blue", client.playerList!!.header)
@@ -258,7 +258,7 @@ class WorkScenarioTest {
     fun `a static Player list has one initial delivery and no recurring work`() {
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
-            api.setPlayerListHeaderAndFooter(alice, "Hello", "")
+            api.playerLists.show(alice, "Hello", "")
             advanceTo(1)
             assertEquals(listOf(PlayerListPacket.HeaderFooter("Hello", "")), decoded("Alice"))
             advanceTo(1200)
@@ -275,7 +275,7 @@ class WorkScenarioTest {
     fun `a quiet Player list still expands placeholders before a rank change reaches the client`() {
         val guest = IntegrationResponses(ranks = mapOf("Alice" to "Guest"))
         val trace = scenario("1.20.4", integrations = guest) {
-            api.setPlayerListHeaderAndFooter(join("Alice"), "%hud_rank%", "%{name}")
+            api.playerLists.show(join("Alice"), "%hud_rank%", "%{name}")
             advanceTo(25)
             assertEquals("Guest", client("Alice").apply { playerListOpen = true }.playerList!!.header)
             integrations(IntegrationResponses(ranks = mapOf("Alice" to "Guide")))
@@ -297,8 +297,8 @@ class WorkScenarioTest {
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
             val bob = join("Bob")
-            api.setSidebar(alice, "Stats", listOf("Coins"))
-            api.setPlayerListHeaderAndFooter(bob, "Hello", "")
+            api.sidebars.show(alice, "Stats", listOf("Coins"))
+            api.playerLists.show(bob, "Hello", "")
             advanceTo(2)
             assertEquals("Stats", client("Alice").sidebar!!.title)
             assertEquals("Coins", client("Alice").sidebar!!.rows.single().text)
@@ -323,11 +323,11 @@ class WorkScenarioTest {
         )) {
             fun run() = scenario(version, adapter = adapter) {
                 val alice = join("Alice")
-                api.showTitle(alice, "Quest", "Active", Timing.createStatic(6000u))
-                api.sendActionbar(alice, "Hello")
+                api.titles.show(alice, "Quest", "Active", Timing.createStatic(6000u))
+                api.actionbars.send(alice, "Hello")
                 advanceTo(51)
                 assertEquals(0.5, client("Alice").actionbarOpacity)
-                api.sendActionbar(alice, "Hello")
+                api.actionbars.send(alice, "Hello")
                 advanceTo(52)
                 assertEquals(1.0, client("Alice").actionbarOpacity)
                 advanceTo(111)

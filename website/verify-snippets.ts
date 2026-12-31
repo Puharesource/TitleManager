@@ -111,8 +111,8 @@ for (const lang of ["java", "kotlin"]) {
     java ? "java/JavaSamples.java" : "kotlin/KotlinSamples.kt",
     imports.join(java ? ";\n" : "\n") +
       (java
-        ? ";\nclass JavaSamples extends JavaPlugin { TitleManagerApi api;"
-        : "\nclass KotlinSamples : JavaPlugin() { lateinit var api: TitleManagerApi") +
+        ? ";\nclass JavaSamples extends JavaPlugin { TitleManager api;"
+        : "\nclass KotlinSamples : JavaPlugin() { lateinit var api: TitleManager") +
       "\n" +
       methods[lang].join("\n") +
       "\n}",

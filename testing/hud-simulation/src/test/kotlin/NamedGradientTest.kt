@@ -20,7 +20,7 @@ class NamedGradientTest {
         withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
             scenario("1.20.4", dataDirectory = folder) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(
+                api.playerLists.show(
                     alice,
                     "\${gradient:[0;200;0][fade]A🚀B}",
                     "\${cgradient:[0;200;0][fade]A🚀B}",
@@ -75,8 +75,8 @@ class NamedGradientTest {
         withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
             scenario("1.20.4", dataDirectory = folder) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, "\${cycle:[0;200;0]aurora}Go", "\${gradient:[0;200;0][aurora]Go}")
-                api.setSidebar(alice, "\${cgradient:[0;200;0][aurora]Welcome}", listOf("row"))
+                api.playerLists.show(alice, "\${cycle:[0;200;0]aurora}Go", "\${gradient:[0;200;0][aurora]Go}")
+                api.sidebars.show(alice, "\${cgradient:[0;200;0][aurora]Welcome}", listOf("row"))
 
                 // Color.js reference samples after reducing chroma at fixed lightness and hue.
                 val pink = "§x§f§f§6§a§9§0"
@@ -106,7 +106,7 @@ class NamedGradientTest {
         for (version in listOf("1.8.8", "1.20.4")) {
             scenario(version) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[aurora]Welcome}", "")
+                api.playerLists.show(alice, "\${cgradient:[aurora]Welcome}", "")
                 advanceTo(1)
                 val expected = if (version == "1.8.8") {
                     "§dW§9e§3lco§9m§de"
@@ -129,8 +129,8 @@ class NamedGradientTest {
             scenario(version) {
                 val alice = join("Alice")
                 // Hold the first color through the Bukkit handoff at 50 ms.
-                api.setPlayerListHeaderAndFooter(alice, "\${cgradient:[0;200;0][aurora]Welcome}", "\${gradient:[0;200;0][aurora]Welcome}")
-                api.setSidebar(alice, "\${cycle:[0;200;0]aurora}Welcome", listOf("row"))
+                api.playerLists.show(alice, "\${cgradient:[0;200;0][aurora]Welcome}", "\${gradient:[0;200;0][aurora]Welcome}")
+                api.sidebars.show(alice, "\${cycle:[0;200;0]aurora}Welcome", listOf("row"))
                 advanceTo(1)
                 val legacy = version == "1.8.8" || version == "1.15.2"
                 val hud = client("Alice").apply { playerListOpen = true }

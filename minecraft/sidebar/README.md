@@ -73,7 +73,7 @@ Import `TitleManagerServices` from `dev.tarkan.titlemanager.bukkit.api` and the 
 - Call `changed` after changing the value for a provider name and optional argument. The session rereads subscribed inputs and keeps the original animation timeline. Timed fields supply the delay to their next frame. The plugin samples once at the current elapsed time after a stall. Static content schedules nothing.
 - Call `update` with a complete Definition to start its timeline at zero on the same objective. It reuses unchanged converted fields and removes obsolete scores. Call `show` again to claim a fresh objective even for identical content. Close the handle to end the session early. Replacement, disconnect and owner disable invalidate old handles. A configuration reload preserves the installed handle and its timeline.
 - Check `support.level` and `support.reason` after applying a Definition. A degraded result reports fallback or truncation encountered during that call. Later frame warnings also appear in HUD diagnostics. An unavailable route throws `UnsupportedOperationException` before providers run.
-- Existing `TitleManagerApi.setSidebar(player, title, lines)` and `setSidebar(player, sidebar)` keep their formatted strings and configured refresh policy. Use the first for legacy bottom-first lines and the second for structured top-first rows. Definition strings are literal.
+- `sidebars.show(player, title, lines)` and `sidebars.show(player, sidebar)` keep their formatted strings and configured refresh policy. Use the first for legacy bottom-first lines and the second for structured top-first rows. Definition strings are literal.
 
 ## Installed configurations and previews
 

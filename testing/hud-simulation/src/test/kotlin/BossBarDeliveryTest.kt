@@ -17,8 +17,8 @@ class BossBarDeliveryTest {
         for (version in listOf("1.8", "1.8.3", "1.8.8")) {
             scenario(version) {
                 val alice = join("Alice").apply { isOp = true }
-                assertFailsWith<UnsupportedOperationException> { api.showBossBar(alice, BossBarDisplay("Quest")) }
-                api.sendActionbar(alice, "Ready")
+                assertFailsWith<UnsupportedOperationException> { api.bossBars.show(alice, BossBarDisplay("Quest")) }
+                api.actionbars.send(alice, "Ready")
                 advanceTo(2)
                 assertEquals("Ready", client("Alice").actionbar)
                 command("tm diagnostics", alice)
@@ -53,8 +53,8 @@ class BossBarDeliveryTest {
             val alice = join("Alice")
             join("Bob")
             val initial = BossBarDisplay("Quest")
-            val first = api.showBossBar(alice, initial)
-            val second = api.showBossBar(alice, initial.copy(text = "Shop"))
+            val first = api.bossBars.show(alice, initial)
+            val second = api.bossBars.show(alice, initial.copy(text = "Shop"))
             assertEquals(listOf("Quest", "Shop"), client("Alice").bossBars.map { it.text })
             first.update(initial.copy())
             advanceTo(200)
@@ -83,7 +83,7 @@ class BossBarDeliveryTest {
             val trace = scenario(version) {
                 val alice = join("Alice")
                 val plain = BossBarDisplay("Quest")
-                val bar = api.showBossBar(alice, plain)
+                val bar = api.bossBars.show(alice, plain)
                 assertEquals(BossBarEffects(), client("Alice").bossBarEffects)
                 bar.update(plain.copy(darkenSky = true))
                 assertEquals(BossBarEffects(darkenSky = true), client("Alice").bossBarEffects)
@@ -94,7 +94,7 @@ class BossBarDeliveryTest {
                 bar.update(plain.copy(fog = true))
                 assertEquals(BossBarEffects(playMusic = linked, fog = true), client("Alice").bossBarEffects)
                 bar.update(plain)
-                val other = api.showBossBar(alice, plain.copy(darkenSky = true))
+                val other = api.bossBars.show(alice, plain.copy(darkenSky = true))
                 bar.update(plain.copy(fog = true))
                 bar.close()
                 assertEquals(BossBarEffects(darkenSky = true), client("Alice").bossBarEffects)
@@ -116,7 +116,7 @@ class BossBarDeliveryTest {
             val alice = join("Alice").apply { isOp = true }
             alice.server.createBossBar("Outside", BarColor.RED, BarStyle.SOLID).addPlayer(alice)
             var display = BossBarDisplay("Quest")
-            val bar = api.showBossBar(alice, display)
+            val bar = api.bossBars.show(alice, display)
             display = display.copy(text = "§aReady")
             bar.update(display)
             assertEquals("§aReady", client("Alice").bossBars.last().text)
@@ -149,7 +149,7 @@ class BossBarDeliveryTest {
             val trace = scenario("1.20.4", adapter = adapter) {
                 val alice = join("Alice")
                 val plain = BossBarDisplay("Quest")
-                val session = api.showBossBar(alice, plain)
+                val session = api.bossBars.show(alice, plain)
                 assertEquals("Quest", client("Alice").bossBars.single().text)
                 session.update(plain.copy(darkenSky = true))
                 session.update(plain)
@@ -175,7 +175,7 @@ class BossBarDeliveryTest {
             val trace = scenario(target.version) {
                 val alice = join("Alice")
                 val plain = BossBarDisplay("Quest")
-                val bar = api.showBossBar(alice, plain)
+                val bar = api.bossBars.show(alice, plain)
                 val display = plain.copy(
                     text = "Done",
                     progress = 50.0,
@@ -213,7 +213,7 @@ class BossBarDeliveryTest {
     fun `the shared legacy effect stays on while either flag is requested without a flicker or resend`() {
         val trace = scenario("1.9.4") {
             val plain = BossBarDisplay("Quest")
-            val bar = api.showBossBar(join("Alice"), plain)
+            val bar = api.bossBars.show(join("Alice"), plain)
             bar.update(plain.copy(playMusic = true))
             bar.update(plain.copy(fog = true))
             bar.update(plain.copy(fog = true, playMusic = true))

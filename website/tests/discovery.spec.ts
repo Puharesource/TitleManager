@@ -111,10 +111,10 @@ test("Javadoc search opens the first matching API class with Enter", async ({ pa
   page.on("pageerror", (error) => errors.push(error.message))
   await page.goto("/api/javadoc/")
   const field = page.locator("#search")
-  await field.fill("TitleManagerApi")
-  await expect(page.locator(".resultItem").first()).toContainText("TitleManagerApi")
+  await field.fill("TitleManagerServices")
+  await expect(page.locator(".resultItem").first()).toContainText("TitleManagerServices")
   await field.press("Enter")
-  await expect(page).toHaveTitle(/TitleManagerApi · TitleManager Bukkit Javadoc/)
+  await expect(page).toHaveTitle(/TitleManagerServices · TitleManager Bukkit Javadoc/)
   expect(errors).toEqual([])
 })
 

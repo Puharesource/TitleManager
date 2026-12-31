@@ -13,14 +13,14 @@ Actionbar messages are displayed above the hotbar. TitleManager returns a sessio
 <section data-tab="Java">
 
 ```java
-TitleManagerSession session = api.sendActionbar(player, "Quest complete!");
+TitleManagerSession session = api.getActionbars().send(player, "Quest complete!");
 ```
 
 </section>
 <section data-tab="Kotlin">
 
 ```kotlin
-val session = api.sendActionbar(player, "Quest complete!")
+val session = api.actionbars.send(player, "Quest complete!")
 ```
 
 </section>
@@ -31,7 +31,7 @@ replaces the reward immediately. Closing the reward's session later leaves the m
 
 ## Clearing the actionbar
 
-Clearing the foreground message or closing its current session restores the
+Closing the current foreground session restores the
 [Background Actionbar](/manual/configuration/#actionbaryml) for the player's current world.
 A balance display shows the latest balance as soon as the maintenance notice ends.
 If the world has no enabled background, the Actionbar clears. Repeating the operation has no effect.
@@ -40,25 +40,6 @@ Timed messages with `expiration: clear` switch at their deadline. With `expirati
 TitleManager stops refreshing at the deadline and lets Minecraft finish fading the message.
 For both fade and native messages, the background returns about three seconds after the last packet.
 A new message can replace a fading one immediately.
-
-<div data-tabs="">
-<section data-tab="Java">
-
-```java
-api.clearActionbar(player);
-```
-
-</section>
-<section data-tab="Kotlin">
-
-```kotlin
-api.clearActionbar(player)
-```
-
-</section>
-</div>
-
-You can also close the returned session:
 
 <div data-tabs="">
 <section data-tab="Java">
@@ -91,7 +72,7 @@ import dev.tarkan.titlemanager.bukkit.api.ActionbarSession;
 import dev.tarkan.titlemanager.time.TitleManagerDuration;
 
 // In a reward handler
-ActionbarSession reward = api.sendActionbar(player, "Quest complete!", TitleManagerDuration.seconds(5));
+ActionbarSession reward = api.getActionbars().send(player, "Quest complete!", TitleManagerDuration.seconds(5));
 reward.setText("Quest complete! +100 coins");
 ```
 
@@ -102,17 +83,17 @@ reward.setText("Quest complete! +100 coins");
 import kotlin.time.Duration.Companion.seconds
 
 // In a reward handler
-val reward = api.sendActionbar(player, "Quest complete!", 5.seconds)
+val reward = api.actionbars.send(player, "Quest complete!", 5.seconds)
 reward.text = "Quest complete! +100 coins"
 ```
 
 </section>
 </div>
 
-Changing the text keeps the original deadline. Use `api.showActionbar(player, "reward")`
+Changing the text keeps the original deadline. Use `api.actionbars.show(player, "reward")`
 to start a definition from `actionbar.yml`, including its formatting and animation mode.
 An unknown name throws `IllegalArgumentException` and leaves the current message alone.
-For a message with no deadline, use `api.showPersistentActionbar(player, "Maintenance")`.
+For a message with no deadline, use `api.actionbars.showPersistent(player, "Maintenance")`.
 All three calls return an `ActionbarSession`. Editing or closing an obsolete session
 leaves the replacement intact.
 
@@ -125,7 +106,7 @@ the display and close it when your display ends.
 <section data-tab="Java">
 
 ```java
-ActionbarSuspension suspension = api.suspendActionbar(plugin, player);
+ActionbarSuspension suspension = api.getActionbars().suspendFor(player);
 // When the display ends
 suspension.close();
 ```
@@ -134,7 +115,7 @@ suspension.close();
 <section data-tab="Kotlin">
 
 ```kotlin
-val suspension = api.suspendActionbar(plugin, player)
+val suspension = api.actionbars.suspendFor(player)
 // When the display ends
 suspension.close()
 ```

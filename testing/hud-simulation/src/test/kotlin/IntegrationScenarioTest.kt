@@ -42,7 +42,7 @@ class IntegrationScenarioTest {
     @Test
     fun `a shared player name preserves independent transformations`() {
         scenario("1.20.4") {
-            api.setPlayerListHeaderAndFooter(join("Alice"), "%{name} %{name|upper}", "%{name|lower}")
+            api.playerLists.show(join("Alice"), "%{name} %{name|upper}", "%{name|lower}")
             advanceTo(5)
             val list = client("Alice").apply { playerListOpen = true }.playerList!!
             assertEquals("Alice ALICE", list.header)

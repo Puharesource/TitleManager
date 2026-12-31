@@ -18,8 +18,6 @@ var session = lists.show(player, "Welcome %{name}", "Visible players %{safe-onli
 
 Use trusted templates. These strings accept legacy formatting, Placeholders and animations. An empty string clears its field. To remove both fields later, call `session.close()`. Closing the handle twice is safe. A later `show` starts a new session and closing the old handle leaves its replacement intact. Disabling the plugin or disconnecting the viewer releases its sessions and pending updates. On reconnect, use the new player object.
 
-The existing `TitleManagerApi.setPlayerListHeaderAndFooter` shares this display. Its `clearPlayerListHeaderAndFooter` clears the current session on the supplied connection regardless of owner.
-
 ## Configuration and delivery
 
 When loading `player-list.yml`, preserve the selected text format, the world's enabled flag, header, footer and `updateIntervalMilliseconds`. Keep the two sources separate. For example, an animation in the footer can advance while the header keeps the same viewer's name. A visibility event can change `%{safe-online}` for just one viewer. `%{online}` is the server count and `%{world-online}` is the population of the viewer's world.

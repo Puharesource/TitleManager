@@ -19,11 +19,11 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
             val owner = MockBukkit.createMockPlugin("Ranks")
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val registry = TitleManagerServices.transformations(owner)
-            registry.register(owner, "prefix", { args -> require(args.size == 1) }) { text, args ->
+            val api = TitleManagerServices.requireFor(owner)
+            api.transformations.register("prefix", { args -> require(args.size == 1) }) { text, args ->
                 args.single() + text
             }
-            TitleManagerServices.require(owner).sendActionbar(player, "%{name|lower|prefix:guest |capitalize}")
+            api.actionbars.send(player, "%{name|lower|prefix:guest |capitalize}")
             assertEquals("Guest alice", awaitNextActionBar(player))
         } finally {
             MockBukkit.unmock()
@@ -37,11 +37,11 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
             MockBukkit.load(TitleManagerPlugin::class.java)
             val ranks = MockBukkit.createMockPlugin("Ranks")
             val tags = MockBukkit.createMockPlugin("Tags")
-            val registry = TitleManagerServices.transformations(ranks)
-            registry.register(ranks, "prefix", {}) { text, _ -> "VIP $text" }
+            val registry = TitleManagerServices.requireFor(ranks).transformations
+            registry.register("prefix", {}) { text, _ -> "VIP $text" }
             for ((name, hint) in mapOf("prefix" to "Ranks", "round" to "built-in", "bad:name" to "letters")) {
                 val failure = assertFailsWith<IllegalArgumentException> {
-                    registry.register(tags, name, {}) { _, _ -> "changed" }
+                    TitleManagerServices.requireFor(tags).transformations.register(name, {}) { _, _ -> "changed" }
                 }
                 assertContains(failure.message!!, name)
                 assertContains(failure.message!!, hint)
@@ -57,8 +57,8 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val owner = MockBukkit.createMockPlugin("Ranks")
-            val registry = TitleManagerServices.transformations(owner)
-            registry.register(owner, "prefix", { args ->
+            val registry = TitleManagerServices.requireFor(owner).transformations
+            registry.register("prefix", { args ->
                 require(args.size == 1) { "Expected one label." }
             }) { text, args -> args.single() + text }
             plugin.dataFolder.resolve("placeholders.yml").writeText("aliases: {badge: '%{name|prefix}'}")
@@ -79,27 +79,27 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val ranks = MockBukkit.createMockPlugin("Ranks")
             val tags = MockBukkit.createMockPlugin("Tags")
-            val registry = TitleManagerServices.transformations(ranks)
-            val old = registry.register(ranks, "rank", {}) { text, _ -> "VIP $text" }
-            registry.register(tags, "tag", {}) { text, _ -> "[$text]" }
+            val registry = TitleManagerServices.requireFor(ranks).transformations
+            val old = registry.register("rank", {}) { text, _ -> "VIP $text" }
+            val api = TitleManagerServices.requireFor(tags)
+            api.transformations.register("tag", {}) { text, _ -> "[$text]" }
             plugin.dataFolder.resolve("placeholders.yml").writeText("aliases: {badge: '%{name|rank|default:Guest}'}")
             plugin.reload()
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val api = TitleManagerServices.require(tags)
-            api.sendActionbar(player, "%{badge|tag}")
+            api.actionbars.send(player, "%{badge|tag}")
             assertEquals("[VIP Alice]", awaitNextActionBar(player))
 
             server.pluginManager.disablePlugin(ranks)
-            val replacement = TitleManagerServices.transformations(tags).register(tags, "rank", {}) { text, _ -> "Mod $text" }
+            val replacement = api.transformations.register("rank", {}) { text, _ -> "Mod $text" }
             old.close()
-            api.sendActionbar(player, "%{badge|tag} %{name|rank} %{name|upper}")
+            api.actionbars.send(player, "%{badge|tag} %{name|rank} %{name|upper}")
             assertEquals("[Guest] Mod Alice ALICE", awaitNextActionBar(player))
 
             replacement.close()
-            registry.register(tags, "rank", {}) { text, _ -> "New $text" }
+            api.transformations.register("rank", {}) { text, _ -> "New $text" }
             plugin.reload()
-            TitleManagerServices.require(tags).sendActionbar(player, "%{badge|tag}")
+            api.actionbars.send(player, "%{badge|tag}")
             assertEquals("[New Alice]", awaitNextActionBar(player))
         } finally {
             MockBukkit.unmock()
@@ -114,9 +114,10 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
             val owner = MockBukkit.createMockPlugin("Ranks")
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            TitleManagerServices.transformations(owner).register(owner, "rank", {}) { _, _ -> error("Unavailable") }
-            TitleManagerServices.transformations(owner).register(owner, "tag", {}) { _, _ -> throw CancellationException() }
-            TitleManagerServices.require(owner).sendActionbar(
+            val api = TitleManagerServices.requireFor(owner)
+            api.transformations.register("rank", {}) { _, _ -> error("Unavailable") }
+            api.transformations.register("tag", {}) { _, _ -> throw CancellationException() }
+            api.actionbars.send(
                 player,
                 "%{name|upper|rank} %{name|rank} %{name|tag|default:Guest} %{name|upper}",
             )
@@ -169,9 +170,9 @@ class PlaceholderTransformationRegistryTest : TitleManagerPluginMockBukkitTestSu
 
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val api = TitleManagerServices.require(owner)
+            val api = TitleManagerServices.requireFor(owner)
             repeat(10) { index ->
-                api.sendActionbar(player, "$index %{badge} %{badge|upper}")
+                api.actionbars.send(player, "$index %{badge} %{badge|upper}")
                 assertEquals("$index Guest alice GUEST ALICE", awaitNextActionBar(player))
             }
             assertEquals(startupCount, validations.get())

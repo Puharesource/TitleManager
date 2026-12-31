@@ -6,8 +6,8 @@ import org.bukkit.plugin.Plugin;
 
 final class JavaCountdown {
     static TitleManagerCountdown start(Plugin owner) {
-        TitleManagerApi api = TitleManagerServices.require(owner);
-        TitleManagerCountdown timer = api.createCountdown(owner, "double-xp", TitleManagerDuration.hours(2));
+        TitleManager api = TitleManagerServices.requireFor(owner);
+        TitleManagerCountdown timer = api.getCountdowns().serverWide("double-xp", TitleManagerDuration.hours(2));
         timer.onMilestone(TitleManagerDuration.minutes(5), warning -> {
             if (!warning.getMissed()) owner.getLogger().info("Five minutes left");
         });
@@ -17,8 +17,8 @@ final class JavaCountdown {
     }
 
     static TitleManagerCountdown personal(Plugin owner, Player player) {
-        TitleManagerApi api = TitleManagerServices.require(owner);
-        TitleManagerCountdown timer = api.createCountdown(owner, "travel", TitleManagerDuration.ticks(40), player.getUniqueId());
+        TitleManager api = TitleManagerServices.requireFor(owner);
+        TitleManagerCountdown timer = api.getCountdowns().personal(player.getUniqueId(), "travel", TitleManagerDuration.ticks(40));
         timer.onCancel(event -> owner.getLogger().info("Travel cancelled for " + event.getPlayerUniqueId()));
         timer.start();
         return timer;

@@ -19,9 +19,9 @@ class ModernApiTest {
             val alice = join("Alice")
             join("Bob")
             val before = packets("Bob")
-            api.sendActionbar(alice, "Hello")
+            api.actionbars.send(alice, "Hello")
             advanceTo(1)
-            api.setPlayerListHeaderAndFooter(alice, "Hello", "")
+            api.playerLists.show(alice, "Hello", "")
             advanceTo(2)
             assertEquals(before, packets("Bob"))
             assertEquals(

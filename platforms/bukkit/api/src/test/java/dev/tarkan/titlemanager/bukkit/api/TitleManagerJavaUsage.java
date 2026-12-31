@@ -4,14 +4,14 @@ import dev.tarkan.titlemanager.time.TitleManagerDuration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-final class TitleManagerApiJavaUsage {
-    private TitleManagerApiJavaUsage() {
+final class TitleManagerJavaUsage {
+    private TitleManagerJavaUsage() {
     }
 
     static void useService(Plugin plugin, Player player) {
-        TitleManagerApi api = TitleManagerServices.require(plugin);
+        TitleManager api = TitleManagerServices.requireFor(plugin);
 
-        try (TitleManagerSession session = api.sendActionbar(player, "Hello from Java")) {
+        try (TitleManagerSession session = api.getActionbars().send(player, "Hello from Java")) {
             if (session.getType() != TitleManagerSessionType.ACTIONBAR) {
                 throw new IllegalStateException("Unexpected session type");
             }
@@ -20,15 +20,15 @@ final class TitleManagerApiJavaUsage {
             }
         }
 
-        ActionbarSession timed = api.sendActionbar(player, "Hello", TitleManagerDuration.seconds(5));
+        ActionbarSession timed = api.getActionbars().send(player, "Hello", TitleManagerDuration.seconds(5));
         timed.setText("Goodbye");
-        ActionbarSession named = api.showActionbar(player, "reward");
-        try (ActionbarSuspension suspension = api.suspendActionbar(plugin, player)) {
-            ActionbarSession notice = api.showPersistentActionbar(player, "Maintenance");
+        ActionbarSession named = api.getActionbars().show(player, "reward");
+        try (ActionbarSuspension suspension = api.getActionbars().suspendFor(player)) {
+            ActionbarSession notice = api.getActionbars().showPersistent(player, "Maintenance");
             notice.setText("Maintenance ends soon");
             named.close();
             timed.close();
+            notice.close();
         }
-        api.clearActionbar(player);
     }
 }

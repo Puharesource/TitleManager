@@ -13,7 +13,7 @@ The player-list header and footer are displayed above and below the <kbd>TAB</kb
 <section data-tab="Java">
 
 ```java
-TitleManagerSession session = api.setPlayerListHeaderAndFooter(
+TitleManagerSession session = api.getPlayerLists().show(
                 player,
                 "My Server",
                 "Online: %{online}/%{max}"
@@ -24,7 +24,7 @@ TitleManagerSession session = api.setPlayerListHeaderAndFooter(
 <section data-tab="Kotlin">
 
 ```kotlin
-val session = api.setPlayerListHeaderAndFooter(
+val session = api.playerLists.show(
                 player,
                 header = "My Server",
                 footer = "Online: %{online}/%{max}"
@@ -40,14 +40,14 @@ val session = api.setPlayerListHeaderAndFooter(
 <section data-tab="Java">
 
 ```java
-api.clearPlayerListHeaderAndFooter(player);
+session.close();
 ```
 
 </section>
 <section data-tab="Kotlin">
 
 ```kotlin
-api.clearPlayerListHeaderAndFooter(player)
+session.close()
 ```
 
 </section>

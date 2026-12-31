@@ -31,9 +31,11 @@ import { descriptor } from "../../lib/developer-examples"
     <p>
       Put the import at the top of your class. Call{" "}
       <a href={bukkit.require}>
-        <code>TitleManagerServices.require(this)</code>
+        <code>TitleManagerServices.requireFor(this)</code>
       </a>{" "}
-      inside <code>onEnable()</code>. Store the result in a field if your event handlers need it.
+      inside <code>onEnable()</code>. Keep the result in a field and use it on the server thread.
+      The same service survives configuration reloads. Disabling your plugin closes its sessions and
+      cancels its scheduled work.
     </p>
     <p>
       On startup, TitleManager should enable first. If the lookup fails,{" "}

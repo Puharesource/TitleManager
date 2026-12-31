@@ -116,7 +116,7 @@ class AnimationStallTest {
     fun `a personalized file selects its frame when Bukkit can read the player`() {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
-                api.setSidebar(join("Alice"), "\${greeting}", emptyList())
+                api.sidebars.show(join("Alice"), "\${greeting}", emptyList())
                 advanceTo(1)
                 timing(lagMillis = 350)
                 advanceTo(2) // Workers requested Gold at 200 ms, Bukkit resumes at 450 ms.
@@ -134,7 +134,7 @@ class AnimationStallTest {
         for (lag in listOf(59800L, 400L)) {
             val trace = withViewerFiles(files) { folder ->
                 scenario("1.20.4", folder) {
-                    api.setPlayerListHeaderAndFooter(join("Alice"), "\${pulse}", "")
+                    api.playerLists.show(join("Alice"), "\${pulse}", "")
                     fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
                     advanceTo(1)
                     assertEquals("Blue", header())
@@ -158,8 +158,8 @@ class AnimationStallTest {
         val trace = withViewerFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                api.showTitle(alice, "\${pulse}", "Subtitle", Timing.default)
-                api.sendActionbar(alice, "\${pulse}")
+                api.titles.show(alice, "\${pulse}", "Subtitle", Timing.default)
+                api.actionbars.send(alice, "\${pulse}")
                 advanceTo(1)
                 assertEquals("Blue", client("Alice").title)
                 assertEquals("Blue", client("Alice").actionbar)
@@ -194,11 +194,11 @@ class AnimationStallTest {
             )
             advanceTo(18)
             timing(lagMillis = 4000)
-            val old = api.setPlayerListHeaderAndFooter(alice, "\${pulse}", "")
+            val old = api.playerLists.show(alice, "\${pulse}", "")
             advanceTo(18) // Queue the old handoff before replacing it.
-            val current = api.setPlayerListHeaderAndFooter(alice, "Fresh", "")
+            val current = api.playerLists.show(alice, "Fresh", "")
             command("tm msg -fadein=0 -stay=100 -fadeout=0 Alice Quest<nl>Active")
-            api.sendActionbar(alice, "Ready")
+            api.actionbars.send(alice, "Ready")
             advanceTo(19)
             old.close()
             assertEquals("Fresh", client("Alice").apply { playerListOpen = true }.playerList!!.header)
@@ -210,9 +210,8 @@ class AnimationStallTest {
             assertEquals("News", client("Alice").actionbar)
             assertEquals("Active", client("Alice").subtitle)
             current.close()
-            api.clearTitle(alice)
             advanceTo(22)
-            assertEquals("", client("Alice").title)
+            assertEquals("Quest", client("Alice").title)
         }
         assertEquals(2, trace.work(display = Display.PLAYER_LIST).packets)
         assertEquals(2, trace.work(display = Display.ACTIONBAR).packets)
@@ -224,12 +223,12 @@ class AnimationStallTest {
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val pulse = "\${pulse}"
-                api.setSidebar(alice, pulse, listOf(pulse))
-                api.sendActionbar(alice, pulse)
+                api.sidebars.show(alice, pulse, listOf(pulse))
+                api.actionbars.send(alice, pulse)
                 advanceTo(3)
                 val bob = join("Bob")
-                api.setSidebar(bob, pulse, listOf(pulse))
-                api.setPlayerListHeaderAndFooter(bob, "$pulse %{name}", pulse)
+                api.sidebars.show(bob, pulse, listOf(pulse))
+                api.playerLists.show(bob, "$pulse %{name}", pulse)
                 advanceTo(4)
                 timing(lagMillis = 250)
                 advanceTo(5) // Alice at 500 ms, Bob at 350 ms.
@@ -255,9 +254,9 @@ class AnimationStallTest {
         withViewerFiles(files) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, $$"${pulse} %{name}", $$"${pulse}")
-                api.sendActionbar(alice, "\${pulse}")
-                api.setSidebar(alice, "\${greeting}", emptyList())
+                api.playerLists.show(alice, $$"${pulse} %{name}", $$"${pulse}")
+                api.actionbars.send(alice, "\${pulse}")
+                api.sidebars.show(alice, "\${greeting}", emptyList())
                 advanceTo(1)
                 timing(lagMillis = 350)
                 advanceTo(2) // Workers resume 450 ms into the animation.
@@ -277,7 +276,7 @@ class AnimationStallTest {
     @Test
     fun `a process pause skips the same colors as an uninterrupted gradient`() {
         fun gradient(paused: Boolean) = scenario("1.20.4", pauseWorkersDuringLag = paused) {
-            api.sendActionbar(join("Alice"), "\${cgradient:[0;200;0][sunset]ABC}")
+            api.actionbars.send(join("Alice"), "\${cgradient:[0;200;0][sunset]ABC}")
             advanceTo(1)
             if (paused) {
                 timing(lagMillis = 350)
@@ -303,8 +302,8 @@ class AnimationStallTest {
                     val alice = join("Alice")
                     val heading = "\${shine:[0;1;0][&3;&b]Animated}"
                     val footer = "\${shine:[0;1;0][&4;&c]Playing}"
-                    api.setPlayerListHeaderAndFooter(alice, "$heading %{name}", "$footer %{world}")
-                    api.setSidebar(alice, heading, listOf("$footer %{name}"))
+                    api.playerLists.show(alice, "$heading %{name}", "$footer %{world}")
+                    api.sidebars.show(alice, heading, listOf("$footer %{name}"))
                     fun fields() = client("Alice").run {
                         playerListOpen = true
                         listOf(playerList!!.header, playerList!!.footer, sidebar!!.title, sidebar!!.rows.single().text)

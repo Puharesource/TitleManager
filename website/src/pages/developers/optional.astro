@@ -20,7 +20,7 @@ import { optional } from "../../lib/developer-examples"
         In the <a href="/developers/actionbar/">LevelUp class</a>, remove the <code>api</code> field
         and the{" "}
         <a href={bukkit.require}>
-          <code>require</code>
+          <code>requireFor</code>
         </a>{" "}
         call. Keep the listener registration.
       </li>
@@ -28,7 +28,7 @@ import { optional } from "../../lib/developer-examples"
         Replace the Actionbar call with the example. It checks that TitleManager is enabled before
         calling{" "}
         <a href={bukkit.get}>
-          <code>TitleManagerServices.get</code>
+          <code>TitleManagerServices.findFor</code>
         </a>
         . If the service is missing, the lookup returns <code>null</code>.
       </li>

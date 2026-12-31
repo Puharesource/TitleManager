@@ -80,8 +80,8 @@ class ExternalRefreshScenarioTest {
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guest", "Bob" to "Staff"))
         val trace = withViewerFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
-                api.setSidebar(join("Alice"), "Stats", listOf("Rank %hud_rank%"))
-                api.setPlayerListHeaderAndFooter(join("Bob"), "%hud_rank%", "\${footer}")
+                api.sidebars.show(join("Alice"), "Stats", listOf("Rank %hud_rank%"))
+                api.playerLists.show(join("Bob"), "%hud_rank%", "\${footer}")
                 fun overlay() = client("Bob").apply { playerListOpen = true }.playerList!!
                 advanceTo(6)
                 assertEquals("Rank Guest", client("Alice").sidebar!!.rows.single().text)
@@ -166,7 +166,7 @@ class ExternalRefreshScenarioTest {
             fun costs() = simulation.executeConsole("titlemanager", "diagnostics").sender.let { sender ->
                 generateSequence { sender.nextMessage() }.filter { it.startsWith("External lookup ") }.toList()
             }
-            api.setSidebar(join("Alice"), "Stats", listOf("%hud_rank% %{balance}"))
+            api.sidebars.show(join("Alice"), "Stats", listOf("%hud_rank% %{balance}"))
             advanceTo(23)
             val lines = costs()
             assertEquals(2, lines.size)
@@ -189,7 +189,7 @@ class ExternalRefreshScenarioTest {
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))
         val trace = withViewerFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
-                api.setSidebar(join("Alice"), "%hud_rank%", emptyList())
+                api.sidebars.show(join("Alice"), "%hud_rank%", emptyList())
                 advanceTo(1)
                 assertEquals("Guide", client("Alice").sidebar!!.title)
                 integrations(IntegrationResponses(ranks = mapOf("Alice" to "Owner")))
@@ -215,7 +215,7 @@ class ExternalRefreshScenarioTest {
             }
             val trace = withViewerFiles(files) { folder ->
                 scenario("1.20.4", folder, integrations = initial) {
-                    api.setSidebar(join("Alice"), "Stats", listOf("\${status}"))
+                    api.sidebars.show(join("Alice"), "Stats", listOf("\${status}"))
                     fun row() = client("Alice").sidebar!!.rows.single().text
                     advanceTo(2)
                     assertEquals("A Guide 15", row())
@@ -233,7 +233,7 @@ class ExternalRefreshScenarioTest {
     fun `a display name can introduce and later remove a provider in a live field`() {
         val trace = scenario("1.20.4", integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
             val alice = join("Alice")
-            api.setPlayerListHeaderAndFooter(alice, "%{nick} %{safe-online}", "%{username}")
+            api.playerLists.show(alice, "%{nick} %{safe-online}", "%{username}")
             fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
             advanceTo(4)
             assertEquals("Alice 1", header())
@@ -256,7 +256,7 @@ class ExternalRefreshScenarioTest {
     fun `a repeated token refreshes once across its Sidebar fields and leaves literals intact`() {
         val trace = scenario("1.20.4", integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
             val alice = join("Alice")
-            api.setSidebar(alice, "%{name} %hud_rank%", listOf("%hud_rank%", "[%hud_rank%] %hud_rank%!"))
+            api.sidebars.show(alice, "%{name} %hud_rank%", listOf("%hud_rank%", "[%hud_rank%] %hud_rank%!"))
             advanceTo(1)
             fun state() = client("Alice").sidebar!!.let { sidebar ->
                 listOf(sidebar.title) + sidebar.rows.map { it.text }
@@ -279,8 +279,8 @@ class ExternalRefreshScenarioTest {
         fun ranks(rank: String) = IntegrationResponses(ranks = mapOf("Alice" to rank))
         val trace = scenario("1.20.4", integrations = ranks("Guide")) {
             val alice = join("Alice")
-            api.setSidebar(alice, "%{name} %hud_rank%", listOf("%hud_rank%"))
-            api.setPlayerListHeaderAndFooter(alice, "%{name} %hud_rank%", "")
+            api.sidebars.show(alice, "%{name} %hud_rank%", listOf("%hud_rank%"))
+            api.playerLists.show(alice, "%{name} %hud_rank%", "")
             advanceTo(2)
             integrations(ranks("Owner"))
             advanceTo(21)
@@ -289,7 +289,7 @@ class ExternalRefreshScenarioTest {
             assertEquals("Alice Owner", client("Alice").sidebar!!.title)
             assertEquals("Owner", client("Alice").sidebar!!.rows.single().text)
             integrations(ranks("Staff"))
-            api.setPlayerListHeaderAndFooter(alice, "%{name} %hud_rank%", "")
+            api.playerLists.show(alice, "%{name} %hud_rank%", "")
             advanceTo(22)
             assertEquals("Alice Staff", header())
             assertEquals("Alice Owner", client("Alice").sidebar!!.title)

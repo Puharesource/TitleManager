@@ -14,10 +14,10 @@ class MixedHudTest {
             fun replay(adapter: String?) = scenario(target.version, adapter = adapter) {
                 val alice = join("Alice")
                 join("Bob")
-                api.showTitle(alice, "First", "One", Timing.createStatic(2500u))
-                api.sendActionbar(alice, "Ready")
-                api.setPlayerListHeaderAndFooter(alice, "North", "South")
-                api.setSidebar(alice, "Stats", listOf("End", "", "End"))
+                val title = api.titles.show(alice, "First", "One", Timing.createStatic(2500u))
+                api.actionbars.send(alice, "Ready")
+                api.playerLists.show(alice, "North", "South")
+                api.sidebars.show(alice, "Stats", listOf("End", "", "End"))
                 advanceTo(2)
                 val display = client("Alice").apply { playerListOpen = true }
                 assertEquals("First", display.title)
@@ -38,8 +38,8 @@ class MixedHudTest {
 
                 command("tm title msg Alice Next<nl>Two")
                 command("tm actionbar msg Alice &a&lGo")
-                api.setPlayerListHeaderAndFooter(alice, "East", "West")
-                api.setSidebar(alice, "Next", listOf("Start"))
+                val list = api.playerLists.show(alice, "East", "West")
+                val sidebar = api.sidebars.show(alice, "Next", listOf("Start"))
                 advanceTo(4)
                 val next = client("Alice")
                 assertEquals("Next", next.title)
@@ -52,13 +52,13 @@ class MixedHudTest {
                 next.playerListOpen = true
                 assertEquals("West", next.playerList!!.footer)
 
-                api.clearTitle(alice)
-                api.clearSidebar(alice)
-                api.clearPlayerListHeaderAndFooter(alice)
+                title.close()
+                sidebar.close()
+                list.close()
                 advanceTo(6)
                 val cleared = client("Alice").apply { playerListOpen = true }
-                assertEquals("", cleared.title)
-                assertEquals("", cleared.subtitle)
+                assertEquals("Next", cleared.title)
+                assertEquals("Two", cleared.subtitle)
                 assertEquals(PlayerList("", "", emptyList()), cleared.playerList)
                 assertEquals(null, cleared.sidebar)
                 assertEquals("§a§lGo", cleared.actionbar)
