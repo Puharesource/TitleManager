@@ -7,6 +7,7 @@ import dev.tarkan.titlemanager.bukkit.command.CommandParameter
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.RootSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
+import dev.tarkan.titlemanager.bukkit.command.checkBroadcastMessage
 import dev.tarkan.titlemanager.bukkit.command.targets
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
@@ -100,9 +101,7 @@ private class SendBar(
         if (name != "broadcast" && ("world" in flags || "radius" in flags)) {
             throw CommandError("Use -world or -radius only with broadcast.")
         }
-        if (rest.any { it.substringBefore('=').lowercase() in setOf("-world", "-radius") }) {
-            throw CommandError("Place targeting options before the message.")
-        }
+        checkBroadcastMessage(rest)
         val player = if (name == "broadcast") null else plugin.player(rest.firstOrNull())
         val text = rest.drop(if (player == null) 0 else 1).joinToString(" ")
         val named = if (name == "show") {
