@@ -127,6 +127,26 @@ representatives and the limits of shared conversion evidence. The viewer
 and tests use the same targets, including both sides of roster, score
 display and team layout changes.
 
+## Publishing capabilities
+
+For [#852](https://github.com/Puharesource/TitleManager/issues/852) and [#842](https://github.com/Puharesource/TitleManager/issues/842), regenerate the [HUD Designer table](../../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) after changing a selector, release or fallback. Review the diff before publishing. The website and its AI reference use these rows. Marketplace listings count Full and Partial releases. Catalog uploads intersect the maintained rows with the tagged range and destination catalog.
+
+```sh
+./gradlew --offline :apps:bukkit-plugin:generateHudConfigurationGuide
+./gradlew --offline :apps:bukkit-plugin:test --tests HudDesignerReferenceTest --tests VersionModuleSelectorTest --tests BukkitApiRuntimeAdapterTest
+./gradlew --offline :testing:hud-simulation:test --tests '*TargetTest' --tests MixedHudTest --tests PaperHudTest --tests LegacyHudTest --tests LegacyMixedHudTest --tests BukkitTitlesTest --tests FormattingDeliveryTest --tests SidebarReferenceTest --tests ModernApiTest --tests WorkScenarioTest --tests BossBarDeliveryTest --tests SpigotModernTest --tests TitleDeliveryTest --tests TitleReferenceTest --tests PlayerListDeliveryTest --tests ActionbarDeliveryTest
+python3 -B .github/scripts/test_listings.py
+python3 -B .github/scripts/test_marketplaces.py
+python3 -B .github/scripts/test_spigot.py
+(cd website && bun install --frozen-lockfile && bun run test && bun run check && bun run build && bunx playwright test guides.spec.ts --grep 'the compatibility table and HUD|Minecraft picker|version pills|examples distinguish baseline')
+```
+
+The 75 automatic selector cases give 61 Full and 14 Partial results. All 14 lack a Player list. Twelve also lack an Actionbar and custom Title timing. The 1.14.1 and 1.16 fallbacks keep both, with RGB only on the latter. The 1.7.10 negative control is unsupported. Record Java, server build and live startup and delivery in [#839](https://github.com/Puharesource/TitleManager/issues/839).
+
+Keep all 15 direct modules. The seven oldest restore timed Titles, Actionbars and Player lists. The next six restore Player lists. The complete Spigot and Bukkit routes still serve later versions. The two forced Paper routes match their own captures but differ from API bytes as shown above. [BukkitTitlesTest](src/test/kotlin/BukkitTitlesTest.kt) also observes five packets for a changing subtitle on direct 1.20.4 and six on the API. There is no separate 1.20.3 capture. Preserve these probes until equivalence is established.
+
+The changes for #852 affect documentation generation, tests and publishing only. The shipped plugin, dependencies, adapters and defaults are unchanged, so runtime benchmarks and Standard are exempt for this ticket.
+
 ## Server paths and gaps
 
 | Versions | Packaged NMS keys | Automatic behavior with a matching key | Missing coverage |

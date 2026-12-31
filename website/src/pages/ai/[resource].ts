@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro"
 import { version } from "../../generated/bukkit-api.json"
+import { compatibility } from "../../generated/compatibility.json"
 import ai from "../../generated/ai.json"
 import tables from "../../generated/reference.json"
 import { personalWelcome } from "../../lib/settings/welcomes"
@@ -87,13 +88,12 @@ add("animations", "Built-in animation syntax, readable motion and timing", [
 add("placeholders", "Registered placeholders and provider requirements", [
   syntax("Registered values"),
 ])
-add(
-  "compatibility",
-  "Minecraft server and client requirements, patch exceptions and fallbacks",
-  Object.values(support).map(
+add("compatibility", "Minecraft server and client requirements, patch exceptions and fallbacks", [
+  compatibility,
+  ...Object.values(support).map(
     ({ name, range, detail }) => "## " + name + " " + range + "\n\n" + detail,
   ),
-)
+])
 add(
   "commands",
   "Commands and permissions",

@@ -51,21 +51,44 @@ def minecraft_range(properties):
     return bounds.groups()
 
 
-def supported(properties, guide):
+def compatibility(properties, guide):
     # The generated server selector table enumerates real patches, including older
     # versions with partial HUD support. Bound it by the release tag on retries.
     lower, upper = minecraft_range(properties)
-    table = guide.split("## Minecraft compatibility\n", 1)[1]
-    rows = table.split("| Server versions |", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
-    versions = {v for row in rows for v in row.split("|")[1].strip().split(", ")}
+    table = guide.partition("## Minecraft compatibility\n")[2]
+    rows = table.partition("| Server versions |")[2].split("\n\n", 1)[0].splitlines()
+    require(rows, "Missing server selector results.")
+    # Older release tags have no support column. Preserve their original version lists.
+    classified = rows[0].endswith(" Support |")
     require(
-        {lower, upper} <= versions,
+        classified or rows[0].strip() == "Player list | Actionbar | Colour |",
+        "Unknown server selector table.",
+    )
+    versions = {}
+    for row in rows[2:]:
+        cells = row.strip("| ").split(" | ")
+        level = cells[-1] if classified else None
+        if classified:
+            require(level in ("Full", "Partial", "Unsupported"), "Unknown support level.")
+        for version in cells[0].split(", "):
+            require(version not in versions, f"Duplicate selector result for {version}.")
+            versions[version] = level
+    require(
+        {lower, upper} <= versions.keys(),
         "Compatibility table does not cover the release range.",
     )
-    return [
-        v
+    return {
+        v: versions[v]
         for v in sorted(versions, key=version_key)
         if version_key(lower) <= version_key(v) <= version_key(upper)
+    }
+
+
+def supported(properties, guide):
+    return [
+        v
+        for v, level in compatibility(properties, guide).items()
+        if level != "Unsupported"
     ]
 
 

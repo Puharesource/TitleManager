@@ -47,6 +47,14 @@ class ListingTest(unittest.TestCase):
                     self.assertIn("[URL=https://", text)
                     self.assertNotIn("`", text)
 
+    def test_compatibility_copy_distinguishes_selector_support_from_live_checks(self):
+        text = listings.description()
+        self.assertIn("1.8 through 26.3", text)
+        self.assertIn("Java 25 or later", text)
+        self.assertIn("61 full", text)
+        self.assertIn("14 partial", text)
+        self.assertIn("live server", text)
+
     def test_only_voxel_shop_styles_link_labels(self):
         listings.render(self.output)
         voxel = (self.output / "voxel-shop.bbcode.txt").read_text()

@@ -20,10 +20,10 @@
 ## Requirements
 
 - **Server** — {{platforms}}
-- **Minecraft** — {{minecraft}}
+- **Minecraft target** — {{minecraft}}
 - **Runtime** — Java {{java}} or later
 
-Check your server build’s Java support, especially on older servers. [Compare features by Minecraft version](https://titlemanager.tarkan.dev/reference/compatibility/).
+Adapter selection by Minecraft release gives {{support}} matches for the default HUD. Partial support can mean missing displays or default Title timing. Unsupported builds have no maintained route. Check Java support and delivery on your live server. [Compare features by Minecraft version](https://titlemanager.tarkan.dev/reference/compatibility/).
 
 ## Optional integrations
 
