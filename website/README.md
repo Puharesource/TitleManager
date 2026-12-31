@@ -2,6 +2,11 @@
 
 Run `bun install --frozen-lockfile` and `bun run dev` from this directory. The Astro site reads the configuration skill and reviewed performance report from the parent checkout. Local website work needs no JDK. Without the release JAR, the install page explains how to build it from source.
 
+To [capture a private Scenario](../testing/hud-simulation/SCENARIOS.md#capture-a-private-scenario),
+run `bun website/capture.ts` from the repository root with the documented inputs.
+This optional simulation command uses Java 25 and reuses the website’s
+renderer and bundled assets in headless Chromium.
+
 ## Documentation and releases
 
 Astro builds the main guides, the [plugin manual](manual/introduction.mdx) and the [Viewer walkthrough](manual/web-viewer.mdx). Add a manual topic under `manual/` and register its ID in `prepare.ts`. Preserve existing heading IDs for bookmarks. The animation examples use the Kotlin/JS HUD bundle. The default configuration reference and HUD Designer downloads are generated during preparation.

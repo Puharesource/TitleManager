@@ -497,7 +497,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             timers?.close()
             configuredCountdowns = null
         } else {
-            timers?.detach()
+            timers?.detach(configurationManager.countdownsConfiguration)
             fun startTimers() = CountdownService(this, configurationManager, announcer, clock, timers)
             val definitions = configurationManager.countdownsConfiguration.definitions
             val needed = definitions.isNotEmpty() || timers != null || dataFolder.resolve("countdown-state.json").isFile

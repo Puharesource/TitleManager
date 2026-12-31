@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.countdown
 
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
+import dev.tarkan.titlemanager.bukkit.configuration.CountdownConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
 import dev.tarkan.titlemanager.bukkit.configuration.validCountdownId
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
@@ -47,7 +48,16 @@ class CountdownService(
     private val clock: ServerClock = previous?.clock ?: ServerClock(plugin, wallClock)
     private val format = configuration.textFormat ?: manager.advancedConfiguration.textFormat
     private val delivery: AnnouncerService.CountdownDelivery = previous?.delivery ?: announcer.CountdownDelivery(clock)
-    private val store = CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
+    private val store: CountdownStore? = previous?.store ?: if (configuration.definitions.values.any { it.persistent } || plugin.dataFolder.resolve("countdown-state.json").isFile) {
+        CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
+    } else {
+        null
+    }
+    private inner class Checkpoint(val id: String, val player: UUID?, val policy: DisconnectPolicy) {
+        fun save(timer: Countdown) = checkNotNull(store).checkpoint(id, player, timer)
+    }
+
+    private val checkpoints = mutableMapOf<Countdown, Checkpoint>()
     private data class AdHocKey(val id: String, val playerId: UUID?)
     private val adHoc: MutableMap<AdHocKey, Countdown> = previous?.adHoc ?: mutableMapOf()
     private var retentionBatch: Map<AdHocKey, Countdown>? = null
@@ -59,18 +69,18 @@ class CountdownService(
 
     init {
         adHoc.keys.removeAll { it.id in configuration.definitions }
-        if (previous == null) {
-            store.load(configuration, clock) { id, player, timer ->
+        if (previous?.store == null) {
+            store?.load(configuration, clock) { id, player, timer ->
                 if (player == null) {
                     globals[id] = timer
                 } else {
-                    players.getOrPut(player) { mutableMapOf() }[id] = timer
+                    players.getOrPut(player) { mutableMapOf() }.putIfAbsent(id, timer)
                 }
             }
         }
         for ((id, definition) in configuration.definitions) {
             if (definition.scope != CountdownScope.GLOBAL) continue
-            val existing = globals[id] ?: previous?.globals?.get(id)?.apply { reconfigure(definition.timing) }
+            val existing = previous?.globals?.get(id)?.apply { reconfigure(definition.timing) } ?: globals[id]
             val timer = existing ?: definition.timing.create(clock)
             globals[id] = timer
             bind(id, timer)
@@ -85,13 +95,25 @@ class CountdownService(
             }
             timelines.isEmpty()
         }
-        for (player in plugin.server.onlinePlayers) activate(player.uniqueId, joined = false)
+        for (player in plugin.server.onlinePlayers) {
+            if (previous == null) players[player.uniqueId]?.values?.toList()?.forEach { it.reconnect() }
+            activate(player.uniqueId, joined = false)
+        }
+        if (previous != null) {
+            for ((timer, checkpoint) in checkpoints) {
+                if (previous.configuration.definitions[checkpoint.id]?.persistent != true) checkpoint.save(timer)
+            }
+        }
     }
 
     private fun bind(id: String, timer: Countdown, playerId: UUID? = null) {
         onBind?.invoke(id, timer, playerId)
         val entries = messages.getValue(id)
         timer.milestones = entries.thresholds
+        val definition = configuration.definitions.getValue(id)
+        if (definition.persistent) {
+            checkpoints[timer] = Checkpoint(id, playerId, definition.onDisconnect)
+        }
         fun track(state: CountdownState) {
             val changed = if (state == CountdownState.RUNNING) running.add(timer) else running.remove(timer)
             if (changed) ticking = null
@@ -105,8 +127,9 @@ class CountdownService(
                 CountdownNotification.Complete -> entries.onComplete
                 CountdownNotification.Cancel -> entries.onCancel
                 else -> null
-            } ?: return@observeTransitions
-            delivery.send(entry, playerId, format)
+            }
+            if (entry != null) delivery.send(entry, playerId, format)
+            if (definition.persistent && event !is CountdownNotification.Milestone) checkpoints[timer]?.save(timer)
         }
         track(timer.snapshot().state)
     }
@@ -189,6 +212,14 @@ class CountdownService(
         delivery.update()
         val batch = ticking ?: running.toTypedArray().also { ticking = it }
         for (timer in batch) readings[timer] = timer.snapshot()
+        // Elapsed balances and absolute deadlines already account for offline time.
+        if (checkpoints.isNotEmpty() && clock.serverTicks % 200L == 0L) {
+            for (timer in batch) {
+                val checkpoint = checkpoints[timer] ?: continue
+                val freezes = timer.durationClock == TitleManagerDuration.Clock.TICKS || checkpoint.policy == DisconnectPolicy.PAUSE
+                if (freezes && timer in running) checkpoint.save(timer)
+            }
+        }
         onTick?.invoke()
         if (adHoc.isEmpty()) return
         // A completion listener can create a timer or replace this one as it ends.
@@ -264,19 +295,31 @@ class CountdownService(
         return timer
     }
 
-    fun save() = store.save(configuration, globals, players)
+    fun save() {
+        for ((timer, checkpoint) in checkpoints.toList()) checkpoint.save(timer)
+    }
 
     override fun close() {
         ticker.stop()
         detach()
+        store?.close()
     }
 
-    internal fun detach() {
+    internal fun detach(next: CountdownConfiguration? = null) {
+        if (next != null) {
+            for (checkpoint in checkpoints.values) {
+                val definition = next.definitions[checkpoint.id]
+                if (definition?.persistent != true || (definition.scope == CountdownScope.PLAYER) != (checkpoint.player != null)) {
+                    store?.remove(checkpoint.id, checkpoint.player)
+                }
+            }
+        }
         for ((timer, subscription) in subscriptions) {
             subscription.close()
             timer.milestones = null
         }
         subscriptions.clear()
+        checkpoints.clear()
         onTick = null
         onBind = null
         HandlerList.unregisterAll(this)
