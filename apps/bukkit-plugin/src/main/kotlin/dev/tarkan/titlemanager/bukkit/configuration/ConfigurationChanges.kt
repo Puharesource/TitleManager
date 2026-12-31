@@ -17,8 +17,9 @@ internal class ConfigurationSources {
         return text
     }
 
-    fun assets(paths: List<Path>): Map<String, String> {
-        animations = paths.animationSources()
+    fun assets(paths: List<Path>, bundled: Map<String, String> = emptyMap()): Map<String, String> {
+        val supplied = paths.animationSources()
+        animations = if (bundled.isEmpty()) supplied else bundled + supplied
         return animations
     }
 

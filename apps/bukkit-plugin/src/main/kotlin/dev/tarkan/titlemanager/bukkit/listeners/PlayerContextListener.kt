@@ -34,7 +34,7 @@ internal class PlayerContextListener(
         registerEventExecutor<PluginDisableEvent> { event ->
             if (event.plugin !== plugin) {
                 plugin.bossBars.release(event.plugin)
-                plugin.ownedCountdowns.release(event.plugin)
+                plugin.activeOwnedCountdowns?.release(event.plugin)
                 playerContextManager.announcer.release(event.plugin)
             }
         }
@@ -58,12 +58,12 @@ internal class PlayerContextListener(
         }
 
         registerEventExecutor<PlayerChangedWorldEvent>(priority = EventPriority.MONITOR) {
-            inputs.value.changedWorld(it.player)
+            if (inputs.isInitialized()) inputs.value.changedWorld(it.player)
         }
 
         registerEventExecutor<PlayerJoinEvent>(priority = EventPriority.MONITOR) {
-            plugin.ownedCountdowns.connectionChanged(it.player.uniqueId, online = true)
-            inputs.value.rosterChanged()
+            plugin.activeOwnedCountdowns?.connectionChanged(it.player.uniqueId, online = true)
+            if (inputs.isInitialized()) inputs.value.rosterChanged()
         }
 
         // Older versions have no visibility events. Sample canSee only on those versions.
@@ -78,14 +78,14 @@ internal class PlayerContextListener(
                 type,
                 this,
                 EventPriority.MONITOR,
-                { _, event -> inputs.value.visibilityChanged((event as PlayerEvent).player) },
+                { _, event -> if (inputs.isInitialized()) inputs.value.visibilityChanged((event as PlayerEvent).player) },
                 plugin,
             )
         }
 
         registerEventExecutor<PlayerQuitEvent> { event ->
-            inputs.value.rosterChanged()
-            plugin.ownedCountdowns.connectionChanged(event.player.uniqueId, online = false)
+            if (inputs.isInitialized()) inputs.value.rosterChanged()
+            plugin.activeOwnedCountdowns?.connectionChanged(event.player.uniqueId, online = false)
             if (playerContextManager.current(event.player)?.awaitingPreferences == true) playerStorage.unload(event.player.uniqueId)
             playerContextManager.removeContext(event.player)
         }
