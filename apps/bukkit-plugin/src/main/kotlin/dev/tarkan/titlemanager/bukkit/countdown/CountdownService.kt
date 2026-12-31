@@ -55,7 +55,7 @@ class CountdownService(
     private val store: CountdownStore? = previous?.store ?: if (!apiOnly &&
         (configuration.definitions.values.any { it.persistent } || plugin.dataFolder.resolve("countdown-state.json").isFile)
     ) {
-        CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
+        CountdownStore(plugin.dataFolder.toPath(), plugin.logger, plugin.saves)
     } else {
         null
     }

@@ -20,17 +20,15 @@ internal fun Collection<TitleManagerSubCommand>.findByArgument(argument: String?
 
 internal fun TitleManagerSubCommand.matches(argument: String): Boolean = name.equals(argument, ignoreCase = true) || aliases.any { it.equals(argument, ignoreCase = true) }
 
+private fun TitleManagerSubCommand.discoverableBy(sender: CommandSender): Boolean = isVisibleTo(sender) && (this !is RootSubCommand || subCommands.any { it.isVisibleTo(sender) })
+
 internal fun Collection<TitleManagerSubCommand>.visibleSuggestions(
     sender: CommandSender,
     argument: String?,
     context: CommandContext,
-): List<CommandSuggestion> = filter { it.isVisibleTo(sender) }
-    .flatMap { subCommand -> subCommand.suggestionsFor(argument, context) }
+): List<CommandSuggestion> = filter { it.name.startsWith(argument.orEmpty(), ignoreCase = true) && it.discoverableBy(sender) }
+    .map { CommandSuggestion(it.name, it.description.toComponent(context.locale)) }
     .sortedBy { it.text }
-
-internal fun TitleManagerSubCommand.suggestionsFor(argument: String?, context: CommandContext): List<CommandSuggestion> = (aliases.toList() + name)
-    .filter { argument == null || it.startsWith(argument, ignoreCase = true) }
-    .map { CommandSuggestion(it, description.toComponent(context.locale)) }
 
 internal fun CommandSender.sendCommandHelp(
     baseCommand: String,
@@ -39,10 +37,11 @@ internal fun CommandSender.sendCommandHelp(
 ) {
     sendTitleManagerMessage(GlobalCommandMessages.helpHeader.toErrorComponent(baseCommand, context.locale))
 
-    for (subCommand in subCommands.filter { it.isVisibleTo(this) }) {
+    for (subCommand in subCommands.filter { it.discoverableBy(this) }) {
+        val path = "$baseCommand ${subCommand.name}"
         sendTitleManagerMessage(
             GlobalCommandMessages.helpLine.toErrorComponent(
-                "$baseCommand ${subCommand.name}",
+                subCommand.exampleArguments?.let { "$path $it" } ?: path,
                 subCommand.description.toErrorComponent(context.locale),
                 context.locale,
             ),

@@ -22,7 +22,7 @@ class BossBarCommandTest {
                 join("Alice")
                 join("Bob")
                 var tick = 0L
-                for (request in listOf("bossbar show Alice race", "bb message -bar=race Alice", "bb msg -bar=race Alice")) {
+                for (request in listOf("bossbar send -bar=race Alice", "bossbar show Alice race", "bb message -bar=race Alice", "bb msg -bar=race Alice")) {
                     command("tm $request")
                     assertEquals(1f, client("Alice").bossBars.single().progress)
                     assertEquals(emptyList(), packets("Bob"))
@@ -31,10 +31,10 @@ class BossBarCommandTest {
                 }
                 command("tm bossbar broadcast -bar=race")
                 assertEquals(1f, client("Bob").bossBars.single().progress)
-                advanceTo(9)
+                advanceTo(tick + 3)
                 command("tm bb bc -bar=race")
                 assertEquals(1f, client("Bob").bossBars.single().progress)
-                advanceTo(15)
+                advanceTo(tick + 9)
                 join("Carol")
                 for (name in listOf("Alice", "Bob", "Carol")) assertEquals(0.4f, client(name).bossBars.single().progress)
             }
@@ -234,7 +234,7 @@ class BossBarCommandTest {
                     assertContains(checkNotNull(alice.nextMessage()), "titlemanager.command.bossbar.$operation")
                 }
                 updatePlayer("Alice", permissions = setOf("titlemanager.command.bossbar.message"))
-                assertEquals(listOf("message", "msg"), complete(""))
+                assertEquals(listOf("send"), complete(""))
                 assertEquals(emptyList(), complete("bc", "-"))
                 assertEquals(listOf("-bar=alert"), complete("msg", "-bar="))
                 assertEquals(listOf("Bob"), complete("msg", "-bar=alert", "Bo"))

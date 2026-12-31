@@ -187,6 +187,21 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `announcements.yml`         | Reusable Announcements and automatic schedules.                              |
 | `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
+## Back up and restore saved state
+
+The installed plugin keeps preferences, Welcome history, persistent Countdowns and saved Announcement rotations in `data/titlemanager.sqlite` under `plugins/TitleManager/`. Keep the database and backups private. They contain player identifiers.
+
+1. Before an upgrade, stop the server normally and copy the entire plugin directory to a separate location. Leave `playerinfo.sqlite`, `countdown-state.json` and `announcement-history.json` in place if present.
+2. Start the server with the intended Countdown definitions and `persistSelection` schedules enabled. As each store opens, TitleManager backs up its old file in `data/backups/` and imports it once. Each import commits its rows and completion marker together. An interruption leaves completed imports intact. Fix any reported input error and restart with the original files in place. A changed input gets a numbered backup on retry.
+3. For regular backups, stop the server normally, check the shutdown log for save failures and copy the plugin directory again. The upgrade backups only cover old files. Later changes live in the database.
+4. To restore, stop the server and move the current plugin directory aside. Restore one complete backup with its matching configuration and plugin version. Keep SQLite journal files with their own database. Start the server, check `/tm diagnostics` and verify a returning player's choices, a saved rotation and a timer.
+
+### Check the last save
+
+In `/tm diagnostics`, SQLite counts changes accepted for background saving and snapshots committed since enable. Several pending changes to one key can become a single commit, so subtracting the counters cannot tell you the queue length. A rejected or failed save marks SQLite as degraded and lists the affected categories through reloads. Check the server log for the cause, including disk space, write access or a locked database. Repair it and verify the affected state after a fresh save. A later success does not recover an earlier failed change automatically.
+
+A normal stop waits for queued saves. A crash can lose every uncommitted change, including the last preference change, Welcome choice, Announcement choice or timer control. Those choices can repeat after restart. Running timers that freeze offline also risk progress since their last checkpoint, scheduled every 200 server ticks (about 10 seconds at 20 ticks per second). Add any wait for a successful commit. There is no fixed time limit during a storage failure. Paused timers keep their committed balance and elapsed timers that continue offline follow their saved clock or deadline.
+
 ## `config.yml`
 
 The [shipped global settings](/manual/generated-defaults/#defaultconfigsconfigyml) start with `schemaVersion: 1` and `mode: standard`.

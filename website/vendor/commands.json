@@ -1,0 +1,297 @@
+[
+    {
+        "name": "toggle",
+        "actions": [
+            {
+                "name": "sidebar",
+                "permission": "titlemanager.command.sidebar.toggle",
+                "playerOnly": true
+            },
+            {
+                "name": "playerlist",
+                "permission": "titlemanager.command.playerlist.toggle",
+                "playerOnly": true
+            },
+            {
+                "name": "welcome-title",
+                "permission": "titlemanager.command.title.toggle",
+                "playerOnly": true
+            },
+            {
+                "name": "welcome-actionbar",
+                "permission": "titlemanager.command.actionbar.toggle",
+                "playerOnly": true
+            },
+            {
+                "name": "background-actionbar",
+                "permission": "titlemanager.command.actionbar.toggle",
+                "playerOnly": true
+            },
+            {
+                "name": "bossbar",
+                "permission": "titlemanager.command.bossbar.toggle",
+                "playerOnly": true
+            }
+        ]
+    },
+    {
+        "name": "title",
+        "actions": [
+            {
+                "name": "broadcast",
+                "permission": "titlemanager.command.title.broadcast",
+                "playerOnly": false
+            },
+            {
+                "name": "send",
+                "permission": "titlemanager.command.title.message",
+                "playerOnly": false
+            }
+        ]
+    },
+    {
+        "name": "announce",
+        "actions": [
+            {
+                "name": "pause",
+                "permission": "titlemanager.command.announce.pause",
+                "playerOnly": false
+            },
+            {
+                "name": "resume",
+                "permission": "titlemanager.command.announce.resume",
+                "playerOnly": false
+            },
+            {
+                "name": "next",
+                "permission": "titlemanager.command.announce.next",
+                "playerOnly": false
+            },
+            {
+                "name": "reset",
+                "permission": "titlemanager.command.announce.reset",
+                "playerOnly": false
+            },
+            {
+                "name": "cancel",
+                "permission": "titlemanager.command.announce.cancel",
+                "playerOnly": false
+            },
+            {
+                "name": "list",
+                "permission": "titlemanager.command.announce.list",
+                "playerOnly": false
+            },
+            {
+                "name": "schedules",
+                "permission": "titlemanager.command.announce.schedules",
+                "playerOnly": false
+            },
+            {
+                "name": "send",
+                "permission": "titlemanager.command.announce.send",
+                "playerOnly": false
+            },
+            {
+                "name": "broadcast",
+                "permission": "titlemanager.command.announce.broadcast",
+                "playerOnly": false
+            },
+            {
+                "name": "preview",
+                "permission": "titlemanager.command.announce.preview",
+                "playerOnly": true
+            }
+        ]
+    },
+    {
+        "name": "actionbar",
+        "actions": [
+            {
+                "name": "broadcast",
+                "permission": "titlemanager.command.actionbar.broadcast",
+                "playerOnly": false
+            },
+            {
+                "name": "send",
+                "permission": "titlemanager.command.actionbar.message",
+                "playerOnly": false
+            },
+            {
+                "name": "show",
+                "permission": "titlemanager.command.actionbar.message",
+                "playerOnly": false
+            },
+            {
+                "name": "clear",
+                "permission": "titlemanager.command.actionbar.message",
+                "playerOnly": false
+            },
+            {
+                "name": "clearall",
+                "permission": "titlemanager.command.actionbar.broadcast",
+                "playerOnly": false
+            },
+            {
+                "name": "list",
+                "permission": "titlemanager.command.actionbar.message",
+                "playerOnly": false
+            },
+            {
+                "name": "active",
+                "permission": "titlemanager.command.actionbar.message",
+                "playerOnly": false
+            }
+        ]
+    },
+    {
+        "name": "bossbar",
+        "actions": [
+            {
+                "name": "show",
+                "permission": "titlemanager.command.bossbar.show",
+                "playerOnly": false
+            },
+            {
+                "name": "send",
+                "permission": "titlemanager.command.bossbar.message",
+                "playerOnly": false
+            },
+            {
+                "name": "broadcast",
+                "permission": "titlemanager.command.bossbar.broadcast",
+                "playerOnly": false
+            },
+            {
+                "name": "list",
+                "permission": "titlemanager.command.bossbar.list",
+                "playerOnly": false
+            },
+            {
+                "name": "active",
+                "permission": "titlemanager.command.bossbar.active",
+                "playerOnly": false
+            },
+            {
+                "name": "hide",
+                "permission": "titlemanager.command.bossbar.hide",
+                "playerOnly": false
+            },
+            {
+                "name": "remove",
+                "permission": "titlemanager.command.bossbar.remove",
+                "playerOnly": false
+            },
+            {
+                "name": "clear",
+                "permission": "titlemanager.command.bossbar.clear",
+                "playerOnly": false
+            },
+            {
+                "name": "clearall",
+                "permission": "titlemanager.command.bossbar.clearall",
+                "playerOnly": false
+            }
+        ]
+    },
+    {
+        "name": "countdown",
+        "actions": [
+            {
+                "name": "start",
+                "permission": "titlemanager.command.countdown.start",
+                "playerOnly": false
+            },
+            {
+                "name": "restart",
+                "permission": "titlemanager.command.countdown.restart",
+                "playerOnly": false
+            },
+            {
+                "name": "pause",
+                "permission": "titlemanager.command.countdown.pause",
+                "playerOnly": false
+            },
+            {
+                "name": "resume",
+                "permission": "titlemanager.command.countdown.resume",
+                "playerOnly": false
+            },
+            {
+                "name": "add",
+                "permission": "titlemanager.command.countdown.add",
+                "playerOnly": false
+            },
+            {
+                "name": "subtract",
+                "permission": "titlemanager.command.countdown.subtract",
+                "playerOnly": false
+            },
+            {
+                "name": "setdeadline",
+                "permission": "titlemanager.command.countdown.setdeadline",
+                "playerOnly": false
+            },
+            {
+                "name": "reset",
+                "permission": "titlemanager.command.countdown.reset",
+                "playerOnly": false
+            },
+            {
+                "name": "cancel",
+                "permission": "titlemanager.command.countdown.cancel",
+                "playerOnly": false
+            },
+            {
+                "name": "status",
+                "permission": "titlemanager.command.countdown.status",
+                "playerOnly": false
+            },
+            {
+                "name": "list",
+                "permission": "titlemanager.command.countdown.list",
+                "playerOnly": false
+            }
+        ]
+    },
+    {
+        "name": "animations",
+        "actions": [
+            {
+                "name": "",
+                "permission": "titlemanager.command.animations",
+                "playerOnly": false
+            }
+        ]
+    },
+    {
+        "name": "diagnostics",
+        "actions": [
+            {
+                "name": "",
+                "permission": "titlemanager.command.diagnostics",
+                "playerOnly": false
+            }
+        ]
+    },
+    {
+        "name": "reload",
+        "actions": [
+            {
+                "name": "",
+                "permission": "titlemanager.command.reload",
+                "playerOnly": false
+            }
+        ]
+    },
+    {
+        "name": "version",
+        "actions": [
+            {
+                "name": "",
+                "permission": "titlemanager.command.version",
+                "playerOnly": false
+            }
+        ]
+    }
+]

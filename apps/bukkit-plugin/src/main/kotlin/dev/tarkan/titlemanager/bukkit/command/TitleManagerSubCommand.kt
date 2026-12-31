@@ -18,6 +18,7 @@ abstract class TitleManagerSubCommand(
     val concurrencyType: ConcurrencyType = ConcurrencyType.UNDEFINED,
     val permission: String? = null,
     val playerOnly: Boolean = false,
+    val exampleArguments: String? = null,
 ) {
     open val acceptsDuration = false
 

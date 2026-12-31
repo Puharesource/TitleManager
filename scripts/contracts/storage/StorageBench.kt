@@ -10,6 +10,10 @@ fun main() {
     val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
     val process = ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean
     val players = List(100) { UUID(0L, it.toLong()) }
+    fun workers() = threads.getThreadInfo(threads.allThreadIds).filterNotNull().filter {
+        it.threadName == "TitleManager storage" || it.threadName == "TitleManager SQLite"
+    }
+
     MockBukkit.mock()
     try {
         val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
@@ -40,7 +44,16 @@ fun main() {
                 println("STORAGE,$index,$submit,$mainTime,$wall,$total,$allocated")
             }
         }
+        val idle = workers()
+        val ids = idle.map { it.threadId }.toLongArray()
+        val bytes = threads.getThreadAllocatedBytes(ids).sum()
+        val cpu = threads.getThreadCpuTime(ids).sum()
+        Thread.sleep(500)
+        val spent = threads.getThreadCpuTime(ids).sum() - cpu
+        val allocated = threads.getThreadAllocatedBytes(ids).sum() - bytes
+        println("IDLE,${ids.size},$spent,$allocated")
     } finally {
         MockBukkit.unmock()
+        println("RETAINED,${workers().size}")
     }
 }

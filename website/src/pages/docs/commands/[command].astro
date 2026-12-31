@@ -12,7 +12,10 @@ export function getStaticPaths() {
 const { page } = Astro.props
 const single = page.actions.length === 1
 const first = page.actions[0]
-const shortcut = first.examples[0].replace("/tm " + page.name + " ", "/tm " + page.aliases[0] + " ")
+const preferences = page.name === "toggle"
+const example = preferences
+  ? "/tm toggle"
+  : (page.actions.find((action) => action.name === "send") ?? first).examples[0]
 ---
 
 <Guide>
@@ -20,14 +23,6 @@ const shortcut = first.examples[0].replace("/tm " + page.name + " ", "/tm " + pa
     <h1>/tm {page.name}</h1>
     <VersionTags features={commandSupport(page.name)} />
     <p class="lead">{page.summary}</p>
-    {page.aliases.length > 0 && (
-      <p>
-        Also available as{" "}
-        {page.aliases.map((alias) => (
-          <code class="mr-2">/tm {alias}</code>
-        ))}
-      </p>
-    )}
     {page.notes.map((note) => (
       <p>
         <SettingText text={note} />
@@ -69,14 +64,11 @@ const shortcut = first.examples[0].replace("/tm " + page.name + " ", "/tm " + pa
   ) : (
     <div>
       <DocCode
-        id="shortcut"
-        label="Short form"
-        copyLabel={shortcut}
-        samples={[{ lang: "titlemanager", source: shortcut }]}
+        id="example"
+        label={preferences ? "Show your choices" : "Example"}
+        copyLabel={example}
+        samples={[{ lang: "titlemanager", source: example }]}
       />
-      <p>
-        Requires <code>{first.permission}</code>
-      </p>
       <h2>Actions</h2>
       <nav aria-label="Command actions">
         {page.actions.map((action) => (
@@ -85,14 +77,18 @@ const shortcut = first.examples[0].replace("/tm " + page.name + " ", "/tm " + pa
           </a>
         ))}
       </nav>
-      <p>
-        Replace values in <code>&lt;angle brackets&gt;</code> with your own. Square brackets mark
-        optional arguments. Place options before names and message text.
-      </p>
-      <p>
-        Operators have the permissions below by default. Use <code>-silent</code> to suppress
-        confirmations.
-      </p>
+      {!preferences && (
+        <>
+          <p>
+            Replace values in <code>&lt;angle brackets&gt;</code> with your own. Square brackets
+            mark optional arguments. Place options before names and message text.
+          </p>
+          <p>
+            Operators have the permissions below by default. Use <code>-silent</code> to suppress
+            confirmations.
+          </p>
+        </>
+      )}
     </div>
   )}
   <Fragment slot="sections">

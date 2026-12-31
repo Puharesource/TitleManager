@@ -58,7 +58,7 @@ class AnnouncerService internal constructor(
         active.clear()
         val persistent = catalog.schedules.filterValues { it.persistSelection }.keys
         if (persistent.isNotEmpty() && store == null) {
-            store = AnnouncementHistoryStore(plugin.dataFolder, plugin.logger, persistent)
+            store = AnnouncementHistoryStore(plugin.dataFolder, plugin.logger, persistent, plugin.saves)
         }
         store?.retain(persistent)
         if (!configuration.enabled) {

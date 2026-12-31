@@ -377,10 +377,36 @@ test("the command reference lists the permission nodes declared by the plugin", 
   await expect(page.locator("#update-notify")).toContainText("titlemanager.update.notify")
   const links = page.locator('nav[aria-label="Command guides"] a')
   const pages = await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")!))
-  const families = new Set(declared.map((node) => node.split(".")[2]))
   expect([...pages].sort()).toEqual(
-    [...families].map((name) => "/docs/commands/" + name + "/").sort(),
+    [
+      "actionbar",
+      "animations",
+      "announce",
+      "bossbar",
+      "countdown",
+      "diagnostics",
+      "reload",
+      "title",
+      "toggle",
+      "version",
+    ].map((name) => "/docs/commands/" + name + "/"),
   )
+  const migration = page.getByRole("table", { name: "2.x to 3.x command permissions" })
+  const broadcast = migration
+    .getByRole("row")
+    .filter({ hasText: "titlemanager.command.abroadcast" })
+  await expect(broadcast).toContainText("titlemanager.command.actionbar.broadcast")
+  await expect(broadcast).toContainText("clearall")
+  await expect(migration).toContainText("titlemanager.command.scoreboard")
+  await expect(migration).toContainText("titlemanager.command.sidebar.toggle")
+  await expect(page.locator("#command-title-send")).toContainText(
+    "titlemanager.command.title.message",
+  )
+  await expect(page.locator("#command-toggle-background-actionbar")).toContainText("In game only")
+  await page.goto("/manual/permissions/")
+  const linksToActions = page.locator("article table tbody a")
+  await expect(linksToActions).toHaveCount(nodes.length)
+  await expect(linksToActions.filter({ hasText: "/tm title send" })).toHaveCount(1)
   for (const path of pages) {
     await page.goto(path)
     await expect(page.locator("article h1")).toHaveText("/tm " + path.split("/")[3])

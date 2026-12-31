@@ -1,3 +1,4 @@
+import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics;
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStore;
 import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo;
 import dev.tarkan.titlemanager.minecraft.storage.PlayerPersistence;
@@ -15,7 +16,7 @@ import java.util.logging.Logger;
 class CheckPackagedSqlite {
     static PlayerPersistence<PlayerInfo, SelectionHistory> open(File folder) {
         return PlayerPersistence.owned(
-            () -> new SqlitePlayerStore(folder, Logger.getAnonymousLogger()),
+            () -> new SqlitePlayerStore(folder, Logger.getAnonymousLogger(), new SaveDiagnostics()),
             Throwable::printStackTrace
         );
     }

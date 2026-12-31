@@ -11,7 +11,7 @@ import java.sql.PreparedStatement
 import java.util.UUID
 import java.util.logging.Logger
 
-internal class SqlitePlayerStore(dataFolder: File, private val logger: Logger) : PlayerStore<PlayerInfo, SelectionHistory> {
+internal class SqlitePlayerStore(dataFolder: File, private val logger: Logger, private val saves: SaveDiagnostics) : PlayerStore<PlayerInfo, SelectionHistory> {
     private val connection = openDatabase(dataFolder) { initializePlayers(dataFolder) }
     private val statements = mutableListOf<PreparedStatement>()
 
@@ -31,7 +31,7 @@ internal class SqlitePlayerStore(dataFolder: File, private val logger: Logger) :
             "(uuid, context, strategy, previous_id, sequence_after_id, visited, draws) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
 
-    override fun saveWelcome(player: String, context: String, history: SelectionHistory) {
+    override fun saveWelcome(player: String, context: String, history: SelectionHistory) = saves.welcomes.persist {
         welcomeChange.let { statement ->
             statement.setString(1, player)
             statement.setString(2, context)
@@ -40,7 +40,7 @@ internal class SqlitePlayerStore(dataFolder: File, private val logger: Logger) :
             statement.setString(5, history.sequenceAfterId)
             statement.setString(6, Json.encodeToString(history.visitedIds))
             statement.setLong(7, history.seededDraws)
-            statement.executeUpdate()
+            check(statement.executeUpdate() == 1) { "Welcome history was not saved" }
         }
     }
 
@@ -109,7 +109,7 @@ internal class SqlitePlayerStore(dataFolder: File, private val logger: Logger) :
         """.trimIndent(),
     )
 
-    override fun savePreferences(player: String, preferences: PlayerInfo) {
+    override fun savePreferences(player: String, preferences: PlayerInfo) = saves.preferences.persist {
         require(player == preferences.uuid.toString())
         preferenceChange.let { statement ->
             statement.setBoolean(1, preferences.isSidebarEnabled)
@@ -119,7 +119,7 @@ internal class SqlitePlayerStore(dataFolder: File, private val logger: Logger) :
             statement.setBoolean(5, preferences.isBackgroundActionbarEnabled)
             statement.setBoolean(6, preferences.isBossBarEnabled)
             statement.setString(7, player)
-            statement.executeUpdate()
+            check(statement.executeUpdate() == 1) { "Preferences were not saved" }
         }
     }
 }
