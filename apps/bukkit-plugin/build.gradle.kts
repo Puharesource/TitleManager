@@ -47,6 +47,16 @@ i18n4k {
 tasks {
     processResources {
         inputs.property("version", project.version)
+        val releaseTag = providers.environmentVariable("TITLEMANAGER_RELEASE_TAG").orNull
+        val sequence = if (project.version.toString().endsWith("-SNAPSHOT") && releaseTag?.startsWith("snapshot-") == true) {
+            providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim()
+        } else {
+            ""
+        }
+        inputs.property("snapshotSequence", sequence)
+        filesMatching("titlemanager-snapshot-sequence.txt") {
+            expand("sequence" to sequence)
+        }
         filesMatching("plugin.yml") {
             expand("version" to project.version)
         }

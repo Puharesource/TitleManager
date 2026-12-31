@@ -80,16 +80,27 @@ import { releases, docsBuild } from "../lib/releases"
 </Page>
 <script>
   import { parse } from "yaml"
+  import { releaseIndex } from "../lib/release-index"
   import { HudPreview, drawHud, sample } from "../lib/hud"
   const prompt = document.getElementById("prompt")!
   const tag = new URLSearchParams(location.search).get("version")
-  if (tag && JSON.parse(prompt.dataset.tags!).includes(tag)) {
+  function useTag(tag: string) {
     const note = document.getElementById("build-note")!
     note.hidden = tag === note.dataset.build
     prompt.textContent = prompt.textContent.replace(
       "TitleManager for",
       "TitleManager " + tag + " for",
     )
+  }
+  if (tag) {
+    if (JSON.parse(prompt.dataset.tags!).includes(tag)) useTag(tag)
+    else
+      void releaseIndex().then(
+        (published) => {
+          if (published.some((r) => r.tag === tag)) useTag(tag)
+        },
+        () => undefined,
+      )
   }
   const greeting = parse(document.getElementById("answer")!.textContent!)
   for (const root of document.querySelectorAll<HTMLElement>("[data-greeting]")) {
