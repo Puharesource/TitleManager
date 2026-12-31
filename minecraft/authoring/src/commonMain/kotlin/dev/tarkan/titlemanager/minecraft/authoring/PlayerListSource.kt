@@ -31,9 +31,9 @@ class ResolvedPlayerLists internal constructor(
     val activeFields = (listOf(main) + worlds.values).filter { it.enabled }.flatMap { listOf(it.header, it.footer) }.distinct()
 }
 
-private const val legacyFooter = "\n&7World time: &b%{12h-world-time}\n&7Server time: &b%{server-time}\n\n" +
+private const val LEGACY_FOOTER = "\n&7World time: &b%{12h-world-time}\n&7Server time: &b%{server-time}\n\n" +
     "\${right-to-left} &b%{online}&7/&b%{max} &7Online Players \${left-to-right}"
-private const val modernFooter = "\n<gray>World time: <aqua>%{12h-world-time}</aqua></gray>\n" +
+private const val MODERN_FOOTER = "\n<gray>World time: <aqua>%{12h-world-time}</aqua></gray>\n" +
     "<gray>Server time: <aqua>%{server-time}</aqua></gray>\n\n" +
     "\${right-to-left} <gray><aqua>%{safe-online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> \${left-to-right}"
 
@@ -46,7 +46,7 @@ class ResolvedPlayerList internal constructor(
     val enabled: Boolean = fields["enabled"]?.boolean() ?: parent?.enabled ?: true
     val updateIntervalMilliseconds: Long = fields["updateIntervalMilliseconds"]?.interval() ?: parent?.updateIntervalMilliseconds ?: 50L
     val header: SourceValue.Scalar = fields["header"]?.textField() ?: parent?.header ?: at.defaultField("header", "\n\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n")
-    val footer: SourceValue.Scalar = fields["footer"]?.textField() ?: parent?.footer ?: at.defaultField("footer", if (modernText) modernFooter else legacyFooter)
+    val footer: SourceValue.Scalar = fields["footer"]?.textField() ?: parent?.footer ?: at.defaultField("footer", if (modernText) MODERN_FOOTER else LEGACY_FOOTER)
 }
 
 internal fun SourceLocation.defaultField(key: String, text: String): SourceValue.Scalar {
