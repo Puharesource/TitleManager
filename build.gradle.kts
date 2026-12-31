@@ -7,22 +7,12 @@ plugins {
     kotlin("multiplatform") version "2.5.0" apply false
     kotlin("jvm") version "2.5.0" apply false
     kotlin("plugin.serialization") version "2.5.0" apply false
-    id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
     id("org.jetbrains.dokka") version "2.3.1" apply false
     id("org.jetbrains.dokka-javadoc") version "2.3.1" apply false
-    id("org.sonarqube") version "7.6.0.18749"
 }
 
 group = "dev.tarkan.titlemanager"
 version = providers.gradleProperty("titleManagerCoreVersion").get()
-
-sonar {
-    properties {
-        property("sonar.projectKey", "tarkan_titlemanager")
-        property("sonar.organization", "tarkan")
-        property("sonar.host.url", "https://sonarcloud.io")
-    }
-}
 
 repositories {
     mavenCentral()
@@ -220,9 +210,8 @@ tasks.register<Zip>("bundleDocsSite") {
 tasks.register<Copy>("preparePluginReleaseJar") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Copy the shaded plugin jar to the release asset name."
-    dependsOn(":apps:bukkit-plugin:shadowJar")
     val pluginVersion = providers.gradleProperty("titleManagerJvmVersion")
-    from(project(":apps:bukkit-plugin").layout.buildDirectory.file("libs/bukkit-plugin-${pluginVersion.get()}-all.jar"))
+    from(project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile })
     into(layout.buildDirectory.dir("release-assets"))
     rename { "TitleManager-${pluginVersion.get()}.jar" }
 }

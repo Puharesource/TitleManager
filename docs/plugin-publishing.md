@@ -1,6 +1,6 @@
 # Publishing TitleManager on plugin sites
 
-The Publish workflow distributes one verified JAR from GitHub Releases. Hangar also receives snapshots. Modrinth, CurseForge and Voxel Shop each have a separate switch for numbered 3.x releases. SpigotMC receives a manual submission package for stable releases. BuiltByBit remains optional under [#572](https://github.com/Puharesource/TitleManager/issues/572).
+Gradle stages the shaded plugin JAR with `preparePluginReleaseJar`. The [Publish workflow](../.github/workflows/publish.yml) distributes the verified GitHub release. Only the [marketplace publisher](../.github/scripts/marketplaces.py) uploads to Hangar, including snapshots. Modrinth, CurseForge and Voxel Shop each have a separate switch for numbered 3.x releases. SpigotMC receives a manual submission package for stable releases. BuiltByBit remains optional under [#572](https://github.com/Puharesource/TitleManager/issues/572).
 
 ## Where downloads happen
 
@@ -165,7 +165,8 @@ CI runs simulated uploads and saves **marketplace-preview** with each site's rel
 ```sh
 python3 -B .github/scripts/test_publishing.py
 python3 -B .github/scripts/test_marketplaces.py
-python3 -B .github/scripts/marketplaces.py --preview v3.0.0 build/marketplace-preview
+./gradlew preparePluginReleaseJar
+python3 -B .github/scripts/marketplaces.py --preview v3.0.0 build/marketplace-preview build/release-assets/TitleManager-3.0.0-SNAPSHOT.jar
 ```
 
 ### Onboard or retry one destination
