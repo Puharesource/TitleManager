@@ -19,3 +19,5 @@ Retain the Minecraft 1.8 through 26.3 target range and Java 25 minimum, subject 
 | Unsupported | No maintained delivery path exists. |
 
 On a fresh installation with partial support, adapt the [shipped defaults](0026-version-configuration-independently-of-releases.md) to the available capabilities. For example, leave an unavailable Player list disabled and explain why. Preserve explicit administrator choices and diagnose unsupported requests. Generate the website table, marketplace compatibility information and HUD Designer guidance from the same capability data.
+
+Use the [generated HUD Designer table](../../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) for the website, AI reference, marketplace listings and version catalogs. The generator runs the packaged selector for each known revision, including absent keys. It checks API fallbacks separately. Full covers the default HUD with custom Title timing. Optional Boss bars and the colour palette have their own columns. Keep unsupported releases out of upload catalogs. See the [reproduction steps](../../testing/hud-simulation/MATRIX.md#publishing-capabilities).

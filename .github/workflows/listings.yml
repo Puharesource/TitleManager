@@ -9,6 +9,7 @@ on:
       - '.github/scripts/sync_listings.py'
       - '.github/scripts/marketplaces.py'
       - '.github/scripts/release_notes.py'
+      - 'skills/titlemanager-minecraft-config/references/configuration.md'
       - 'gradle.properties'
       - 'apps/bukkit-plugin/build.gradle.kts'
       - 'LICENSE.md'

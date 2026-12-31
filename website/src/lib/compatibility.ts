@@ -1,21 +1,30 @@
+import { java } from "../generated/compatibility.json"
 import tables from "../generated/reference.json"
 
-// Use the same selector results as the published server table. These two displays
-// shipped in 1.8, but availability isn't continuous across early patch releases.
+// Early patch releases can alternate between complete and partial routes.
 const matrix = tables.find((table) => table.title === "Minecraft compatibility")!
 const compare = new Intl.Collator("en", { numeric: true }).compare
+const patchFeatures = ["actionbar", "playerList", "titleTiming"] as const
 const releases = matrix.rows
-  .flatMap(([versions, list, bar]) =>
-    versions
-      .split(", ")
-      .map((version) => ({ version, playerList: list === "yes", actionbar: bar === "yes" })),
+  .flatMap(([versions, list, bar, color, timing, bossBar]) =>
+    versions.split(", ").map((version) => ({
+      version,
+      playerList: list === "yes",
+      actionbar: bar === "yes",
+      titleTiming: timing === "custom",
+      rgb: color === "RGB",
+      bossBar: bossBar === "yes",
+    })),
   )
   .sort((a, b) => compare(a.version, b.version))
+
+const earliest = releases[0].version
+export const minecraftVersions = releases.map(({ version }) => version)
 
 function minimum(since: string) {
   return { since, range: since + "+" }
 }
-function displaySupport(name: "Actionbar" | "Player list", key: "actionbar" | "playerList") {
+function displaySupport(name: string, key: (typeof patchFeatures)[number]) {
   const first = releases.findIndex((entry) => entry[key])
   const gaps = releases.slice(first).filter((entry) => !entry[key])
   const continuous = releases[releases.findLastIndex((entry) => !entry[key]) + 1].version
@@ -28,7 +37,7 @@ function displaySupport(name: "Actionbar" | "Player list", key: "actionbar" | "p
     detail: gaps.length
       ? "Every listed server from " +
         continuous +
-        " supports this display. Earlier exceptions are " +
+        " supports this feature. Earlier exceptions are " +
         gaps.map(({ version }) => version).join(", ") +
         "."
       : "Available on all listed servers from this release.",
@@ -40,27 +49,29 @@ function displaySupport(name: "Actionbar" | "Player list", key: "actionbar" | "p
 export const support = {
   minecraft: {
     name: "Minecraft",
-    ...minimum("1.8"),
+    since: earliest,
+    range: earliest + " – " + minecraftVersions.at(-1),
     detail:
       "TitleManager checks the APIs available on your Minecraft Java Edition server. Server forks can expose different APIs for the same release. Run `/tm diagnostics` to check the selected adapter and available displays.",
   },
   java: {
     name: "Java",
-    ...minimum("25"),
+    ...minimum(java),
     detail:
       "The server must run on this Java version or newer. An older Minecraft build may have a matching adapter but be unable to start on this Java runtime.",
   },
   title: {
     name: "Titles",
-    ...minimum("1.8"),
+    ...minimum(earliest),
     detail:
-      "Every listed server supports Titles, subtitles and their fade-in, stay and fade-out timings.",
+      "Every listed server supports Titles and subtitles. The title-only Spigot fallback uses default fade-in, stay and fade-out times.",
   },
+  titleTiming: displaySupport("Custom Title timing", "titleTiming"),
   actionbar: displaySupport("Actionbar", "actionbar"),
   playerList: displaySupport("Player list", "playerList"),
   bossBar: {
     name: "Boss bars",
-    ...minimum("1.9"),
+    ...minimum(releases.find((row) => row.bossBar)!.version),
     detail:
       "Requires Bukkit’s Boss bar API. On 1.8, TitleManager skips configured bars and continues delivering the other parts of a message.",
   },
@@ -72,7 +83,7 @@ export const support = {
   },
   sidebar: {
     name: "Sidebar",
-    ...minimum("1.8"),
+    ...minimum(earliest),
     detail: "Every listed server supports a heading and up to 15 rows, including blank lines.",
   },
   lengths: {
@@ -89,7 +100,7 @@ export const support = {
   },
   rgb: {
     name: "RGB colors",
-    ...minimum("1.16"),
+    ...minimum(releases.find((row) => row.rgb)!.version),
     detail:
       "Both server and client need RGB support for exact hex colors and gradients. Earlier versions use the nearest of Minecraft’s 16 legacy colors.",
   },
@@ -164,6 +175,7 @@ export function commandSupport(command: string): Capability[] {
 // Additional constraints only. Common requirements are shown once per file.
 export function fieldSupport(file: string, path: string): Capability[] {
   const key = path.split(".").at(-1)!
+  if (["fadeIn", "stay", "fadeOut", "timings"].includes(key)) return ["titleTiming"]
   if (key === "actionbar" || key === "bossBar") return [key]
   if (file === "boss-bars.yml" && (key === "playMusic" || key === "fog")) return ["effects"]
   if (file === "sidebar.yml") {
@@ -210,13 +222,20 @@ type Release = (typeof releases)[number]
 function unavailable(release: Release) {
   return (Object.keys(support) as Capability[]).filter((key) => {
     if (key === "java") return false
-    if (key === "actionbar" || key === "playerList") return !release[key]
+    if (
+      key === "actionbar" ||
+      key === "playerList" ||
+      key === "titleTiming" ||
+      key === "rgb" ||
+      key === "bossBar"
+    )
+      return !release[key]
     return compare(release.version, support[key].since) < 0
   })
 }
 
 // Early adapters can alternate from patch to patch. Keep those runs together
-// and offer a precise choice only when the two displays depend on it.
+// and offer a precise choice only when capabilities depend on it.
 function groupReleases() {
   const groups: Release[][] = []
   const boundaries = new Set(Object.values(support).map((rule) => rule.since))
@@ -225,16 +244,14 @@ function groupReleases() {
     const patchChange =
       previous &&
       compare(release.version, support.actionbar.continuous) >= 0 &&
-      (release.actionbar !== previous.actionbar || release.playerList !== previous.playerList)
+      patchFeatures.some((key) => release[key] !== previous[key])
     if (!previous || boundaries.has(release.version) || patchChange) groups.push([])
     groups.at(-1)!.push(release)
   }
   return groups.reverse().map((group) => {
     const first = group[0].version
     const last = group.at(-1)!.version
-    const mixed = (["actionbar", "playerList"] as const).filter((key) =>
-      group.some((row) => row[key] !== group[0][key]),
-    )
+    const mixed = patchFeatures.filter((key) => group.some((row) => row[key] !== group[0][key]))
     return {
       value: first,
       label: first === last ? first : first + " – " + last,

@@ -146,14 +146,28 @@ class HudDesignerReferenceTest {
 
     @Test
     fun `compatibility separates legacy fallbacks from direct delivery and RGB support`() {
-        val section = reference.substringAfter("## Minecraft compatibility", "")
+        val section = hudConfigurationGuide(System.getProperty("titleManagerVersion"))
+            .substringAfter("## Minecraft compatibility", "")
+        assertContains(section, "Minecraft 1.8 through 26.3 on Java 25 or later")
+        assertContains(section, "Unsupported")
+        assertContains(section, "1.7.10 is unsupported")
+        assertContains(section, "Without a matching revision")
+        assertContains(section, "1.8 through 1.11.2")
+        assertContains(section, "1.12 through 1.16.1")
+        assertContains(section, "#839")
+        assertContains(section, "| Server versions | Player list | Actionbar | Colour | Title timing | Boss bar | Support |")
         fun limits(version: String) = section.lineSequence().single { row ->
             version in row.removePrefix("| ").substringBefore(" |").split(", ")
         }.substringAfter(" | ")
-        assertEquals("yes | yes | legacy |", limits("1.8.8"))
-        assertEquals("no | no | legacy |", limits("1.8.9"))
-        assertEquals("yes | yes | RGB |", limits("1.16.5"))
-        assertEquals("yes | yes | RGB |", limits("1.20.4"))
+        assertEquals("yes | yes | legacy | custom | no | Full |", limits("1.8.8"))
+        assertEquals("no | no | legacy | default | no | Partial |", limits("1.8.9"))
+        assertEquals("no | no | legacy | default | yes | Partial |", limits("1.11.1"))
+        assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.12"))
+        assertEquals("no | yes | legacy | custom | yes | Partial |", limits("1.14.1"))
+        assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.15.2"))
+        assertEquals("no | yes | RGB | custom | yes | Partial |", limits("1.16"))
+        assertEquals("yes | yes | RGB | custom | yes | Full |", limits("1.16.1"))
+        assertEquals("yes | yes | RGB | custom | yes | Full |", limits("26.3"))
     }
 
     @Test

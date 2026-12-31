@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
@@ -26,6 +28,27 @@ class MatrixTargetTest {
         val packaged = ServiceLoader.load(RuntimeVersionModuleFactory::class.java).map { it.id }
         val exercised = titleTargets.flatMap { it.adapters }
         assertEquals(emptyList(), packaged - exercised.toSet(), "Packaged adapters without delivery cases")
+    }
+
+    @Test
+    fun `API fallbacks without direct modules preserve the documented displays and Title timing`() {
+        val server = MockBukkit.mock()
+        try {
+            val fallback = VersionModuleSelector()
+            for (release in releases) {
+                val runtime = RuntimeServerVersion(release.version, release.version, null, release.revision)
+                val api = fallback.select(server, runtime)
+                fun available(feature: String) = api.capabilities.single { it.name == feature }.status == RuntimeCapabilityStatus.AVAILABLE
+                assertEquals(true, available(RuntimeCapability.TITLES), release.version)
+                assertEquals(true, available(RuntimeCapability.SIDEBAR), release.version)
+                // Timed Titles and Actionbars start at 1.12. The complete API path starts at 1.16.2.
+                assertEquals(release.protocol >= 335, api.supportsTitleTiming, release.version)
+                assertEquals(release.protocol >= 335, available(RuntimeCapability.ACTIONBAR), release.version)
+                assertEquals(release.protocol >= 751, available(RuntimeCapability.PLAYER_LIST), release.version)
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
     }
 
     @Test
