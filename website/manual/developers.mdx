@@ -264,7 +264,7 @@ Use `observe` for all transitions on a handle. To watch other timers, register a
 
 ### Manage Boss bars from a plugin
 
-[Enable the bundled Boss bars](/manual/configuration/#boss-barsyml) before trying the examples. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
+With `schemaVersion: 1` in `config.yml`, the [bundled Boss bars](/manual/configuration/#boss-barsyml) are available on demand even when automatic bars are off. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
 
 <div data-tabs="">
 <section data-tab="Java">

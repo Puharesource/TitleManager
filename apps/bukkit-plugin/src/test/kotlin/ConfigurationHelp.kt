@@ -142,6 +142,12 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 }
 
 private fun fieldDescription(model: String, key: String) = when (key) {
+    "enabled" -> when (model) {
+        "BossBarsConfigurationFile" -> "Start persistent bars and follow Countdowns automatically. With schemaVersion 1 in config.yml, named requests work even when false."
+        "ActionbarFile" -> "Start the Background Actionbar. Named messages remain available."
+        "AnnouncerFile" -> "Run automatic schedules. Named Announcements remain available."
+        else -> fieldHelp.getValue(key)
+    }
     "worlds" -> worldsHelp(model)
     "value" -> valueHelp(model)
     "bold", "italic", "underlined", "strikethrough", "obfuscated" -> "Toggle the $key text decoration."

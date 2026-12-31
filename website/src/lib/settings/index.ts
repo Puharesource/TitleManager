@@ -13,9 +13,6 @@ function describe(file: string, settings: Settings) {
   const paths = tables[table]?.rows.map(([path]) => path) ?? Object.keys(settings.descriptions)
   const examples = settings.examples.map((item) => ({
     ...item,
-    summary: JSON.stringify(item.config).includes('"bossBar":')
-      ? item.summary + " Set `enabled: true` in `boss-bars.yml` to show the Boss bar."
-      : item.summary,
     ...yamlExample(item.config, paths),
     file,
     id: "example-" + cleanName(file) + "-" + item.id,

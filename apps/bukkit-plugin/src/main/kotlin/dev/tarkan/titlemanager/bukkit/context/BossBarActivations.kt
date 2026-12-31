@@ -69,8 +69,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager, countdowns: CountdownService?) {
         this.config = config
         this.contexts = contexts
-        for ((key, activation) in active.toMap()) rebind(key, activation)
         val automatic = config?.takeIf { it.automatic }
+        for ((key, activation) in active.toMap()) {
+            if (key.audience == Persistent && automatic == null) activation.stop() else rebind(key, activation)
+        }
         for ((id, bar) in automatic?.bars.orEmpty()) {
             if (bar.enabledAnywhere && bar.type == BossBarType.PERSISTENT) {
                 val key = Key(id, plugin, Persistent)
@@ -87,8 +89,7 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private fun rebind(key: Key, activation: Activation) {
         val reference = activation.reference
         val programmatic = key.owner !== plugin && activation.custom != null && reference == null
-        val disabled = if (key.audience == Persistent) config?.automatic != true else config == null && !programmatic
-        if (disabled || activation.remaining?.quantity == 0L) {
+        if ((config == null && !programmatic) || activation.remaining?.quantity == 0L) {
             activation.stop()
             return
         }

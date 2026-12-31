@@ -32,7 +32,8 @@ const boss: Settings = {
     textFormat,
     updateInterval,
     updateIntervalMilliseconds,
-    enabled: "Enable configured Boss bars, including bars sent by Welcomes and Announcements.",
+    enabled:
+      "Start persistent bars and follow Countdowns automatically. With schemaVersion 1 in config.yml, commands, integrations, Welcomes and Announcements can still request bars when this is off. Older installations require this switch for named bars.",
     maxVisibleBars:
       "Limit the bars shown to each player. Mandatory bars reserve slots first and can exceed this limit.",
     bars: "Give each bar a name without spaces. Use that name to refer to it in commands or other files.",
