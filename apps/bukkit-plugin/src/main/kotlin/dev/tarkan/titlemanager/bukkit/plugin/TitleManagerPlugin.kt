@@ -5,8 +5,7 @@ import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
+import dev.tarkan.titlemanager.bukkit.api.internal.install
 import dev.tarkan.titlemanager.bukkit.command.CountdownSubCommand
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
@@ -65,7 +64,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilityRegist
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
-import dev.tarkan.titlemanager.bukkit.service.DefaultTitleManagerApi
+import dev.tarkan.titlemanager.bukkit.service.InstalledDisplayRuntime
 import dev.tarkan.titlemanager.bukkit.storage.CachedPlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStore
@@ -143,7 +142,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     ) {
         lateinit var settings: PlayerContext.Runtime
         val contexts = PlayerContextManager(this@TitleManagerPlugin)
-        val api = DefaultTitleManagerApi {
+        val displays = InstalledDisplayRuntime {
             check(active === this) { "TitleManager runtime is closed" }
             contexts
         }
@@ -304,8 +303,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val command = commands(configurationManager, animations)
         getCommand("titlemanager")?.setExecutor(command)
         getCommand("titlemanager")?.setTabCompleter(command)
-        if (starting) server.servicesManager.register(TitleManagerApi::class.java, services.api, this, ServicePriority.Normal)
-        if (installedServices == null) installedServices = TitleManagerProvider.install(this, services.api)
+        if (installedServices == null) installedServices = install(this, services.displays)
         configurationFailure = null
         configurationFailureRuntimeCapabilities = null
     }
@@ -562,7 +560,6 @@ open class TitleManagerPlugin : JavaPlugin() {
             services.storage.use {
                 services.scope.takeIf { it.isInitialized() }?.value.use {
                     AutoCloseable(services.adapter::close).use {
-                        server.servicesManager.unregister(TitleManagerApi::class.java, services.api)
                         closeRuntimeResources()
                     }
                 }

@@ -103,7 +103,7 @@ tasks {
                 .files
                 .isNotEmpty()
             val containsApiClass = zipTree(archive)
-                .matching { include("dev/tarkan/titlemanager/bukkit/api/TitleManagerApi.class") }
+                .matching { include("dev/tarkan/titlemanager/bukkit/api/TitleManagerServices.class") }
                 .files
                 .isNotEmpty()
             val containsRuntimeClass = zipTree(archive)

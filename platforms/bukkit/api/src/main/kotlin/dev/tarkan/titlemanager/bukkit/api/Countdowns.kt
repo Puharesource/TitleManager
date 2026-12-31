@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.api
 import dev.tarkan.titlemanager.time.CountdownTiming
 import dev.tarkan.titlemanager.time.DisconnectPolicy
 import dev.tarkan.titlemanager.time.TitleManagerDuration
@@ -9,7 +10,7 @@ import java.util.UUID
 /** Owner-scoped, initially idle Countdowns. Creating the same name and audience again closes the old handle. */
 class Countdowns internal constructor(private val manager: TitleManager) {
     /** One timeline for every viewer, including players who join after it starts. */
-    fun serverWide(id: String, duration: TitleManagerDuration): TitleManagerCountdown = manager.api.createCountdown(manager.owner, id, duration)
+    fun serverWide(id: String, duration: TitleManagerDuration): TitleManagerCountdown = manager.api.createCountdown(manager.owner, id, duration, null)
 
     /** An absolute Countdown follows Unix milliseconds even if the wall clock changes. */
     fun serverWide(id: String, timing: CountdownTiming): TitleManagerCountdown = manager.api.createCountdown(manager.owner, id, timing, null, DisconnectPolicy.CONTINUE)

@@ -4,28 +4,35 @@ title: Migrating from 2.x to 3.0
 description: Move from a single 2.x configuration to the split files in 3.0, check the migrated settings and keep a copy for rollback.
 ---
 
-TitleManager 3.0 is a clean-cut release. It modernizes the codebase, documentation, release process, and public API layout.
-
 ## Java and Kotlin API imports
 
-The Bukkit API package changed from the old `dev.tarkan.titlemanager.bukkitplugin.api` namespace to:
+TitleManager 3.0 breaks source and binary compatibility with the [2.3.6 v2 API](https://github.com/Puharesource/TitleManager/blob/2.3.6/src/main/kotlin/io/puharesource/mc/titlemanager/api/v2/TitleManagerAPI.kt). Server owners need a rebuilt version of each plugin that used it. Configuration migration cannot update plugins.
+
+Remove the cast of `getPlugin("TitleManager")` to `io.puharesource.mc.titlemanager.api.v2.TitleManagerAPI`. Earlier snapshots also used `dev.tarkan.titlemanager.bukkitplugin.api`, or exposed `TitleManagerApi` through `TitleManagerServices.get` and `require`. These entry points are gone. Migrate and recompile with the compile-only dependency below.
+
+Keep `depend: [TitleManager]` in `plugin.yml` for a required dependency. Acquire the service on the server thread in your plugin's `onEnable`. Pass your own plugin as the owner.
 
 ```kotlin
+import dev.tarkan.titlemanager.bukkit.api.TitleManager
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import org.bukkit.plugin.java.JavaPlugin
+
+class QuestPlugin : JavaPlugin() {
+    private lateinit var manager: TitleManager
+
+    override fun onEnable() {
+        manager = TitleManagerServices.requireFor(this)
+    }
+}
 ```
 
-Acquire the installed service for your plugin with `TitleManagerServices.requireFor(this)` in `onEnable`. The current types include
+For an optional dependency, [check for TitleManager](/manual/getting-started/) before loading integration classes and handle a null result from `TitleManagerServices.findFor(this)`.
 
-- `TitleManager`
-- `TitleManagerSession`
-- `TitleManagerSessionType`
-- `TitleManagerServices`
-
-No compatibility aliases are published for the old package.
+Use `manager.titles.show(player, title, subtitle)` for trusted templates and `manager.actionbars.send(player, message)` for an Actionbar. Store the returned session and call `close()` to end your own display. A stale handle leaves another plugin's replacement intact. See the [method migration table](https://github.com/Puharesource/TitleManager/blob/main/docs/pre-release-migration.md#migrate-a-236-plugin) for timing, Player list and Sidebar changes.
 
 ## Maven coordinates
 
-The public Bukkit API artifact remains platform-explicit:
+Replace the old `io.puharesource.mc:TitleManager` dependency. Keep the API out of your plugin JAR.
 
 ```kotlin
 dependencies {

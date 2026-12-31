@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.api
 import dev.tarkan.titlemanager.minecraft.platform.DisplayOwner
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -7,7 +8,7 @@ import org.bukkit.plugin.Plugin
 /** Shared across lookups and configuration reloads. Use on the server thread while your plugin is enabled. */
 class TitleManager internal constructor(
     internal val owner: Plugin,
-    private val runtime: TitleManagerApi,
+    @get:JvmSynthetic internal val provider: TitleManagerProvider,
     private val slots: SessionSlots,
 ) {
     val announcements = InstalledAnnouncements(this)
@@ -45,12 +46,6 @@ class TitleManager internal constructor(
     internal fun trackBar(player: Player, session: BossBarSession) = slots.trackBar(scope, player, session)
 
     internal val scope = DisplayOwner()
-
-    internal val api: TitleManagerApi
-        get() {
-            checkActive()
-            return runtime
-        }
 
     internal fun checkActive() {
         check(owner.server.isPrimaryThread) { "Use TitleManager on the server thread" }
