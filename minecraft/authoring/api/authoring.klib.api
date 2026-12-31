@@ -463,6 +463,7 @@ final class dev.tarkan.titlemanager.minecraft.authoring/PlayerListSource { // de
         final fun <get-textFormat>(): dev.tarkan.titlemanager.minecraft.formatting/TextMode? // dev.tarkan.titlemanager.minecraft.authoring/PlayerListSource.textFormat.<get-textFormat>|<get-textFormat>(){}[0]
 
     final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode): dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerLists // dev.tarkan.titlemanager.minecraft.authoring/PlayerListSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode){}[0]
+    final fun resolve(dev.tarkan.titlemanager.minecraft.formatting/TextMode, kotlin/Boolean): dev.tarkan.titlemanager.minecraft.authoring/ResolvedPlayerLists // dev.tarkan.titlemanager.minecraft.authoring/PlayerListSource.resolve|resolve(dev.tarkan.titlemanager.minecraft.formatting.TextMode;kotlin.Boolean){}[0]
 }
 
 final class dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage { // dev.tarkan.titlemanager.minecraft.authoring/ResolvedActionbarMessage|null[0]

@@ -13,6 +13,27 @@ import kotlin.test.assertFailsWith
 
 class HudDesignerReferenceTest {
     @Test
+    fun `the world example keeps timing and blank fields across restarts`(@TempDir folder: Path) {
+        val example = reference.substringAfter("### Override a Player list header", "")
+            .substringAfter("```yaml\n", "").substringBefore("\n```")
+        assertContains(example, "shop: {header: Shop}")
+        folder.resolve("config.yml").writeText("schemaVersion: 1")
+        folder.resolve("player-list.yml").writeText(example)
+        val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
+        repeat(2) {
+            val lists = ConfigurationManager(resources, folder).playerListConfiguration
+            val shop = lists.worlds.getValue("shop")
+            assertEquals("Shop", shop.header)
+            assertEquals("Info", shop.footer)
+            assertEquals(500L, shop.updateIntervalMilliseconds)
+            assertEquals("", lists.worlds.getValue("arena").footer)
+            assertEquals(false, lists.worlds.getValue("quiet").enabled)
+            assertEquals(null, lists.worlds["world_nether"])
+            assertEquals(example, folder.resolve("player-list.yml").readText())
+        }
+    }
+
+    @Test
     fun `the portable mining Sidebar uses the same files in the docs and HUD Designer`() {
         val example = Path.of("../../skills/titlemanager-minecraft-config/examples/mining")
         val page = Path.of("../../website/manual/title-messages.mdx").readText()
