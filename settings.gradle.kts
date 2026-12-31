@@ -6,7 +6,6 @@ pluginManagement {
             url = uri("https://repo.papermc.io/repository/maven-public/")
         }
     }
-    includeBuild("build-logic")
 }
 
 plugins {

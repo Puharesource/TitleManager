@@ -40,6 +40,7 @@ class ReleaseTest(unittest.TestCase):
                 result = self.context(ref, name)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 fields = dict(row.split("=", 1) for row in result.stdout.splitlines())
+                self.assertNotIn("hangar_version", fields)
                 self.assertEqual(fields["channel"], channel)
                 self.assertEqual(
                     fields["prerelease"], "false" if channel == "Release" else "true"

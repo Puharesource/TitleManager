@@ -309,6 +309,14 @@ class MarketplaceTest(unittest.TestCase):
             hangar = self.uploads[-4][2]
             self.assertEqual(hangar["channel"], channel.capitalize())
             self.assertEqual(hangar["description"], NOTES)
+            self.assertEqual(hangar["files"], [{"platforms": ["PAPER"]}])
+            self.assertEqual(
+                {
+                    dep["name"]: dep["required"]
+                    for dep in hangar["pluginDependencies"]["PAPER"]
+                },
+                {"PlaceholderAPI": False, "Vault": False},
+            )
             self.assertEqual(
                 hangar["platformDependencies"], {"PAPER": ["1.8", "1.8.8"]}
             )
@@ -357,6 +365,10 @@ class MarketplaceTest(unittest.TestCase):
         self.jar = b"corrupt"
         with self.assertRaises(SystemExit):
             self.publish("curseforge")
+        for corrupt in (b"corrupt", bytes(10_000_001)):
+            self.jar = corrupt
+            with self.assertRaises(SystemExit):
+                self.publish("hangar")
         self.assertTrue(all(isinstance(url, str) for url in self.calls))
 
     def test_no_catalog_intersection_or_unapproved_draft(self):
