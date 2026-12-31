@@ -8,8 +8,12 @@ import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.animation.AnimationInstance
 import dev.tarkan.titlemanager.engine.animation.ExtensionPoint
 import dev.tarkan.titlemanager.engine.animation.PreparedAnimation
+import dev.tarkan.titlemanager.engine.text.RichStyle
 import dev.tarkan.titlemanager.engine.text.RichText
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine as Engine
+import dev.tarkan.titlemanager.engine.animation.gradient as defineGradient
+import dev.tarkan.titlemanager.engine.animation.marquee as defineMarquee
+import dev.tarkan.titlemanager.engine.animation.shine as defineShine
 import dev.tarkan.titlemanager.engine.animation.typewriter as defineTypewriter
 
 private fun Double.millis(): Long {
@@ -19,6 +23,18 @@ private fun Double.millis(): Long {
 
 @JsExport
 fun typewriter(content: RichText, stepMillis: Double): Animation = Animation(defineTypewriter(content, stepMillis.millis()))
+
+@JsExport
+fun marquee(content: RichText, stepMillis: Double, width: Double): Animation {
+    require(width == width.toInt().toDouble()) { "Use a whole 32-bit width." }
+    return Animation(defineMarquee(content, stepMillis.millis(), width.toInt()))
+}
+
+@JsExport
+fun shine(content: RichText, stepMillis: Double, base: RichStyle, highlight: RichStyle): Animation = Animation(defineShine(content, stepMillis.millis(), base, highlight))
+
+@JsExport
+fun gradient(content: RichText, stepMillis: Double, colors: Array<String>): Animation = Animation(defineGradient(content, stepMillis.millis(), colors))
 
 @JsExport
 class Animation @JsExport.Ignore constructor(private val definition: AnimationDefinition) {
