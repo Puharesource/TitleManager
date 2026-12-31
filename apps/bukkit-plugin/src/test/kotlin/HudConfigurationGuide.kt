@@ -7,12 +7,14 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownFile
+import dev.tarkan.titlemanager.bukkit.configuration.GlobalConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.IconsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListFile
+import dev.tarkan.titlemanager.bukkit.configuration.ReusablePlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.StylesConfiguration
@@ -53,7 +55,10 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Renaming alone preserves row order, timing and integration settings.")
     appendLine()
     appendLine("A star represents a map key such as a world name. Int and Long are whole numbers.")
-    appendLine("Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on upgrades to keep `legacy`.")
+    appendLine("Fresh installs use `schemaVersion: 1` in `config.yml`. The older `configVersion` records release metadata.")
+    appendLine("An unmarked `config.yml` is a 2.x migration source. Back up the folder before conversion.")
+    appendLine("Set `formatting.textFormat` in `config.yml`. The default is `minimessage`. An older `advanced.yml` defaults to `legacy`.")
+    appendLine("Keep aliases, named formats and refresh overrides in `placeholders.yml`. Older `placeholder.yml` also accepts global date and number settings.")
     appendLine("Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.")
     appendLine("For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep animation arguments unchanged.")
     appendLine()
@@ -73,6 +78,10 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Compare Alice and Bob before and after conversion. At tick 22, each sees their name in white and a gold exclamation mark on the Actionbar.")
     val files = ConfigurationFiles
     val resources = ConfigurationResourceProvider { ConfigurationFiles::class.java.classLoader.getResourceAsStream(it) }
+    section(files.GLOBAL_FILE_NAME, resources)
+    section(files.PLACEHOLDERS_FILE_NAME, resources)
+    appendLine()
+    appendLine("Older installations can keep the following split settings. Keep global options in one place.")
     section(files.ADVANCED_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use `<font:minecraft:uniform>Online</font>` or a pack font such as `<font:myserver:heading>Online</font>` without registration.")
@@ -298,6 +307,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
 
 internal val configurationModels = with(ConfigurationFiles) {
     mapOf(
+        GLOBAL_FILE_NAME to serializer<GlobalConfiguration>(),
+        PLACEHOLDERS_FILE_NAME to serializer<ReusablePlaceholders>(),
         ADVANCED_CONFIGURATION_FILE_NAME to serializer<AdvancedConfiguration>(),
         PLAYER_LIST_CONFIGURATION_FILE_NAME to serializer<PlayerListFile>(),
         PLACEHOLDER_CONFIGURATION_FILE_NAME to serializer<PlaceholderConfiguration>(),

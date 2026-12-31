@@ -66,12 +66,12 @@ internal fun compileAliases(
         if (alias in compiled) return
         if (!path.add(alias)) {
             val chain = (path.toList() + alias).joinToString(" -> ") { it.name }
-            throw ConfigurationException("placeholder.yml: aliases.${alias.name}: Circular reference $chain. Remove the repeated reference.")
+            throw ConfigurationException("${placeholders.sourceFile}: aliases.${alias.name}: Circular reference $chain. Remove the repeated reference.")
         }
         try {
             alias.compile(variables, placeholders)
         } catch (failure: IllegalArgumentException) {
-            throw ConfigurationException("placeholder.yml: aliases.${alias.name}: ${failure.message}", failure)
+            throw ConfigurationException("${placeholders.sourceFile}: aliases.${alias.name}: ${failure.message}", failure)
         }
         for (reference in alias.references) {
             (reference.variable as? ComputedAlias)?.let(::visit)

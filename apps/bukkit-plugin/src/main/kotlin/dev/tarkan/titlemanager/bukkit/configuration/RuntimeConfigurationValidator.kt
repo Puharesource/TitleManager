@@ -230,7 +230,8 @@ class RuntimeConfigurationValidator(
                 in BUNGEE_CORD_PLACEHOLDERS -> if (configurationManager.advancedConfiguration.usingBungeeCord) {
                     Triple("bungeecord", null, "a working BungeeCord connection")
                 } else {
-                    Triple("bungeecord", false, "usingBungeeCord in advanced.yml")
+                    val option = if (configurationManager.global == null) "usingBungeeCord in advanced.yml" else "integrations.bungeeCord in config.yml"
+                    Triple("bungeecord", false, option)
                 }
 
                 else -> return

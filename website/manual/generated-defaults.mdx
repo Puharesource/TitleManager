@@ -6,15 +6,35 @@ description: Inspect the default YAML settings and animation files shipped in th
 
 This page is generated from `apps/bukkit-plugin/src/main/resources` so the documentation stays aligned with the files shipped in the plugin jar.
 
-## `DefaultConfigs/advanced.yml`
+## `DefaultConfigs/config.yml`
 
 ```yaml
-textFormat: minimessage
-debug: false
-usingConfig: true
-usingBungeeCord: false
-checkForUpdates: false
-databaseConnectionString: "username"
+schemaVersion: 1
+mode: standard
+
+general:
+  debug: false
+  checkForUpdates: false
+  updateTrack: stable
+
+formatting:
+  textFormat: minimessage
+  locale: en-US
+  dateFormat: "EEE, dd MMM yyyy HH:mm:ss z"
+  numberFormat:
+    enabled: true
+    format: "#,###.##"
+
+integrations:
+  bungeeCord: false
+```
+
+## `DefaultConfigs/placeholders.yml`
+
+```yaml
+aliases: {}
+formats: {}
+refreshIntervalsMilliseconds: {}
 ```
 
 ## `DefaultConfigs/player-list.yml`

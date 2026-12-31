@@ -152,7 +152,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
     val cleanup = Thread { copy.toFile().deleteRecursively() }
     Runtime.getRuntime().addShutdownHook(cleanup)
     try {
-        for (name in ConfigurationFiles.acceptedNames + ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME) {
+        for (name in ConfigurationFiles.acceptedNames) {
             val file = candidate.resolve(name)
             if (file.notExists(NOFOLLOW_LINKS)) continue
             copyInput(file, copy)
@@ -390,7 +390,7 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
         val slot = if (icon.head == null) "sprite" else "head"
         val path = if (image is InlineObject.NamedIcon) "$field (icons.yml: icons.${image.name}.$slot)" else field
         val names = mutableSetOf<String>()
-        val source = fixedIdentifier(icon.sprite ?: requireNotNull(icon.head), aliases, names)
+        val source = fixedIdentifier(icon.sprite ?: requireNotNull(icon.head), aliases, names, config.placeholderFile)
         val invalid = source != null && when {
             icon.head != null -> !validHeadSource(source)
             else -> !validSpriteKey(source)
@@ -442,6 +442,7 @@ private fun fixedIdentifier(
     template: String,
     aliases: Map<String, Map.Entry<String, String>>,
     sources: MutableSet<String>,
+    aliasFile: String,
 ): String? {
     if ('%' !in template) return template
     return buildString {
@@ -453,7 +454,7 @@ private fun fixedIdentifier(
                     if (part.data != null) return null
                     val alias = aliases[part.id.lowercase()] ?: return null
                     if (alias.value.any { it in "%§<&" }) return null
-                    sources += "placeholder.yml: aliases.${alias.key}"
+                    sources += "$aliasFile: aliases.${alias.key}"
                     append(alias.value)
                 }
 

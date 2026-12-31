@@ -97,7 +97,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertEquals(2, subscriptions())
             plugin.reload()
             assertEquals(2, subscriptions())
-            plugin.dataFolder.toPath().resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.dataFolder.toPath().resolve("config.yml").writeText("schemaVersion: 1\nmode: api-only")
             plugin.reload()
             assertEquals(1, subscriptions())
         } finally {

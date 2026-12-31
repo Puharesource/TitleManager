@@ -10,6 +10,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownSettings
 import dev.tarkan.titlemanager.bukkit.configuration.EntryFields
+import dev.tarkan.titlemanager.bukkit.configuration.GLOBAL_SCHEMA_VERSION
+import dev.tarkan.titlemanager.bukkit.configuration.GlobalConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.NamedIcon
 import dev.tarkan.titlemanager.bukkit.configuration.ScheduleEntryFields
@@ -62,7 +64,7 @@ fun generateConfigurationSchemas(version: String, output: Path) {
     output.createDirectories()
     val aliases = ConfigurationFiles.historicalNames.entries.associate { (current, historical) -> historical to current }
     for (file in ConfigurationFiles.acceptedNames) {
-        val current = aliases[file] ?: file
+        val current = if (file in configurationModels) file else aliases.getValue(file)
         val model = configurationModels.getValue(current)
         val path = ConfigurationFiles.defaultResourcePath(current)
         val example = ConfigurationFiles::class.java.classLoader.getResourceAsStream(path)?.bufferedReader()?.use { loadYamlValues(it.readText()) }
@@ -103,7 +105,7 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
 
         PrimitiveKind.DOUBLE -> put("type", "number")
 
-        PrimitiveKind.INT, PrimitiveKind.LONG -> integerSchema(field)
+        PrimitiveKind.INT, PrimitiveKind.LONG -> put("type", "integer")
 
         else -> error("Unsupported schema type $serialName")
     }
@@ -179,11 +181,6 @@ private fun JsonObjectBuilder.objectConstraints(model: SerialDescriptor) = with(
     }
 }
 
-private fun JsonObjectBuilder.integerSchema(field: String) {
-    put("type", "integer")
-    if (field == "schemaVersion") put("const", sidebarVersion)
-}
-
 private fun JsonObjectBuilder.sidebarInterval(model: SerialDescriptor, key: String) {
     if (key == "updateIntervalMilliseconds" && "rows" in model.elementNames) put("minimum", 1)
 }
@@ -191,6 +188,7 @@ private fun JsonObjectBuilder.sidebarInterval(model: SerialDescriptor, key: Stri
 private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject = buildJsonObject {
     val key = getElementName(i)
     val unit = getElementAnnotations(i).filterIsInstance<TimeUnit>().singleOrNull()?.name
+    if (key == "schemaVersion") put("const", if (isModel<GlobalConfiguration>()) GLOBAL_SCHEMA_VERSION else sidebarVersion)
     sidebarInterval(this@propertySchema, key)
     if (key == "weight") put("exclusiveMinimum", 0)
     if (key == "interval" && unit == "seconds") put("minimum", 1)

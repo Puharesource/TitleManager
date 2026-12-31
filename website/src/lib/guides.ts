@@ -242,6 +242,16 @@ const developers = chapter("Developers", "/developers/", "code-xml", [
 ])
 type ReferenceDetails = { note: string; guideUrl: string; guideName: string; sample?: string }
 const details: Record<string, ReferenceDetails> = {
+  "config.yml": {
+    note: "Keep schemaVersion at 1 for the modern global format. A config.yml without that marker is a 2.x migration source.",
+    guideUrl: "/docs/configuration/",
+    guideName: "Choose global settings",
+  },
+  "placeholders.yml": {
+    note: "Keep aliases, named formats and refresh intervals together. Set global date and number formats in config.yml.",
+    guideUrl: "/docs/placeholders/",
+    guideName: "Use placeholders in a display",
+  },
   "advanced.yml": {
     note: "Set usingConfig to false to disable automatic displays and schedules while keeping the Bukkit API available. Set textFormat to minimessage for tags, legacy for ampersand codes or mixed for both.",
     guideUrl: "/docs/formatting/",
@@ -346,13 +356,16 @@ const reference = chapter("Reference", "/reference/", "book-open", [
     "Look up TitleManager YAML settings, placeholders, animation syntax and Minecraft compatibility. See default values and in-game examples.",
   ],
   ...tables.map(({ title }, i): [string, string, string, string] => {
-    const slug = title.endsWith(".yml")
-      ? title.slice(0, -4)
-      : title === "Registered values"
-        ? "placeholders"
-        : title === "Registered animations"
-          ? "animations"
-          : "compatibility"
+    const slug =
+      title === "placeholders.yml"
+        ? "placeholder-settings"
+        : title.endsWith(".yml")
+          ? title.slice(0, -4)
+          : title === "Registered values"
+            ? "placeholders"
+            : title === "Registered animations"
+              ? "animations"
+              : "compatibility"
     return [
       "file-" + i,
       title,

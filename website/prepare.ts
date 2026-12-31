@@ -211,6 +211,8 @@ cpSync(root + "/references/configuration.md", "public/configuration.md")
 const reference = read(root + "/references/configuration.md")
 if (!reference.startsWith("# TitleManager " + apiVersion + " configuration\n"))
   throw Error("Configuration version changed")
+// Keep existing numeric setting links stable as global files join the reference.
+const globals = new Set(["config.yml", "placeholders.yml"])
 const tables = reference
   .split(/^## /m)
   .slice(1)
@@ -238,6 +240,7 @@ const tables = reference
     }
   })
   .filter((t) => t.rows.length)
+  .sort((a, b) => Number(globals.has(a.title)) - Number(globals.has(b.title)))
 save("reference", tables)
 save(
   "effects",

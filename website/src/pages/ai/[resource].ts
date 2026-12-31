@@ -26,7 +26,8 @@ for (const [file, { groups }] of Object.entries(settingsByFile)) {
   const tableIndex = tables.findIndex((t) => t.title === file)
   const table = tables[tableIndex]
   const summary = table ? referenceDetails[tableIndex].note.split(/(?<=\.) /, 1)[0] : groups[0].name
-  add(file.replace(/\.yml$/, ""), file + " · " + summary, [
+  const slug = file === "placeholders.yml" ? "placeholder-settings" : file.replace(/\.yml$/, "")
+  add(slug, file + " · " + summary, [
     "Path: `plugins/TitleManager/" + file + "`. " + format(fileSupport(file)) + ".",
     "A star stands for a named key. [] marks a list entry. Each example is a separate configuration fragment. Merge only the relevant keys.",
     ...(file === "welcome.yml"

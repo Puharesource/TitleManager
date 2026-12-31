@@ -239,12 +239,14 @@ await test("the release ZIP contains exactly one skill and the matching release 
     join(site, "../apps/bukkit-plugin/src/main/resources/DefaultConfigs"),
   ).filter((file) => file.endsWith(".yml"))
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
-    assert.ok(
-      !files[`${name}/examples/designs/${design}/welcome.yml`],
-      `${design} must keep its split Welcome`,
-    )
     for (const file of defaults) {
-      if (file === "welcome.yml") continue
+      if (["welcome.yml", "config.yml", "placeholders.yml"].includes(file)) {
+        assert.ok(
+          !files[`${name}/examples/designs/${design}/${file}`],
+          `${design} must keep its split files`,
+        )
+        continue
+      }
       const path = `examples/designs/${design}/${file}`
       linked.add(`${name}/${path}`)
     }

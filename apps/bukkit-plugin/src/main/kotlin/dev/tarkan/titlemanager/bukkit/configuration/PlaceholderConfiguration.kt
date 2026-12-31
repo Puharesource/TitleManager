@@ -36,6 +36,9 @@ data class PlaceholderConfiguration(
     }
 
     @Transient
+    internal var sourceFile = ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME
+
+    @Transient
     internal var transformations: CustomTransformations? = null
 
     @Transient
@@ -61,7 +64,7 @@ data class PlaceholderConfiguration(
     internal fun namedFormat(name: String): NamedNumberFormat {
         require(formatName.matches(name)) { "Use a format name with letters A-Z, digits, '-' or '_'." }
         return requireNotNull(numberFormats[name.lowercase()]) {
-            "Unknown number format '$name'. Define formats.$name in placeholder.yml."
+            "Unknown number format '$name'. Define formats.$name in $sourceFile."
         }
     }
 }

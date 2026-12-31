@@ -66,16 +66,16 @@ internal class BenchmarkWorkload(
 
     fun run(block: Scenario.(Map<String, String>) -> Unit) = withViewerFiles(overrides) { directory ->
         val files = ViewerFiles(directory)
-        val advanced = if (name == "shipped") {
-            // Populate a fresh installation before the simulator creates a legacy advanced.yml.
+        val configured = if (name == "shipped") {
+            // Populate the shipped files before disabling automatic displays for setup.
             ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, directory.toPath())
-            files.read().getValue("advanced.yml").also {
-                val disabled = it.replace("usingConfig: true", "usingConfig: false")
+            "config.yml" to files.read().getValue("config.yml").also {
+                val disabled = it.replace("mode: standard", "mode: api-only")
                 check(it != disabled)
-                files.save("advanced.yml", disabled)
+                files.save("config.yml", disabled)
             }
         } else {
-            "usingConfig: true\n"
+            "advanced.yml" to "usingConfig: true\n"
         }
         scenario(BENCHMARK_VERSION, directory, integrations = integrations) {
             capacity(maxOf(1, players))
@@ -86,7 +86,7 @@ internal class BenchmarkWorkload(
             advanceTo(5)
             // Enable the HUD on existing players to avoid measuring welcome messages.
             val inputs = if (name == "shipped" || name == "visibility") files.read() else overrides
-            block(inputs + ("advanced.yml" to advanced))
+            block(inputs + configured)
         }
     }
 

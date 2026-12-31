@@ -162,7 +162,7 @@ internal fun variablePlaceholders(
         if (alias == null) {
             add(variable.id, placeholder = variable)
         } else {
-            onWarning("placeholder.yml: Alias '$alias' keeps its value. Use %{$qualified} for the built-in player value.")
+            onWarning("${configurationManager.placeholderFile}: Alias '$alias' keeps its value. Use %{$qualified} for the built-in player value.")
         }
         add(qualified, placeholder = variable)
     }
@@ -189,7 +189,7 @@ internal fun variablePlaceholders(
                 )
             }
         } catch (failure: IllegalStateException) {
-            throw ConfigurationLoadException(ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME, failure)
+            throw ConfigurationLoadException(configurationManager.placeholderFile, failure)
         }
     }
     if (computed.isNotEmpty()) {

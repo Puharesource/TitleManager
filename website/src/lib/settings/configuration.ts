@@ -115,6 +115,77 @@ const placeholders: Settings = {
 }
 
 export const configuration: Record<string, Settings> = {
+  "config.yml": {
+    guide: "configuration",
+    descriptions: {
+      schemaVersion: "Use 1. Without this marker, config.yml is a 2.x migration source.",
+      configVersion: "Legacy release metadata. Keep it separate from schemaVersion.",
+      mode: "Use standard for automatic displays or api-only for requests from commands and plugins.",
+      general: "Configure logging and update checks.",
+      "general.debug": advanced.descriptions.debug,
+      "general.checkForUpdates": advanced.descriptions.checkForUpdates,
+      "general.updateTrack":
+        "Choose the least stable releases to include. Use stable, beta, alpha or snapshot.",
+      formatting: "Choose the defaults for text, dates and numbers.",
+      "formatting.textFormat": advanced.descriptions.textFormat,
+      "formatting.locale": placeholders.descriptions.locale,
+      "formatting.dateFormat": placeholders.descriptions.dateFormat,
+      "formatting.numberFormat": placeholders.descriptions.numberFormat,
+      "formatting.numberFormat.enabled": placeholders.descriptions["numberFormat.enabled"],
+      "formatting.numberFormat.format": placeholders.descriptions["numberFormat.format"],
+      "formatting.fontFallbacks": advanced.descriptions.fontFallbacks,
+      "formatting.fontFallbacks.*.font": fontFields.font,
+      "formatting.fontFallbacks.*.text": fontFields.text,
+      "formatting.fontFallbacks.*.packId": fontFields.packId,
+      integrations: "Choose which optional integrations to enable.",
+      "integrations.bungeeCord": advanced.descriptions.usingBungeeCord,
+    },
+    examples: [
+      example(
+        "runtime",
+        "Global settings",
+        "Use MiniMessage, a 24-hour clock and US number separators. Update checks and proxy support are off.",
+        {
+          schemaVersion: 1,
+          mode: "standard",
+          general: { debug: false, checkForUpdates: false, updateTrack: "stable" },
+          formatting: {
+            textFormat: "minimessage",
+            locale: "en-US",
+            dateFormat: "HH:mm",
+            numberFormat: { enabled: true, format: "#,###.##" },
+          },
+          integrations: { bungeeCord: false },
+        },
+      ),
+      example(
+        "fallbacks",
+        "Upgraded settings",
+        "An upgraded file can retain its release metadata and provide a fallback for a custom font.",
+        {
+          schemaVersion: 1,
+          configVersion: 7,
+          formatting: { fontFallbacks: { "hud:logo": fallback } },
+        },
+      ),
+    ],
+  },
+  "placeholders.yml": {
+    guide: "placeholders",
+    descriptions: placeholders.descriptions,
+    examples: [
+      example(
+        "formats",
+        "Reusable aliases and formats",
+        "Use %{population} in a display or apply the coins format with %{balance|format:coins}.",
+        {
+          aliases: { population: "%{online}/%{max} online" },
+          formats: { coins: { pattern: "#,##0", prefix: "$", suffix: " coins" } },
+          refreshIntervalsMilliseconds: { "%{balance}": 5000 },
+        },
+      ),
+    ],
+  },
   "advanced.yml": advanced,
   "placeholder.yml": placeholders,
   "gradients.yml": {

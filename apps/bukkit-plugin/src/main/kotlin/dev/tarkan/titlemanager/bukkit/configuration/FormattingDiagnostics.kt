@@ -172,6 +172,7 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
     val byName = files.associateBy { it.nameWithoutExtension.lowercase() }
     val parser = IntermediaryParser()
     private val checked = mutableSetOf<Path>()
+    private val aliasFile = placeholders.sourceFile
     private val aliases = placeholders.aliases.entries.associateBy { it.key.lowercase() }
     private val checkedAliases = mutableSetOf<String>()
 
@@ -188,7 +189,7 @@ internal class FormattingSources(files: List<Path>, placeholders: PlaceholderCon
         for (node in variables) {
             val id = node.id.lowercase()
             val entry = aliases[id] ?: aliases[id.substringBefore('|')] ?: continue
-            if (checkedAliases.add(entry.key)) visit("placeholder.yml: aliases.${entry.key}", entry.value, true, check)
+            if (checkedAliases.add(entry.key)) visit("$aliasFile: aliases.${entry.key}", entry.value, true, check)
         }
         for (reference in nodes.filterIsInstance<AnimationCall>()) {
             val file = byName[reference.id.lowercase()] ?: continue
