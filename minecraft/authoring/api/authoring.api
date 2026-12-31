@@ -105,6 +105,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarSource {
 	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
 	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
 	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;Z)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarType : java/lang/Enum {

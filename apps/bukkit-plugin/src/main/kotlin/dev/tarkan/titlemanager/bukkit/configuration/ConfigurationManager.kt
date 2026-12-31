@@ -166,7 +166,12 @@ class ConfigurationManager private constructor(
             CountdownConfiguration(CountdownSource(readSource(file)))
         }
         bossBarsConfiguration = readConfiguration(ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME, legacy) { file ->
-            BossBarsConfiguration(BossBarSource(readSource(file)), countdownsConfiguration.design)
+            BossBarsConfiguration(
+                BossBarSource(readSource(file)),
+                countdownsConfiguration.design,
+                modern = global != null,
+                automaticDisplays = advancedConfiguration.usingConfig,
+            )
         }
         val library = MessageLibrary(actionbarConfiguration.design, bossBarsConfiguration.design, countdownsConfiguration.design)
         val adapter = MessageAdapter(bossBarsConfiguration, actionbarConfiguration)
@@ -230,7 +235,7 @@ class ConfigurationManager private constructor(
                     if (dataFolder.resolve(file).exists()) add("welcome.yml: Ignoring $file while the unified Welcome is present.")
                 }
             }
-            if (advancedConfiguration.usingConfig && !bossBarsConfiguration.enabled && announcerConfiguration.enabled &&
+            if (advancedConfiguration.usingConfig && !bossBarsConfiguration.acceptsRequests && announcerConfiguration.enabled &&
                 announcements.schedules.values.any { schedule -> schedule.enabled && schedule.messages.any { it.message.bossBar != null } }
             ) {
                 add("$announcementsFile: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")

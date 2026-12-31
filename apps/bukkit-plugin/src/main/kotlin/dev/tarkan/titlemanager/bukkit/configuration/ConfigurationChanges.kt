@@ -52,7 +52,8 @@ internal class ConfigurationChanges(previous: ConfigurationManager?, next: Confi
     val sidebar = rendering || next.sidebarFile in files
     val actionbar = rendering || ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME in files
     private val timers = enabled || ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME in files
-    private val bars = rendering || timers || ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME in files
+    private val bars = rendering || timers || ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME in files ||
+        previous?.bossBarsConfiguration?.acceptsRequests != next.bossBarsConfiguration.acceptsRequests
 
     // Welcome and Announcement entries can inherit named messages and Countdown references.
     val welcome = actionbar || bars || ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME in files ||

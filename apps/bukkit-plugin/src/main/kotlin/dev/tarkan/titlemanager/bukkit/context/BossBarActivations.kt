@@ -70,13 +70,14 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         this.config = config
         this.contexts = contexts
         for ((key, activation) in active.toMap()) rebind(key, activation)
-        for ((id, bar) in config?.bars.orEmpty()) {
+        val automatic = config?.takeIf { it.automatic }
+        for ((id, bar) in automatic?.bars.orEmpty()) {
             if (bar.enabledAnywhere && bar.type == BossBarType.PERSISTENT) {
                 val key = Key(id, plugin, Persistent)
                 if (key !in active) active[key] = Activation(key, bar.type, null)
             }
         }
-        configureFollowers(config, countdowns)
+        configureFollowers(automatic, countdowns)
         // The new Countdown clock must advance before surviving activations render after reload.
         task?.cancel()
         task = null
@@ -86,7 +87,8 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     private fun rebind(key: Key, activation: Activation) {
         val reference = activation.reference
         val programmatic = key.owner !== plugin && activation.custom != null && reference == null
-        if ((config == null && !programmatic) || activation.remaining?.quantity == 0L) {
+        val disabled = if (key.audience == Persistent) config?.automatic != true else config == null && !programmatic
+        if (disabled || activation.remaining?.quantity == 0L) {
             activation.stop()
             return
         }

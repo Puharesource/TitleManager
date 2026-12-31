@@ -288,7 +288,8 @@ private fun ValidationReport.checkPlatform(config: ConfigurationManager) {
         }
     }
     if (config.advancedConfiguration.usingConfig) {
-        if (config.bossBarsConfiguration.enabled) {
+        val bars = config.bossBarsConfiguration
+        if (bars.automatic || bars.acceptsRequests && config.allBossBarDisplays.any { it.bar.enabled && it.bar.type != BossBarType.PERSISTENT }) {
             if (version == "1.8" || version.startsWith("1.8.")) {
                 val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
                     " Other enabled displays in welcome.yml remain available."
@@ -296,10 +297,10 @@ private fun ValidationReport.checkPlatform(config: ConfigurationManager) {
                     ""
                 }
                 val reason = "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome"
-                config.bossBarsConfiguration.design.delivery(Support(SupportLevel.UNAVAILABLE, reason))?.let { record(it) }
+                bars.design.delivery(Support(SupportLevel.UNAVAILABLE, reason))?.let { record(it) }
             } else {
                 val support = Support(SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.")
-                config.bossBarsConfiguration.design.delivery(support)?.let { record(it) }
+                bars.design.delivery(support)?.let { record(it) }
             }
         }
         when {

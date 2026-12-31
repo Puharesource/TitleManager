@@ -480,12 +480,11 @@ open class TitleManagerPlugin : JavaPlugin() {
         playerContextManager: PlayerContextManager,
     ) {
         val configuredBars = configurationManager.bossBarsConfiguration
-        val showBars = configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig &&
-            runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
-        if (configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig && !showBars) {
+        val supported = runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
+        if (configuredBars.automatic && !supported) {
             logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
         }
-        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, activeCountdowns)
+        bossBars.configure(configuredBars.takeIf { supported && it.acceptsRequests }, playerContextManager, activeCountdowns)
     }
 
     private fun configureTimers(configurationManager: ConfigurationManager, clock: Clock) {
