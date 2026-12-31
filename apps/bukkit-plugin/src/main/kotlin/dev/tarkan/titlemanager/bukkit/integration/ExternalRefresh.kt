@@ -18,7 +18,7 @@ internal class ExternalRefresh(
     private val polls: ExternalPolls,
 ) {
     companion object {
-        val token = Regex("%\\{(?:balance|group)}|%[^%_\\s]+_[^%]*%")
+        val token = Regex("%\\{(?:balance|group)}|" + externalTokens.pattern)
     }
 
     class Value(now: Long, val interval: Long) {

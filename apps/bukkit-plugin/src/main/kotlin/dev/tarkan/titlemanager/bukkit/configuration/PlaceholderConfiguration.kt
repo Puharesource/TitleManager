@@ -1,7 +1,10 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
+import dev.tarkan.titlemanager.bukkit.plugin.splitLiteral
+import dev.tarkan.titlemanager.engine.placeholder.Variable
+import dev.tarkan.titlemanager.minecraft.expressions.MinecraftGrammar
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -21,21 +24,18 @@ internal fun explicitRequest(token: String): String {
     return "%{papi:$argument}"
 }
 
-internal fun refreshToken(key: String): String {
-    val token = when {
-        key == "%{balance}" || key == "%{group}" -> key
-
-        key.startsWith("%{papi:", ignoreCase = true) && key.endsWith('}') -> {
-            val data = key.substring(7, key.lastIndex)
-            require(!Regex("""(?<!\\)\|""").containsMatchIn(data)) { "Use '$key' without transformations in refreshIntervals." }
-            "%" + data.replace("\\|", "|") + "%"
-        }
-
-        else -> key
+private fun refreshToken(key: String): String {
+    if (key == "%{balance}" || key == "%{group}") return key
+    val token = if (key.startsWith("%{")) {
+        val expression = MinecraftGrammar.LEGACY.parseVariables(key).singleOrNull() as? Variable
+        val data = expression?.takeIf { it.id.equals("papi", ignoreCase = true) }?.data
+        val argument = data?.splitLiteral('|')?.singleOrNull()
+        require(argument != null) { "Use %{papi:identifier_parameters}, %{balance} or %{group} without transformations in refreshIntervals, got '$key'." }
+        "%$argument%"
+    } else {
+        key
     }
-    require(ExternalRefresh.token.matches(token) && (!token.startsWith("%{") || token == "%{balance}" || token == "%{group}")) {
-        "Expected %{papi:identifier_parameters}, %{balance} or %{group} in refreshIntervals, got '$key'"
-    }
+    require(externalTokens.matches(token)) { "Expected %{papi:identifier_parameters}, %{balance} or %{group} in refreshIntervals, got '$key'." }
     return token
 }
 

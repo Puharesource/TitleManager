@@ -58,11 +58,10 @@ private fun MappingNode.convertIntervals(): Boolean {
 private fun requests(source: String): String {
     if ('%' !in source) return source
     val result = StringBuilder(source)
-    for ((offset, literal) in MinecraftGrammar.LEGACY.located(source).mapNotNull { item ->
-        (item.expression as? Literal)?.let { item.offset to it.text }
-    }.asReversed()) {
+    for (part in MinecraftGrammar.LEGACY.located(source).asReversed()) {
+        val literal = (part.expression as? Literal)?.text ?: continue
         val converted = externalTokens.replace(literal) { explicitRequest(it.value) }
-        if (literal != converted) result.replace(offset, offset + literal.length, converted)
+        if (literal != converted) result.replace(part.offset, part.offset + literal.length, converted)
     }
     return result.toString()
 }

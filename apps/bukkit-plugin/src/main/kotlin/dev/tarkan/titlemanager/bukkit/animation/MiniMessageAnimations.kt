@@ -45,6 +45,7 @@ import dev.tarkan.titlemanager.text.InlineObject
 import dev.tarkan.titlemanager.text.RichText
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.emitAll
@@ -404,12 +405,12 @@ internal class MiniMessageAnimations(
             val pipeline = variables.compilePipeline(variable, placeholders, recoverInvalidSteps = !requireAvailable) ?: return base
             val bound = pipeline.takeIf { it.direct }?.variable?.id
             fun number(context: PlayerContext): Int? {
-                context.plugin.hudObserver?.lookup()
+                if (!pipeline.external) context.plugin.hudObserver?.lookup()
                 val value = pipeline.resolve(context, format, hasOuterDefault = requireAvailable)
                 if (requireAvailable) require(value.available)
                 return value.number?.stripTrailingZeros()?.toPlainString()?.toIntOrNull() ?: value.display.trim().toIntOrNull()
             }
-            val interval = placeholders.refreshIntervalsMilliseconds["%{$bound}"] ?: 1000L
+            val interval = pipeline.refreshKey?.let(placeholders.intervals::get) ?: TitleManagerDuration.seconds(1)
             return LiveNumberAnimation(base, timing, ::number, interval, bound, variable.data, spec.source.substringAfter('}', ""), ::render)
         }
     }

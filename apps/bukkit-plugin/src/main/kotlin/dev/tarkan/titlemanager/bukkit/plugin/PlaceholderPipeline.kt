@@ -33,7 +33,7 @@ internal fun playerAnimationParser(
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
     // A legacy alias with only raw requests can still use the field's own refresh policy.
-    if (pipeline.direct && !(persistent && placeholders.usesTickRefresh)) {
+    if (pipeline.direct && !persistent) {
         (pipeline.variable as? ComputedAlias)?.legacyTemplate?.let {
             return@AnimationParser StaticAnimation(TimedItem(timing, it.legacySource()))
         }
@@ -51,7 +51,7 @@ internal fun playerAnimationParser(
     }
     // Live shared values are already formatted. A transformed occurrence must run its own pipeline.
     VariablePlaceholderAnimation(pipeline.variable, timing, node.data, useSharedValue = pipeline.direct) { context ->
-        context.plugin.hudObserver?.lookup()
+        if (!pipeline.external) context.plugin.hudObserver?.lookup()
         pipeline.resolve(context, TextFormat.LEGACY).legacyFrame()
     }
 }
@@ -75,11 +75,12 @@ internal class PlaceholderPipeline(
 ) {
     val direct get() = operations.isEmpty() && !invalid
     val externalRequest = data?.takeIf { variable === externalPlaceholder }
-    val providerKey = when {
+    private val providerKey = when {
         externalRequest != null -> "%$externalRequest%"
         variable is PlayerVariable && (variable.id == "balance" || variable.id == "group") -> "%{${variable.id}}"
         else -> null
     }
+    val refreshKey: String? get() = providerKey ?: (variable as? ComputedAlias)?.singleExpression?.refreshKey
     val external: Boolean get() = providerKey != null || (variable as? ComputedAlias)?.external == true
     private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
     val fallback = operations.firstNotNullOfOrNull { it.fallback }
@@ -199,7 +200,7 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
 }
 
 // Consume only the current separator's escape so a later argument split still sees escaped colons.
-private fun String.splitLiteral(separator: Char): List<String> {
+internal fun String.splitLiteral(separator: Char): List<String> {
     if (separator !in this) return listOf(this)
     val result = mutableListOf<String>()
     val part = StringBuilder()

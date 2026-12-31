@@ -8,6 +8,65 @@ import kotlin.test.assertTrue
 
 class ExternalRefreshScenarioTest {
     @Test
+    fun `a structured legacy row keeps its raw alias in sync with a transformed Sidebar value`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "placeholder.yml" to "aliases: {badge: '[%hud_rank%]'}",
+            "player-list.yml" to "enabled: false",
+            "scoreboard.yml" to "title: Stats\nrows: [{text: '%{badge}'}, {text: 'Rank', value: '%{papi:hud_rank|upper}'}]",
+        )
+        withScenarioFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guest"))) {
+                join("Alice")
+                advanceTo(4)
+                integrations(IntegrationResponses(ranks = mapOf("Alice" to "Guide")))
+                advanceTo(24)
+                val rows = client("Alice").sidebar!!.rows
+                assertEquals("[Guide]", rows.first().text)
+                assertEquals("GUIDE", rows.last().value)
+                assertEquals(2, placeholderRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `a live counter refreshes the same request as a transformed value on its tick deadline`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "refreshIntervals: {'%{papi:hud_balance}': 4t}",
+            "player-list.yml" to $$"header: '${counter:[ticks=1,hold=0]%{papi:hud_balance|fixed:0}}'\nfooter: '%{papi:hud_balance|fixed:1}'\nupdateInterval: 50ms",
+            "scoreboard.yml" to "enabled: false",
+        )
+        withScenarioFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(balances = mapOf("Alice" to 3.0))) {
+                join("Alice")
+                advanceTo(3)
+                integrations(IntegrationResponses(balances = mapOf("Alice" to 4.0)))
+                advanceTo(24)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("4", list.header.replace(Regex("§."), ""))
+                assertEquals("4.0", list.footer)
+                assertEquals(6, placeholderRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `a replacement Title in the same tick takes a fresh sample across both spellings`() {
+        fun values(role: String) = IntegrationResponses(ranks = mapOf("Alice" to role))
+        scenario("1.20.4", integrations = values("Guest")) {
+            val alice = join("Alice")
+            api.titles.show(alice, "%{papi:hud_rank|upper}", "%hud_rank%")
+            integrations(values("Guide"))
+            api.titles.show(alice, "%{papi:hud_rank|upper}", "%hud_rank%")
+            advanceTo(2)
+            assertEquals("GUIDE", client("Alice").title)
+            assertEquals("Guide", client("Alice").subtitle)
+            assertEquals(2, placeholderRequests)
+        }
+    }
+
+    @Test
     fun `a legacy alias alone and a background Actionbar respect the same tick override`() {
         val files = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: legacy",

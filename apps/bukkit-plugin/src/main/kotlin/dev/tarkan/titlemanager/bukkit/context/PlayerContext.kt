@@ -760,6 +760,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     private fun messageStart(delay: Long, first: String, second: String = "") = if (delay == 0L && ("%{" in first || "%{" in second) && Bukkit.isPrimaryThread()) {
+        // A new explicit application can follow a provider change in this same server tick.
+        snapshot?.expireExternal()
         CoroutineStart.UNDISPATCHED
     } else {
         CoroutineStart.DEFAULT

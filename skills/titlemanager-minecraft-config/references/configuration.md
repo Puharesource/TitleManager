@@ -89,6 +89,7 @@ integrations:
 | `formats.*.prefix` | String | — | no |
 | `formats.*.suffix` | String | — | no |
 | `refreshIntervalsMilliseconds` | map of Long | — | no |
+| `refreshIntervals` | map of String | — | no |
 
 ```yaml
 # Use %{server-label} in any message. Formats apply to numbers.
@@ -96,8 +97,8 @@ aliases:
   server-label: Skyhaven
 formats:
   whole: {pattern: "#,##0"}
-# Example override for a provider you use: {'%{balance}': 2000}
-refreshIntervalsMilliseconds: {}
+# Example override for a provider you use: {'%{papi:luckperms_prefix}': 5s}
+refreshIntervals: {}
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
@@ -105,7 +106,7 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 aliases: {}
 formats: {}
-refreshIntervalsMilliseconds: {}
+refreshIntervals: {}
 ```
 
 Older installations can keep the following split settings. Keep global options in one place.
@@ -196,6 +197,9 @@ styles:
 
 ### HUD timing
 
+Set `refreshIntervals` in `placeholders.yml` with quoted keys like `%{papi:luckperms_prefix}`, `%{balance}` or `%{group}` before transformations.
+Use `5s` for elapsed time or `100t` for ticks. Keep legacy `refreshIntervalsMilliseconds` in milliseconds and use one map per file.
+Review `--placeholders=preview` before using `--placeholders=apply` to back up and convert raw requests and old overrides.
 Use `updateInterval: 50ms` for the Player list, Sidebar, Actionbar and Boss bars. Omit `updateIntervalMilliseconds` in the same layout.
 Split Welcomes accept `delay: 1.5s` or `delayMilliseconds: 1500`. Use one spelling per root, first join or world.
 Bare whole numbers on the new keys count server ticks. At 10 TPS, `delay: 20` takes two seconds. Use `delay: 1s` for elapsed time.
@@ -278,6 +282,7 @@ Missing animations in enabled Player lists and Actionbars or named Actionbar mes
 | `formats.*.prefix` | String | — | no |
 | `formats.*.suffix` | String | — | no |
 | `refreshIntervalsMilliseconds` | map of Long | — | no |
+| `refreshIntervals` | map of String | — | no |
 
 ```yaml
 locale: "en-US"

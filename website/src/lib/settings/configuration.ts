@@ -57,6 +57,22 @@ const advanced: Settings = {
     ),
   ],
 }
+const refresh = example(
+  "refresh",
+  "External refresh intervals",
+  "Read the PlaceholderAPI Statistic expansion once per second and Vault balances every five seconds, even when the display updates more often.",
+  {
+    refreshIntervals: { "%{papi:statistic_mob_kills}": "1s", "%{balance}": "5s" },
+  },
+)
+
+const legacyRefresh = example(
+  "legacy-refresh",
+  "Existing millisecond overrides",
+  "The old setting keeps its units. To convert 5000 milliseconds, use 5s in refreshIntervals and remove the old map.",
+  { refreshIntervalsMilliseconds: { "%{balance}": 5000 } },
+)
+
 const placeholders: Settings = {
   guide: "placeholders",
   descriptions: {
@@ -103,14 +119,8 @@ const placeholders: Settings = {
         formats: { coins: { pattern: "#,##0", prefix: "$", suffix: " coins" } },
       },
     ),
-    example(
-      "refresh",
-      "External refresh intervals",
-      "Read the PlaceholderAPI Statistic expansion once per second and Vault balances every five seconds, even when the display updates more often.",
-      {
-        refreshIntervals: { "%{papi:statistic_mob_kills}": "1s", "%{balance}": "5s" },
-      },
-    ),
+    refresh,
+    legacyRefresh,
   ],
 }
 
@@ -181,9 +191,10 @@ export const configuration: Record<string, Settings> = {
         {
           aliases: { population: "%{online}/%{max} online" },
           formats: { coins: { pattern: "#,##0", prefix: "$", suffix: " coins" } },
-          refreshIntervals: { "%{balance}": "5s" },
         },
       ),
+      refresh,
+      legacyRefresh,
     ],
   },
   "advanced.yml": advanced,
