@@ -101,7 +101,7 @@ test("rebuild an imported timeline locally and respect the selected frame limit"
   await expect(page.getByLabel("Animation text")).toHaveValue(source)
   await expect(page.getByLabel("Timing scale")).toHaveValue("25")
   await expect(page.locator(".tm-animation-preview__output")).toHaveText("Before")
-  await page.getByText("Preview safety limits").click()
+  await page.getByText("Preview safety limits", { exact: true }).click()
   await page.getByLabel("Maximum frames").fill("1")
   await expect(page.getByRole("link", { name: "Download timeline JSON" })).toHaveCount(0)
   await page.getByLabel("Maximum frames").fill("2")

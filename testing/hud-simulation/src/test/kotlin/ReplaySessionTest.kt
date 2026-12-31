@@ -271,7 +271,7 @@ class ReplaySessionTest {
     }
 
     @Test
-    fun `Replay replays a weighted rotation through a private preview and paused reload`(@TempDir folder: File) {
+    fun `Replay preserves a weighted rotation through a private preview and paused reload`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "announcements").copyRecursively(folder)
         val viewer = ReplaySession(
             null,
@@ -408,7 +408,7 @@ class ReplaySessionTest {
     }
 
     @Test
-    fun `Replay replays a shared Countdown beside personal timelines started on different ticks`(@TempDir folder: File) {
+    fun `Replay keeps a shared Countdown beside personal timelines started on different ticks`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("countdowns.yml").writeText(
             """
@@ -1060,7 +1060,7 @@ class ReplaySessionTest {
     }
 
     @Test
-    fun `the Replay replays both duration clocks at the same instant across versions`(@TempDir folder: File) {
+    fun `the Replay compares both duration clocks at the same instant across versions`(@TempDir folder: File) {
         folder.resolve("welcome-actionbar.yml").writeText(
             """
             duration: 20
