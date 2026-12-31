@@ -218,7 +218,15 @@ test("the documentation index follows links across guides and keeps the selected
   await expect(topic).toBeInViewport({ ratio: 0.99 })
   await index.getByRole("link", { name: "sidebar.yml" }).click()
   await expect(page).toHaveURL("/reference/sidebar/")
-  await expect(page.locator("#file-8 table:visible")).toHaveCount(4)
+  const groups = [
+    "Labels and values",
+    "Row numbers",
+    "World layouts",
+    "Legacy line order",
+    "Existing millisecond intervals",
+  ]
+  await expect(page.locator("#file-8 h2:visible")).toHaveText(groups)
+  await expect(page.locator("#file-8 table:visible")).toHaveCount(groups.length)
   await expect(topic).toHaveText("sidebar.yml")
   await expect(topic).toBeInViewport({ ratio: 0.99 })
   const search = index.getByRole("button", { name: "Search docs" })
