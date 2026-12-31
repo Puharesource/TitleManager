@@ -15,6 +15,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListFile
 import dev.tarkan.titlemanager.bukkit.configuration.ReusablePlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
+import dev.tarkan.titlemanager.bukkit.configuration.ShadowSettings
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.StylesConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TimeUnit
@@ -398,6 +399,11 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
         val field = model.getElementDescriptor(index)
         val unit = model.getElementAnnotations(index).filterIsInstance<TimeUnit>().singleOrNull()?.name ?: "—"
         val required = if (model.isElementOptional(index)) "no" else "yes"
+        if (key == "styles.*.shadow") {
+            appendLine("| `$key` | false or object | $unit | $required |")
+            fields(serializer<ShadowSettings>().descriptor, "$key.")
+            continue
+        }
         if (key == "bars.*.progress" || key == "bars.*.worlds.*.progress") {
             appendLine("| `$key` | percentage, source or object | $unit | $required |")
             fields(serializer<BossBarProgress>().descriptor, "$key.")

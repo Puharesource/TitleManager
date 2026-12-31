@@ -965,7 +965,9 @@ gradients:
 | `styles.*.underlined` | Boolean | — | no |
 | `styles.*.strikethrough` | Boolean | — | no |
 | `styles.*.obfuscated` | Boolean | — | no |
-| `styles.*.shadow` | string or object | — | no |
+| `styles.*.shadow` | false or object | — | no |
+| `styles.*.shadow.color` | String | — | yes |
+| `styles.*.shadow.opacity` | Double | — | no |
 | `styles.*.fallback` | object | — | no |
 | `styles.*.fallback.font` | String | — | no |
 | `styles.*.fallback.text` | String | — | no |

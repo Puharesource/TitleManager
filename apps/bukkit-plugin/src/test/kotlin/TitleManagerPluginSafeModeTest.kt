@@ -222,6 +222,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 )
             }
 
+            plugin.dataFolder.resolve("player-list.yml").writeText("enabled: true\nheader: Requested")
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
@@ -258,6 +259,8 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 )
             }
 
+            plugin.dataFolder.resolve("player-list.yml").writeText("enabled: true\nheader: Requested")
+            plugin.dataFolder.resolve("welcome.yml").writeText("enabled: true\nvariants: {greeting: {title: Hello, actionbar: Requested}}")
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
