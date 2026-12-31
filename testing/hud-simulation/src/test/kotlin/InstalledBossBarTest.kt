@@ -12,6 +12,7 @@ import org.bukkit.boss.BarColor
 import org.bukkit.boss.BarStyle
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerJoinEvent
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.concurrent.CompletableFuture
 import kotlin.test.Test
@@ -22,6 +23,36 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class InstalledBossBarTest {
+    @Test
+    fun `an early API request on reconnect never flashes a hidden optional bar`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice").apply { isOp = true }
+            command("tm bossbar toggle", alice)
+            disconnect("Alice")
+            val owner = MockBukkit.createMockPlugin("Arena")
+            val bars = TitleManagerServices.requireFor(owner).bossBars
+            val visibleAtRequest = mutableListOf<String>()
+            owner.server.pluginManager.registerEvent(
+                PlayerJoinEvent::class.java,
+                object : Listener {},
+                EventPriority.LOWEST,
+                { _, event ->
+                    val player = (event as PlayerJoinEvent).player
+                    val bar = bars.show(player, "round", BossBarOptions("Round"))
+                    if (bar.isVisible(player)) visibleAtRequest += player.name
+                },
+                owner,
+            )
+            join("Alice")
+            join("Bob")
+            assertEquals(listOf("Bob"), visibleAtRequest)
+            advanceTo(10)
+            assertEquals(emptyList(), client("Alice").bossBars)
+            assertEquals("Round", client("Bob").bossBars.single().text)
+        }
+        assertEquals(HudWork(), trace.work(0L..10, "Alice", Display.BOSS_BAR))
+    }
+
     @Test
     fun `a completion event can restart and bind a new bar without delivering the old completion`() {
         val trace = scenario("1.20.4") {

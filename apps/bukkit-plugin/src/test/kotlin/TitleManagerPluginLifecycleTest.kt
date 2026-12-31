@@ -832,12 +832,49 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             assertTrue(plugin.isEnabled)
             assertNotNull(server.getPluginCommand("titlemanager"))
-            assertTrue(plugin.dataFolder.toPath().resolve("playerinfo.sqlite").toFile().isFile)
+            assertTrue(plugin.dataFolder.toPath().resolve("data/titlemanager.sqlite").toFile().isFile)
 
             server.executeConsole("titlemanager", "version").apply {
                 assertTrue(hasSucceeded())
                 assertTrue(sender.nextMessage()!!.contains("TitleManager"))
                 assertNull(sender.nextMessage())
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `a hundred default visits and confirmed Welcomes create no preference rows until the first change`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val storage = plugin.runtime.storage
+            val players = List(100) { UUID.randomUUID() }
+            val choice = SelectionHistory(SelectionStrategy.SEQUENTIAL, "start", "start", emptySet())
+            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("data/titlemanager.sqlite")}").use { db ->
+                fun preferenceCount() = db.createStatement().use { sql ->
+                    sql.executeQuery("SELECT count(*) FROM playerinfo").use {
+                        assertTrue(it.next())
+                        it.getInt(1)
+                    }
+                }
+                runBlocking {
+                    for (player in players) {
+                        assertTrue(storage.load(player).isSidebarEnabled)
+                        storage.setSidebarEnabled(player, true)
+                        storage.recordWelcome(player, "home", choice)
+                        storage.unload(player)
+                    }
+                    val player = players.first()
+                    storage.load(player)
+                    assertEquals(choice, storage.welcomeHistory(player, "home"))
+                    assertEquals(0, preferenceCount())
+                    storage.setBossBarEnabled(player, false)
+                    storage.unload(player)
+                    assertFalse(storage.load(player).isBossBarEnabled)
+                    assertEquals(1, preferenceCount())
+                }
             }
         } finally {
             MockBukkit.unmock()
@@ -853,7 +890,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val player = UUID.randomUUID()
             fun choice(id: String) = SelectionHistory(SelectionStrategy.SEQUENTIAL, id, id, emptySet())
             runBlocking { storage.load(player) }
-            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("playerinfo.sqlite")}").use { db ->
+            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("data/titlemanager.sqlite")}").use { db ->
                 db.createStatement().use { sql ->
                     // Count durable writes at the SQLite boundary while another writer holds the lock.
                     sql.execute("CREATE TABLE write_count (id INTEGER PRIMARY KEY)")
@@ -877,9 +914,9 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-    private fun TitleManagerPlugin.prepareSQLite(vararg statements: String) {
+    private fun TitleManagerPlugin.prepareSQLite(vararg statements: String, path: String = "playerinfo.sqlite") {
         Class.forName("org.sqlite.JDBC")
-        val database = dataFolder.toPath().resolve("playerinfo.sqlite")
+        val database = dataFolder.toPath().resolve(path)
         database.parent.createDirectories()
         DriverManager.getConnection("jdbc:sqlite:${database.toAbsolutePath()}").use { connection ->
             connection.createStatement().use { sql ->
@@ -910,6 +947,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 "ALTER TABLE playerinfo ADD COLUMN is_background_actionbar_enabled INTEGER NOT NULL DEFAULT 1",
                 "ALTER TABLE playerinfo ADD COLUMN is_boss_bar_enabled INTEGER NOT NULL DEFAULT 1",
                 "UPDATE playerinfo SET is_sidebar_enabled = 1, is_player_list_enabled = 0, is_boss_bar_enabled = 0",
+                "CREATE TABLE welcome_history (uuid, context, strategy, previous_id, sequence_after_id, visited, draws, PRIMARY KEY (uuid, context))",
+                """INSERT INTO welcome_history VALUES ('$playerId', 'home', 'SHUFFLE', 'b', NULL, '["a","b"]', 4)""",
             )
 
             server.pluginManager.enablePlugin(plugin)
@@ -918,7 +957,16 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(saved.isSidebarEnabled)
             assertFalse(saved.isPlayerListEnabled)
             assertFalse(saved.isBossBarEnabled)
-            assertTrue(runBlocking { storage.load(UUID.randomUUID()) }.isSidebarEnabled)
+            assertEquals(SelectionHistory(SelectionStrategy.SHUFFLE, "b", null, setOf("a", "b"), 4), storage.welcomeHistory(playerId, "home"))
+            val latest = SelectionHistory(SelectionStrategy.SEQUENTIAL, "new", "new", emptySet())
+            storage.recordWelcome(playerId, "home", latest)
+            runBlocking { storage.setBossBarEnabled(playerId, true) }
+            server.pluginManager.disablePlugin(plugin)
+            server.pluginManager.enablePlugin(plugin)
+            val reopened = plugin.runtime.storage
+            assertTrue(runBlocking { reopened.load(playerId) }.isBossBarEnabled)
+            assertEquals(latest, reopened.welcomeHistory(playerId, "home"))
+            assertTrue(runBlocking { reopened.load(UUID.randomUUID()) }.isSidebarEnabled)
         } finally {
             MockBukkit.unmock()
         }
@@ -948,17 +996,20 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val playerId = UUID.randomUUID()
+            plugin.openPersistence().close()
             plugin.prepareLegacySQLite(playerId)
             plugin.prepareSQLite(
                 """
-                CREATE TRIGGER block_copy BEFORE UPDATE ON playerinfo
+                CREATE TRIGGER block_copy AFTER INSERT ON playerinfo
                 BEGIN SELECT RAISE(ABORT, 'copy interrupted'); END
                 """.trimIndent(),
+                path = "data/titlemanager.sqlite",
             )
 
             val failure = assertFailsWith<SQLException> { plugin.openPersistence().close() }
             assertTrue("copy interrupted" in failure.message.orEmpty())
-            plugin.prepareSQLite("DROP TRIGGER block_copy")
+            assertTrue(plugin.dataFolder.resolve("data/backups/playerinfo.sqlite").isFile)
+            plugin.prepareSQLite("DROP TRIGGER block_copy", path = "data/titlemanager.sqlite")
             server.pluginManager.enablePlugin(plugin)
             val storage = plugin.runtime.storage
             assertFalse(runBlocking { storage.load(playerId) }.isSidebarEnabled)
@@ -974,8 +1025,21 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val playerId = UUID.randomUUID()
             plugin.prepareLegacySQLite(playerId)
+            val source = plugin.dataFolder.resolve("playerinfo.sqlite")
+            val original = source.readBytes()
 
             server.pluginManager.enablePlugin(plugin)
+            assertContentEquals(original, source.readBytes())
+            val backup = plugin.dataFolder.resolve("data/backups/playerinfo.sqlite")
+            assertTrue(backup.isFile)
+            DriverManager.getConnection("jdbc:sqlite:$backup").use { db ->
+                db.createStatement().use { sql ->
+                    sql.executeQuery("SELECT scoreboard_toggled FROM playerinfo WHERE uuid = '$playerId'").use {
+                        assertTrue(it.next())
+                        assertFalse(it.getBoolean(1))
+                    }
+                }
+            }
             val player = CapturingPlayerMock(server, "Migrated", playerId)
             server.addPlayer(player)
             val playerStorage = plugin.runtime.storage

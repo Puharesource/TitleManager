@@ -1510,7 +1510,8 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) = delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
 
     internal var awaitingPreferences = false
-    internal var optionalBossBarsVisible = true
+    // An integration can request a bar before our join listener or while startup storage is pending.
+    internal var optionalBossBarsVisible = playerStorage.cached(player.uniqueId)?.isBossBarEnabled == true
     private val bossBars = mutableSetOf<BossBarSession>()
     private fun onMainThread(action: () -> Unit) = callRuntimeBlocking(RuntimeThreadingMode.MAIN_THREAD, action)
 

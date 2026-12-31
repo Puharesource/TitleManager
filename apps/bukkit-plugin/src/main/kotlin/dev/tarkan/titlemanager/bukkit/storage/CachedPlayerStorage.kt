@@ -23,6 +23,9 @@ internal class CachedPlayerStorage(private val persistence: PlayerPersistence<Pl
         return requireNotNull(state) { "UUID '$uuid' doesn't exist in cache" }.info
     }
 
+    @Synchronized
+    override fun cached(uuid: UUID): PlayerInfo? = if (uuid in pending) null else cache[uuid]?.info
+
     override suspend fun load(uuid: UUID): PlayerInfo {
         val visit = Any()
         val load = synchronized(this) {

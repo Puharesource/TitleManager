@@ -227,9 +227,9 @@ open class TitleManagerPlugin : JavaPlugin() {
         get() = pluginMetaVersion() ?: pluginDescriptionVersion()
 
     internal open fun openPersistence(): PlayerPersistence<PlayerInfo, SelectionHistory> {
-        val file = dataFolder.resolve("playerinfo.sqlite")
+        val folder = dataFolder
         val log = logger
-        return PlayerPersistence.owned({ SqlitePlayerStore(file, log) }) { error ->
+        return PlayerPersistence.owned({ SqlitePlayerStore(folder, log) }) { error ->
             log.warning("Cannot save player data: ${error.message}")
         }
     }

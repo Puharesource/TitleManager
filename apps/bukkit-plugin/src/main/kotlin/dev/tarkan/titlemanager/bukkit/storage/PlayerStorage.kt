@@ -11,6 +11,8 @@ interface PlayerStorage : Closeable {
 
     fun get(uuid: UUID): PlayerInfo
 
+    fun cached(uuid: UUID): PlayerInfo?
+
     suspend fun load(uuid: UUID): PlayerInfo
 
     fun welcomeHistory(uuid: UUID, context: String): SelectionHistory?
