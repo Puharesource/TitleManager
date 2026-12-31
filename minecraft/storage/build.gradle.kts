@@ -11,6 +11,10 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    api(project(":minecraft:annotations"))
+}
+
 kotlin {
     jvmToolchain(25)
 }

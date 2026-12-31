@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles

@@ -256,7 +256,7 @@ tasks {
                 "Shadow jar does not contain titlemanager-core classes"
             }
             check(containsApiClass) {
-                "Shadow jar does not contain titlemanager-bukkit-api classes"
+                "Shadow jar does not contain bukkit-api classes"
             }
             check(containsRuntimeClass) {
                 "Shadow jar does not contain titlemanager-bukkit-runtime classes"
@@ -436,6 +436,7 @@ dependencies {
 
 kotlin {
     jvmToolchain(25)
+    compilerOptions.optIn.add("dev.tarkan.titlemanager.ExperimentalTitleManagerApi")
 }
 
 // Share the simulation release matrix without pulling simulated servers into the plugin.

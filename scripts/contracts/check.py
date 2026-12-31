@@ -127,6 +127,12 @@ def check_consumer(gradle, work):
         ],
         cwd=ROOT, check=True,
     )
+    # Stable clients above compile without a blanket opt-in. The external host must opt in.
+    host = consumer / "platform/src/commonMain/kotlin/TitlesDemo.kt"
+    original = host.read_text()
+    host.write_text(original.removeprefix("@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)"))
+    reject([*command, f"-Prepository={repository}", ":platform:compileKotlinJvm"], "ExperimentalTitleManagerApi", "TitlesDemo.kt")
+    host.write_text(original)
     # Resolve BOM-managed JVM coordinates using only Maven POM metadata.
     subprocess.run([*command, f"-Prepository={repository}", "-PmavenOnly", ":bom:run"], cwd=ROOT, check=True)
     bukkit = [

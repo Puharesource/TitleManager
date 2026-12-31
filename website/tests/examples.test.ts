@@ -19,7 +19,7 @@ import { features } from "../src/lib/features"
 import { showcaseGallery } from "../src/lib/showcase-gallery"
 import { showcaseAnimations } from "../src/lib/showcase-animations"
 import { landscape, showcaseSkies } from "../scenery"
-import { core, motions } from "../src/lib/engine"
+import { core, motions, parseColorRgb } from "../src/lib/engine"
 import { strFromU8, unzipSync } from "fflate"
 import { cues, designs } from "../src/lib/content"
 import { parse, stringify } from "yaml"
@@ -250,14 +250,14 @@ test("Showcase uses separate dusk scenery and preserves the homepage landscapes"
 
 test("every Showcase title frame keeps at least 3:1 contrast against the mid-sky color", () => {
   for (const [i, name] of designs.entries()) {
-    const sky = luminance(core.parseColorRgb(showcaseSkies[i][1]))
+    const sky = luminance(parseColorRgb(showcaseSkies[i][1]))
     const files = designFiles(i, name)
     const { frames } = core.createAnimationTimelineWithTimingScale(
       files["animations/world-name.txt"],
       50,
     )
     const letters = frames.flatMap(({ text }) =>
-      core.renderLegacyText(text).map((run) => luminance(core.parseColorRgb(run.color!))),
+      core.renderLegacyText(text).map((run) => luminance(parseColorRgb(run.color!))),
     )
     expect(letters.length).toBeGreaterThan(0)
     expect((Math.min(...letters) + 0.05) / (sky + 0.05), name).toBeGreaterThanOrEqual(3)
@@ -271,7 +271,7 @@ test("Survival shine brightens the gradient once from left to right and rests be
   const colors = frames.map(({ text }) =>
     core
       .renderLegacyText(text)
-      .flatMap((run) => Array.from(run.text, () => core.parseColorRgb(run.color!))),
+      .flatMap((run) => Array.from(run.text, () => parseColorRgb(run.color!))),
   )
   expect(colors.at(-1)).toEqual(colors[0])
   let lastPeak = 0
@@ -305,7 +305,7 @@ test("the homepage opens with a red Title and blue Manager and varies each scene
   const { items } = render(story[0])
   const colors = core
     .renderLegacyText(items[0].text)
-    .flatMap((run) => Array.from(run.text, () => core.parseColorRgb(run.color!)))
+    .flatMap((run) => Array.from(run.text, () => parseColorRgb(run.color!)))
   expect(colors).toHaveLength("TitleManager".length)
   for (const [i, rgb] of colors.entries()) {
     const red = (rgb >> 16) & 255
@@ -326,7 +326,7 @@ test("color presets and homepage titles remain visible in grayscale without a fl
     const frames = items.map(({ text }) =>
       core
         .renderLegacyText(text)
-        .flatMap((run) => Array.from(run.text, () => luminance(core.parseColorRgb(run.color!)))),
+        .flatMap((run) => Array.from(run.text, () => luminance(parseColorRgb(run.color!)))),
     )
     for (const i of frames[0].keys()) {
       const levels = frames.map((frame) => frame[i])
@@ -440,7 +440,7 @@ test("the exported location animation holds each reading for a full wave and sof
       const colors = segment.map(({ text }) => {
         const [run] = core.renderLegacyText(text)
         expect(run.text).toBe(reading)
-        return luminance(core.parseColorRgb(run.color!))
+        return luminance(parseColorRgb(run.color!))
       })
       expect(colors).toEqual([...colors].reverse())
       expect(colors[0]).toBeLessThan(colors[1])

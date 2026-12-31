@@ -1,6 +1,8 @@
 # Moving to the 3.0.0 pre-release layout
 
-Recompile integrations that used the earlier snapshots. Installed integrations keep the same Maven coordinates, including `dev.tarkan.titlemanager:titlemanager-core`, `titlemanager-core-jvm` for Maven JVM builds and `titlemanager-bukkit-api` for installed Bukkit plugins. The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
+Recompile integrations that used earlier snapshots. Change the installed plugin dependency from `dev.tarkan.titlemanager:titlemanager-bukkit-api` to `dev.tarkan.titlemanager:bukkit-api` (compile only). Acquire the service through `TitleManagerServices`. The provider implementation and registration are internal. Core stays available transitively as `titlemanager-core` (`titlemanager-core-jvm` for Maven). The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
+
+Hosts using embedded Titles, implementing a platform, providing storage or reading custom configuration must review the [experimental opt-in](contracts.md#choose-an-extension-point).
 
 The [JVM upgrade rehearsal](contracts.md#rehearse-a-jvm-upgrade) compiles integrations after these moves. Use the first stable 3.0.0 archive for later release comparisons.
 
@@ -16,15 +18,17 @@ All names below share the prefix `dev.tarkan.titlemanager.`. The [packaged Kotli
 
 | Earlier name | Use now | Callers checked |
 | --- | --- | --- |
+| `color.GradientSampler`, `TitleManagerCoreApi.createGradient` | `engine.color.Gradient` | Bukkit consumer, HUD preview and website |
+| `TitleManagerCoreApi.parseColor`, `parseColorRgb`, `parseLegacyHexColorRgb` | `engine.color.parseColor`, `parseColorRgb`, `parseHexColorRgb` | JVM and Node colour tests, website picker |
 | `animation.graphemeEnds` | `engine.text.graphemeEnds` | Legacy characters, Bukkit styled animations, HUD preview and external Kotlin. Offsets still count UTF-16 code units. |
 | `parser.IntermediaryLineNode` | `engine.placeholder.Expression` | Animation compilation, parsed lines and MiniMessage preparation |
 | `parser.IntermediaryTextNode` | `engine.placeholder.Literal` | Alias evaluation, icons, legacy parser tests and animation previews |
 | `parser.IntermediaryVariablePlaceholderNode` | `engine.placeholder.Variable` | Placeholder pipelines, refresh dependencies, configuration and offline validation |
 | `parser.IntermediaryAnimationPlaceholderNode` | `engine.placeholder.AnimationCall` | Animation references, Boss bars, diagnostics and the HUD Designer examples |
 
-The four Kotlin aliases already referred to these engine types. The [Core signatures](../minecraft/core/api) lose only the grapheme forwarding method and its JVM file class. `IntermediaryParsedAnimationLine` retains timing and the selected grammar. Keep legacy parsing for unversioned designs. Opt in explicitly to qualified expressions, including in animation files.
+The four Kotlin aliases already referred to these engine types. The [Core signatures](../minecraft/core/api) remove the old grapheme and colour forwards. Recompile against the engine types. `IntermediaryParsedAnimationLine` retains timing and the selected grammar. Keep legacy parsing for unversioned designs. Opt in explicitly to qualified expressions, including in animation files.
 
-`TitleManagerCoreApi` still supplies timeline and gradient operations to the website and [browser examples](../scripts/contracts/color.mjs). The [plugin](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/context/PlayerContext.kt) and [external animation](../scripts/contracts/consumer/src/commonMain/kotlin/Animation.kt) consume `Animation.flow`. For deterministic playback without coroutines use [Engine Animation](../engine/animation/README.md).
+`TitleManagerCoreApi` supplies timelines and Minecraft gradient formatting. Import the underlying `Gradient` and colour functions directly from `@titlemanager/engine`, `@titlemanager/color` or the [Core re-exports](../scripts/contracts/color.mjs). The [plugin](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/context/PlayerContext.kt) and [external animation](../scripts/contracts/consumer/src/commonMain/kotlin/Animation.kt) consume `Animation.flow`. For deterministic playback without coroutines use [Engine Animation](../engine/animation/README.md).
 
 ## Update build and test paths
 

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.TitleManagerProvider
 import org.bukkit.plugin.Plugin
 
 object TitleManagerServices {

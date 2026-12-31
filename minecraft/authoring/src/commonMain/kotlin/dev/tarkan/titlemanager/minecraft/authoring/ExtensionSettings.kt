@@ -1,20 +1,26 @@
 package dev.tarkan.titlemanager.minecraft.authoring
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.animation.ExtensionPoint
 
 private val identifier = Regex(AnimationEngine.IDENTIFIER_PATTERN)
+@OptIn(ExperimentalTitleManagerApi::class)
 private val sections = ExtensionPoint<ExtensionSection<*>>()
 
+@ExperimentalTitleManagerApi
 class ExtensionField(val name: String, val kind: Kind, val required: Boolean, val description: String) {
+    @ExperimentalTitleManagerApi
     enum class Kind { TEXT, INTEGER, BOOLEAN, MAPPING, SEQUENCE }
 }
 
 /** Build an immutable model, without starting an effect or consulting live providers. */
+@ExperimentalTitleManagerApi
 fun interface ExtensionDecoder<T : Any> {
     fun decode(source: SourceValue): T
 }
 
+@ExperimentalTitleManagerApi
 class ExtensionSection<T : Any>(val id: String, fields: List<ExtensionField>, private val decoder: ExtensionDecoder<T>) {
     internal val fields = fields.toList()
 
@@ -47,6 +53,7 @@ class ExtensionSection<T : Any>(val id: String, fields: List<ExtensionField>, pr
 }
 
 /** A snapshot for one document. Keep the original source for saving, including unavailable sections. */
+@ExperimentalTitleManagerApi
 class ExtensionSettings(source: SourceValue, engine: AnimationEngine?) {
     constructor(source: SourceValue) : this(source, null)
 
@@ -79,6 +86,7 @@ class ExtensionSettings(source: SourceValue, engine: AnimationEngine?) {
     @Suppress("UNCHECKED_CAST")
     operator fun <T : Any> get(section: ExtensionSection<T>): T? = values[section] as T?
 
+    @ExperimentalTitleManagerApi
     companion object {
         fun schema(engine: AnimationEngine): Map<String, List<ExtensionField>> = engine.identifiers(sections).associateWith {
             checkNotNull(engine.find(sections, it)).fields.toList()

@@ -505,16 +505,12 @@ public final class dev/tarkan/titlemanager/api/TitleManagerCoreApi {
 	public final fun createAnimationTimeline (Ljava/lang/String;)Ldev/tarkan/titlemanager/api/TitleManagerTimelineResult;
 	public final fun createAnimationTimelineWithSafetyLimits (Ljava/lang/String;IIIII)Ldev/tarkan/titlemanager/api/TitleManagerTimelineResult;
 	public final fun createAnimationTimelineWithTimingScale (Ljava/lang/String;I)Ldev/tarkan/titlemanager/api/TitleManagerTimelineResult;
-	public final fun createGradient ([Ljava/lang/String;Ljava/lang/String;)Ldev/tarkan/titlemanager/color/GradientSampler;
 	public final fun formatLegacyGradient (Ljava/lang/String;)Ljava/lang/String;
 	public final fun legacyColorCode (Ljava/lang/String;)Ljava/lang/String;
 	public final fun legacyRgbColorCode (III)Ljava/lang/String;
 	public final fun legacyRgbIntColorCode (I)Ljava/lang/String;
 	public final fun parseAnimationText (Ljava/lang/String;)Ldev/tarkan/titlemanager/api/TitleManagerParseResult;
 	public final fun parseAnimationTextWithTimingScale (Ljava/lang/String;I)Ldev/tarkan/titlemanager/api/TitleManagerParseResult;
-	public final fun parseColor (Ljava/lang/String;)Ldev/tarkan/titlemanager/color/OklchColor;
-	public final fun parseColorRgb (Ljava/lang/String;)I
-	public final fun parseLegacyHexColorRgb (Ljava/lang/String;)I
 	public final fun parseQualifiedAnimationText (Ljava/lang/String;I)Ldev/tarkan/titlemanager/api/TitleManagerParseResult;
 	public final fun renderLegacyText (Ljava/lang/String;)[Ldev/tarkan/titlemanager/api/TitleManagerLegacyTextSegment;
 	public final fun splitTypedLineBreak (Ljava/lang/String;I)[Ljava/lang/String;

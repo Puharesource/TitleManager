@@ -4,6 +4,7 @@ package dev.tarkan.titlemanager.hud
 
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
 import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
+import dev.tarkan.titlemanager.engine.color.Gradient
 import dev.tarkan.titlemanager.engine.text.graphemeEnds
 import kotlin.math.PI
 import kotlin.math.abs
@@ -106,7 +107,7 @@ fun previewAnimation(
     require(text.length in 1..48 && colors.size in 2..6 && ticks in 1..100)
     val ends = graphemeEnds(text)
     val glyphs = ends.mapIndexed { i, end -> text.substring(if (i == 0) 0 else ends[i - 1], end) }
-    val sampler = TitleManagerCoreApi.createGradient(colors, space)
+    val sampler = Gradient(colors, space)
     // Two pairs of stops can colour adjacent words independently under one highlight.
     val split = splitAt in 1..glyphs.lastIndex && colors.size == 4
     val rgb = IntArray(glyphs.size) { i ->

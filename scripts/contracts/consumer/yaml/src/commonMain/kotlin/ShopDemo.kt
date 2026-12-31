@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
 import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource

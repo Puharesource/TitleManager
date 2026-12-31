@@ -9,6 +9,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+@dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 class Storage {
     record Preferences(boolean sidebar) {}
 

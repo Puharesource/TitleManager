@@ -1,0 +1,11 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.tarkan.titlemanager:annotations>
+open annotation class dev.tarkan.titlemanager/ExperimentalTitleManagerApi : kotlin/Annotation { // dev.tarkan.titlemanager/ExperimentalTitleManagerApi|null[0]
+    constructor <init>() // dev.tarkan.titlemanager/ExperimentalTitleManagerApi.<init>|<init>(){}[0]
+}

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.minecraft.storage
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 import java.util.concurrent.LinkedBlockingQueue
@@ -10,6 +11,7 @@ import java.util.function.Consumer
 import java.util.function.Supplier
 
 /** Serializes access to a player store independently of server ticks. */
+@ExperimentalTitleManagerApi
 class PlayerPersistence<P : Any, H : Any> private constructor(
     open: Supplier<PlayerStore<P, H>>,
     private val owned: Boolean,
@@ -95,6 +97,7 @@ class PlayerPersistence<P : Any, H : Any> private constructor(
         }
     }
 
+    @ExperimentalTitleManagerApi
     companion object {
         private const val LIMIT = 4096
 

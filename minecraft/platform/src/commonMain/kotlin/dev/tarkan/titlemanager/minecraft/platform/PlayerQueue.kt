@@ -1,13 +1,17 @@
 package dev.tarkan.titlemanager.minecraft.platform
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
+
 internal expect inline fun <T> locked(monitor: Any, action: () -> T): T
 
 /** Run synchronously on the current execution owner of this exact connection. */
+@ExperimentalTitleManagerApi
 fun interface PlayerTask {
     fun run(player: PlayerConnection)
 }
 
 /** A full queue leaves the request with its caller. A stale connection or session cannot accept work again. */
+@ExperimentalTitleManagerApi
 enum class Submission {
     ACCEPTED,
     STALE,
@@ -19,6 +23,7 @@ enum class Submission {
  * Producers may submit concurrently. Changes of ownership serialize with delivery on this connection only.
  * Keep callbacks short and never wait for another player's delivery.
  */
+@ExperimentalTitleManagerApi
 class PlayerQueue(player: PlayerConnection, scheduler: Scheduler, private val capacity: Int) : AutoCloseable {
     init {
         require(capacity > 0) { "Queue capacity must be positive." }
@@ -38,6 +43,7 @@ class PlayerQueue(player: PlayerConnection, scheduler: Scheduler, private val ca
 
     private class Work(val session: DisplaySession?, val task: PlayerTask, val kind: Kind)
 
+    @ExperimentalTitleManagerApi
     inner class DisplaySession internal constructor(private val slot: Capability<*>) : AutoCloseable {
         private var ending = false
 
