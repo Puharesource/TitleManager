@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.api
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import dev.tarkan.titlemanager.time.toTitleManagerDuration
 import org.bukkit.entity.Player

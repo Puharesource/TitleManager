@@ -9,11 +9,11 @@ import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
 import dev.tarkan.titlemanager.bukkit.api.Sidebar
 import dev.tarkan.titlemanager.bukkit.api.SidebarSession
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerCountdown
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSession
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.api.TitleSession
+import dev.tarkan.titlemanager.bukkit.api.internal.DisplayRuntime
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarType
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
@@ -39,11 +39,9 @@ import java.lang.ref.WeakReference
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-class DefaultTitleManagerApi internal constructor(
+internal class InstalledDisplayRuntime(
     private val currentContexts: () -> PlayerContextManager,
-) : TitleManagerApi {
-    constructor(playerContextManager: PlayerContextManager) : this({ playerContextManager })
-
+) : DisplayRuntime {
     // Cooperating plugins may keep their service reference across /tm reload.
     private val playerContextManager get() = currentContexts()
 
@@ -213,25 +211,6 @@ class DefaultTitleManagerApi internal constructor(
                 if (!isClosed) owner.get()?.currentSidebar(id)?.let { report = it.update(definition) }
             }
         }
-    }
-
-    override fun clearTitle(player: Player) {
-        val context = playerContextManager.current(player) ?: return
-
-        context.cancelTitleJob()
-        context.cancelSubtitleJob()
-    }
-
-    override fun clearActionbar(player: Player) {
-        playerContextManager.current(player)?.cancelActionbarJob()
-    }
-
-    override fun clearPlayerListHeaderAndFooter(player: Player) {
-        playerContextManager.current(player)?.cancelPlayerListJob()
-    }
-
-    override fun clearSidebar(player: Player) {
-        playerContextManager.current(player)?.cancelScoreboardJob()
     }
 
     private open class DefaultTitleManagerSession(

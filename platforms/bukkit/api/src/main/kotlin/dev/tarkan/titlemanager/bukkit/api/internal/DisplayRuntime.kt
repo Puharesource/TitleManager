@@ -1,5 +1,17 @@
-package dev.tarkan.titlemanager.bukkit.api
+package dev.tarkan.titlemanager.bukkit.api.internal
 
+import dev.tarkan.titlemanager.bukkit.api.ActionbarSession
+import dev.tarkan.titlemanager.bukkit.api.ActionbarSuspension
+import dev.tarkan.titlemanager.bukkit.api.Announcements
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import dev.tarkan.titlemanager.bukkit.api.BossBarHandle
+import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+import dev.tarkan.titlemanager.bukkit.api.BossBarSession
+import dev.tarkan.titlemanager.bukkit.api.Sidebar
+import dev.tarkan.titlemanager.bukkit.api.SidebarSession
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerCountdown
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSession
+import dev.tarkan.titlemanager.bukkit.api.TitleSession
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
@@ -12,15 +24,11 @@ import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import java.util.UUID
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
-interface TitleManagerApi {
+/** @suppress */
+interface DisplayRuntime {
     /** Send and schedule Announcements independently of other plugins and configured schedules. */
     fun announcements(owner: Plugin): Announcements
-
-    /** Create an idle server-wide Countdown on the Bukkit main thread. */
-    fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration): TitleManagerCountdown = createCountdown(owner, id, duration, null)
 
     /** Use a player UUID for an independent personal Countdown, or null for a server-wide one. */
     fun createCountdown(owner: Plugin, id: String, duration: TitleManagerDuration, playerUniqueId: UUID?): TitleManagerCountdown
@@ -62,26 +70,15 @@ interface TitleManagerApi {
     /** Show both lines synchronously on the server thread, with exact Minecraft tick timings. */
     fun showTitle(player: Player, title: Title): TitleSession
 
-    fun showTitle(player: Player, title: String, subtitle: String, timing: Timing = Timing.default): TitleManagerSession
+    fun showTitle(player: Player, title: String, subtitle: String, timing: Timing): TitleManagerSession
 
     /** Shows a static Title. Text is literal. Inline icon sources and alternatives resolve once for the player. */
-    fun showTitle(player: Player, title: RichText, timing: Timing = Timing.default): TitleManagerSession
-
-    /** Shows a literal Title with the default timing, including from Java. */
-    fun showTitle(player: Player, title: RichText): TitleManagerSession = showTitle(player, title, Timing.default)
+    fun showTitle(player: Player, title: RichText, timing: Timing): TitleManagerSession
 
     fun sendActionbar(player: Player, message: String): TitleManagerSession
 
     /** Shows a foreground for a positive tick or elapsed duration. Edits keep its original deadline. */
     fun sendActionbar(player: Player, message: String, duration: TitleManagerDuration): ActionbarSession
-
-    /** Kotlin convenience for elapsed durations measured in whole milliseconds. */
-    fun sendActionbar(player: Player, message: String, duration: Duration): ActionbarSession {
-        require(duration.isFinite() && duration == duration.inWholeMilliseconds.milliseconds) {
-            "Use a finite duration in whole milliseconds"
-        }
-        return sendActionbar(player, message, TitleManagerDuration.milliseconds(duration.inWholeMilliseconds))
-    }
 
     /** Uses a definition from actionbar.yml. Unknown names throw [IllegalArgumentException]. */
     fun showActionbar(player: Player, id: String): ActionbarSession
@@ -110,13 +107,5 @@ interface TitleManagerApi {
     fun setSidebar(player: Player, sidebar: Sidebar): TitleManagerSession
 
     /** Deliver a shared Minecraft Definition to one connection on the server thread. */
-    fun setSidebar(player: Player, definition: SidebarDefinition, inputs: Placeholders<Player>): SidebarSession = throw UnsupportedOperationException("This provider cannot display a Sidebar Definition.")
-
-    fun clearTitle(player: Player)
-
-    fun clearActionbar(player: Player)
-
-    fun clearPlayerListHeaderAndFooter(player: Player)
-
-    fun clearSidebar(player: Player)
+    fun setSidebar(player: Player, definition: SidebarDefinition, inputs: Placeholders<Player>): SidebarSession
 }
