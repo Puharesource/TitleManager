@@ -7,9 +7,15 @@ description: Choose a TitleManager API for a Bukkit integration or a standalone 
 
 The **Developers** section provides documentation and examples for integrating TitleManager into other plugins and tools.
 
+## Compatibility in 3.x
+
+Choose `dev.tarkan.titlemanager:engine` or `@titlemanager/engine` for standalone playback. The engine, colours and gradients, Rich text, animations, playback, animation and placeholder providers, shared durations, Minecraft HUD Definitions and owner-bound Bukkit API are stable from 3.0.0.
+
+Platform implementations, embedded runtime construction, custom storage, custom readers and platform conformance helpers are experimental. Kotlin requires `@OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)` on the calling declaration. Java shows `@ExperimentalTitleManagerApi` in the API documentation without enforcing an opt-in. Recompile and test experimental integrations on every upgrade. NMS, simulation and installed configuration classes are internal.
+
 ## Bukkit plugin API
 
-Use `titlemanager-bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, Boss bars, player-list text, or sidebars. See [Getting started](/manual/getting-started/) for dependency and service lookup examples.
+Use `bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, Boss bars, player-list text, or sidebars. See [Getting started](/manual/getting-started/) for dependency and service lookup examples.
 
 Generated [JavaDoc and Dokka Kotlin API references](/manual/api-reference/) are built into the docs site.
 

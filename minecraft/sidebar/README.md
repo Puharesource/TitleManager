@@ -43,7 +43,7 @@ Register a `SidebarDelivery` under `Sidebars.delivery`. If it can replace, style
 
 ## Show a Definition through the installed Bukkit plugin
 
-Compile against `dev.tarkan.titlemanager:titlemanager-bukkit-api`. It includes the Sidebar API transitively. Declare TitleManager as a plugin dependency and acquire the service once for your enabled plugin. Call it on the Bukkit main thread.
+Compile against `dev.tarkan.titlemanager:bukkit-api`. It includes the Sidebar API transitively. Declare TitleManager as a plugin dependency and acquire the service once for your enabled plugin. Call it on the Bukkit main thread.
 
 ```java
 var sidebars = TitleManagerServices.requireFor(owner).getSidebars();

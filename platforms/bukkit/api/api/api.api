@@ -517,10 +517,6 @@ public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown$Defa
 	public static fun onComplete (Ldev/tarkan/titlemanager/bukkit/api/TitleManagerCountdown;Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
 }
 
-public abstract interface class dev/tarkan/titlemanager/bukkit/api/TitleManagerProvider {
-	public abstract fun forPlugin (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;
-}
-
 public final class dev/tarkan/titlemanager/bukkit/api/TitleManagerServices {
 	public static final field INSTANCE Ldev/tarkan/titlemanager/bukkit/api/TitleManagerServices;
 	public static final fun findFor (Lorg/bukkit/plugin/Plugin;)Ldev/tarkan/titlemanager/bukkit/api/TitleManager;

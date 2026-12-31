@@ -1,5 +1,5 @@
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
+import dev.tarkan.titlemanager.bukkit.api.internal.TitleManagerProvider
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.time.units.seconds
 import org.mockbukkit.mockbukkit.MockBukkit

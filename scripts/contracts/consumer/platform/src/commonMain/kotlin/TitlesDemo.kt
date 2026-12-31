@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 import dev.tarkan.titlemanager.engine.text.RichStyle
 import dev.tarkan.titlemanager.engine.text.richText
 import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle

@@ -35,6 +35,7 @@ import org.bukkit.plugin.Plugin
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import dev.tarkan.titlemanager.engine.text.richText as portableText
 
+@OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
 fun checkTitle(player: PlayerMock) {
     BukkitTitles(player).use { titles ->
         val title = Title(portableText("Kotlin"), portableText("Ready"), 0, 40, 0)

@@ -10,6 +10,7 @@ import org.bukkit.ChatColor
 import org.bukkit.entity.Player
 
 /** Only link Bukkit types. A host may be running without Paper, Adventure or the installed plugin. */
+@dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 internal class NativeTitles(version: String) : BukkitTitleRoute {
     private val release = version.substringBefore('-').split('.')
     private val major = release.first().toIntOrNull()

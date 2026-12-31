@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.CustomSidebarValues
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDelivery
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarState

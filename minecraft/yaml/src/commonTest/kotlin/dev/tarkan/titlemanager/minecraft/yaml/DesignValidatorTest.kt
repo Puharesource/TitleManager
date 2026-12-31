@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 package dev.tarkan.titlemanager.minecraft.yaml
 
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator

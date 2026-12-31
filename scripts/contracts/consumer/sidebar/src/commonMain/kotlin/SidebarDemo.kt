@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.animation.typewriter
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders

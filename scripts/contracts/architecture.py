@@ -55,22 +55,6 @@ def check_packages(graph):
             sys.exit(f"Split package {package} in {sorted(modules)}")
 
 
-def check_signatures(artifact):
-    # Include dependencies within the same JAR, including generic bounds.
-    result = subprocess.run(
-        ["jdeps", "--api-only", "-verbose:class", "-filter:none", artifact],
-        capture_output=True, text=True, check=True,
-    )
-    signatures = re.findall(r"(?m)^ +([\w.$]+) +-> +([\w.$]+)", result.stdout)
-    if not signatures:
-        sys.exit(f"No JVM API signatures found in {artifact}")
-    for source, target in signatures:
-        if ".internal." in source or not target.startswith("dev.tarkan.titlemanager."):
-            continue
-        if ".internal." in target:
-            sys.exit(f"Internal type {target} in public signature of {source}")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--module", action="append", nargs="+", required=True)
@@ -95,8 +79,9 @@ def main():
             with ZipFile(artifact) as archive:
                 if any(name.endswith(".class") for name in archive.namelist()):
                     sys.exit(f"Aggregate must not contain JVM classes in {artifact}")
-        else:
-            check_signatures(artifact)
+    libraries = [artifact for module, artifact in public.items() if module != ":engine"]
+    if libraries:
+        sys.exit(subprocess.call(["java", Path(__file__).with_name("CheckSignatures.java"), *libraries]))
 
 
 if __name__ == "__main__":

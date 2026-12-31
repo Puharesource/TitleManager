@@ -10,11 +10,6 @@ abstract fun interface dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarList
     abstract fun changed() // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarListener.changed|changed(){}[0]
 }
 
-abstract interface dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDelivery { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDelivery|null[0]
-    abstract fun clear(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection) // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDelivery.clear|clear(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
-    abstract fun show(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarState) // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDelivery.show|show(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarState){}[0]
-}
-
 abstract interface dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowOptions { // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowOptions|null[0]
     abstract val fallback // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowOptions.fallback|{}fallback[0]
         abstract fun <get-fallback>(): dev.tarkan.titlemanager.engine.playback/BrowserContent? // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRowOptions.fallback.<get-fallback>|<get-fallback>(){}[0]
@@ -142,23 +137,6 @@ final class dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarState { // dev.
 
     final fun row(kotlin/Int): dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarRow // dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarState.row|row(kotlin.Int){}[0]
 }
-
-final class dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars { // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars|null[0]
-    constructor <init>(dev.tarkan.titlemanager.minecraft.platform/MinecraftPlatform) // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.<init>|<init>(dev.tarkan.titlemanager.minecraft.platform.MinecraftPlatform){}[0]
-
-    final fun clear(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection): dev.tarkan.titlemanager.minecraft.platform/Support // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.clear|clear(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection){}[0]
-    final fun show(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDefinition, kotlin/Long, dev.tarkan.titlemanager.engine.placeholder/Evaluation): dev.tarkan.titlemanager.minecraft.platform/Support // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.show|show(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition;kotlin.Long;dev.tarkan.titlemanager.engine.placeholder.Evaluation){}[0]
-    final fun show(dev.tarkan.titlemanager.minecraft.platform/PlayerConnection, dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarState): dev.tarkan.titlemanager.minecraft.platform/Support // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.show|show(dev.tarkan.titlemanager.minecraft.platform.PlayerConnection;dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarState){}[0]
-
-    final object Companion { // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.Companion|null[0]
-        final val customValues // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.Companion.customValues|{}customValues[0]
-            final fun <get-customValues>(): dev.tarkan.titlemanager.minecraft.platform/Capability<dev.tarkan.titlemanager.minecraft.hud.sidebar/CustomSidebarValues> // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.Companion.customValues.<get-customValues>|<get-customValues>(){}[0]
-        final val delivery // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.Companion.delivery|{}delivery[0]
-            final fun <get-delivery>(): dev.tarkan.titlemanager.minecraft.platform/Capability<dev.tarkan.titlemanager.minecraft.hud.sidebar/SidebarDelivery> // dev.tarkan.titlemanager.minecraft.hud.sidebar/Sidebars.Companion.delivery.<get-delivery>|<get-delivery>(){}[0]
-    }
-}
-
-final object dev.tarkan.titlemanager.minecraft.hud.sidebar/CustomSidebarValues // dev.tarkan.titlemanager.minecraft.hud.sidebar/CustomSidebarValues|null[0]
 
 final fun dev.tarkan.titlemanager.minecraft.hud.sidebar/literal(dev.tarkan.titlemanager.engine.text/RichText): dev.tarkan.titlemanager.engine.playback/Content // dev.tarkan.titlemanager.minecraft.hud.sidebar/literal|literal(dev.tarkan.titlemanager.engine.text.RichText){}[0]
 final fun dev.tarkan.titlemanager.minecraft.hud.sidebar/literal(kotlin/String): dev.tarkan.titlemanager.engine.playback/Content // dev.tarkan.titlemanager.minecraft.hud.sidebar/literal|literal(kotlin.String){}[0]

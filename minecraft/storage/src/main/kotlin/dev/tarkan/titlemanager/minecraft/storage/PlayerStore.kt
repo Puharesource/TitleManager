@@ -1,6 +1,9 @@
 package dev.tarkan.titlemanager.minecraft.storage
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
+
 /** A player's immutable preferences and Welcome history keyed by Welcome context. */
+@ExperimentalTitleManagerApi
 class PlayerData<P : Any, H : Any>(val preferences: P, val welcomes: Map<String, H>)
 
 /**
@@ -9,6 +12,7 @@ class PlayerData<P : Any, H : Any>(val preferences: P, val welcomes: Map<String,
  * [PlayerPersistence] serializes calls on a worker. Hosts sharing a store across workers
  * must also support concurrent access.
  */
+@ExperimentalTitleManagerApi
 interface PlayerStore<P : Any, H : Any> : AutoCloseable {
     /** Supply defaults and an empty history for a new player. */
     fun load(player: String): PlayerData<P, H>

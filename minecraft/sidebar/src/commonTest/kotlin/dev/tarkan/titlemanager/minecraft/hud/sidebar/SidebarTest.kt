@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 package dev.tarkan.titlemanager.minecraft.hud.sidebar
 
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame

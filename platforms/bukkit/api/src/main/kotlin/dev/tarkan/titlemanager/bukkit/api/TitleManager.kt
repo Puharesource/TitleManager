@@ -1,16 +1,22 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.TitleManagerProvider
 import dev.tarkan.titlemanager.bukkit.api.internal.api
 import dev.tarkan.titlemanager.minecraft.platform.DisplayOwner
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 
 /** Shared across lookups and configuration reloads. Use on the server thread while your plugin is enabled. */
-class TitleManager internal constructor(
+class TitleManager private constructor(
     internal val owner: Plugin,
     @get:JvmSynthetic internal val provider: TitleManagerProvider,
     private val slots: SessionSlots,
 ) {
+    internal companion object {
+        @JvmSynthetic
+        operator fun invoke(owner: Plugin, provider: TitleManagerProvider, slots: SessionSlots) = TitleManager(owner, provider, slots)
+    }
+
     val announcements = InstalledAnnouncements(this)
     val bossBars = BossBars(this)
     val countdowns = Countdowns(this)

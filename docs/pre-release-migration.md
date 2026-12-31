@@ -1,6 +1,8 @@
 # Moving to the 3.0.0 pre-release layout
 
-Recompile integrations that used the earlier snapshots. Installed integrations keep the same Maven coordinates, including `dev.tarkan.titlemanager:titlemanager-core`, `titlemanager-core-jvm` for Maven JVM builds and `titlemanager-bukkit-api` for installed Bukkit plugins. The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
+Recompile integrations that used earlier snapshots. Change the installed plugin dependency from `dev.tarkan.titlemanager:titlemanager-bukkit-api` to `dev.tarkan.titlemanager:bukkit-api` (compile only). Acquire the service through `TitleManagerServices`. The provider implementation and registration are internal. Core stays available transitively as `titlemanager-core` (`titlemanager-core-jvm` for Maven). The [BOM and examples](contracts.md) use the published names. Gradle project paths are local to this checkout.
+
+Hosts using embedded Titles, implementing a platform, providing storage or reading custom configuration must review the [experimental opt-in](contracts.md#choose-an-extension-point).
 
 The [JVM upgrade rehearsal](contracts.md#rehearse-a-jvm-upgrade) compiles integrations after these moves. Use the first stable 3.0.0 archive for later release comparisons.
 

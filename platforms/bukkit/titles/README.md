@@ -2,7 +2,7 @@
 
 ## Use the installed service
 
-Add `dev.tarkan.titlemanager:titlemanager-bukkit-api` and your server API as compile-only dependencies. Keep the TitleManager libraries out of your JAR so the service and your plugin share the same classes. Declare `depend: [TitleManager]` in plugin.yml. Acquire the handle once in `onEnable`. Pass the current player and a [portable Title](../../../minecraft/platform/README.md) with tick timings on the server thread.
+Add `dev.tarkan.titlemanager:bukkit-api` and your server API as compile-only dependencies. Keep the TitleManager libraries out of your JAR so the service and your plugin share the same classes. Declare `depend: [TitleManager]` in plugin.yml. Acquire the handle once in `onEnable`. Pass the current player and a [portable Title](../../../minecraft/platform/README.md) with tick timings on the server thread.
 
 For an optional integration use `softdepend: [TitleManager]`. Check `server.pluginManager.isPluginEnabled("TitleManager")` before loading the class that references TitleManager. Inside that class `TitleManagerServices.findFor(plugin)` returns null when no provider registered, for example after a startup configuration error. Setting `usingConfig: false` keeps these services available.
 
