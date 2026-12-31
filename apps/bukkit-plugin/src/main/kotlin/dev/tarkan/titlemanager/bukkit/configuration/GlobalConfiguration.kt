@@ -64,6 +64,7 @@ internal class ReusablePlaceholders(
     val aliases: Map<String, String> = emptyMap(),
     val formats: Map<String, NamedNumberFormatConfiguration> = emptyMap(),
     val refreshIntervalsMilliseconds: Map<String, Long> = emptyMap(),
+    val refreshIntervals: Map<String, String> = emptyMap(),
 ) {
     fun resolve(formatting: FormattingSettings) = PlaceholderConfiguration(
         formatting.locale,
@@ -72,6 +73,7 @@ internal class ReusablePlaceholders(
         aliases,
         formats,
         refreshIntervalsMilliseconds,
+        refreshIntervals,
     )
 }
 

@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.command.title
 import dev.tarkan.titlemanager.bukkit.command.BroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
+import dev.tarkan.titlemanager.bukkit.command.CommandSuggestion
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
@@ -15,6 +16,8 @@ class TitleBroadcastSubCommand(
     plugin: TitleManagerPlugin,
     private val playerContextManager: PlayerContextManager,
 ) : BroadcastSubCommand(plugin, "broadcast", "bc", description = TitleBroadcastCommandMessages.description, permission = "titlemanager.command.title.broadcast") {
+
+    override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> = args.singleOrNull()?.let { CommandParameters.completeParameterSuggestions(it) }.orEmpty()
 
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         if (args.isEmpty()) {

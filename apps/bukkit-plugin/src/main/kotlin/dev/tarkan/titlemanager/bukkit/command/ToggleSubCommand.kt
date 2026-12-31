@@ -28,14 +28,14 @@ class ToggleSubCommand(
     internal val actionbar = WelcomeActionbarToggleSubCommand(storage, contexts)
     internal val bossBar = ToggleBars(plugin, storage)
 
-    private class Choice(
+    internal class Choice(
         val name: String,
         val enabled: (PlayerInfo) -> Boolean,
         val command: TitleManagerSubCommand,
         vararg val arguments: String,
     )
 
-    private val choices = listOf(
+    internal val choices = listOf(
         Choice("sidebar", PlayerInfo::isSidebarEnabled, sidebar),
         Choice("playerlist", PlayerInfo::isPlayerListEnabled, playerList),
         Choice("welcome-title", PlayerInfo::isWelcomeTitleEnabled, title),

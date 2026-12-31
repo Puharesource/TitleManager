@@ -459,6 +459,7 @@ tasks.test {
     systemProperty("validator.jar", pluginJar.get().asFile.absolutePath)
     inputs.dir(hudSkill)
     inputs.file(rootProject.file("website/manual/title-messages.mdx"))
+    inputs.file(rootProject.file("website/vendor/commands.json"))
     systemProperties(compatibilityProperties)
     systemProperty("titleManagerVersion", project.version.toString())
 }

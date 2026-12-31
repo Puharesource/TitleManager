@@ -141,7 +141,7 @@ private fun JsonObjectBuilder.objectSchema(model: SerialDescriptor, example: Any
 }
 
 private fun JsonObjectBuilder.objectConstraints(model: SerialDescriptor) = with(model) {
-    for (key in listOf("delay", "updateInterval")) {
+    for (key in listOf("delay", "updateInterval", "refreshIntervals")) {
         if ("${key}Milliseconds" in elementNames) {
             putJsonObject("dependencies") {
                 putJsonObject(key) {
@@ -221,6 +221,18 @@ private fun JsonObjectBuilder.propertyType(model: SerialDescriptor, key: String,
                 add("string")
             }
             put("minimum", if (key == "interval" || key == "updateInterval") 1 else 0)
+        }
+
+        key == "refreshIntervals" -> {
+            put("type", "object")
+            putJsonObject("additionalProperties") {
+                putJsonArray("type") {
+                    add("integer")
+                    add("string")
+                }
+                put("minimum", 2)
+                put("maximum", 1728000)
+            }
         }
 
         key == "selection" -> choices(SelectionStrategy.entries.map { it.name.lowercase() })

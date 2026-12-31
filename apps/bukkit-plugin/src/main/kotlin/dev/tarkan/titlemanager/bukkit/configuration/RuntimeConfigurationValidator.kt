@@ -3,7 +3,7 @@ package dev.tarkan.titlemanager.bukkit.configuration
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
-import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.plugin.ComputedAlias
 import dev.tarkan.titlemanager.bukkit.plugin.CountdownPlaceholder
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
@@ -183,7 +183,11 @@ class RuntimeConfigurationValidator(
             val file = value.location.name
             val label = labels[value.location] ?: value.location.path
             val usage = PlaceholderUsage(configurationManager, value.location, label, this)
-            for (node in configuredVariables(value.value)) {
+            for (node in IntermediaryParsedAnimationLine(Timing.default, value.value).parse()) {
+                if (node is Literal) {
+                    for (token in externalTokens.findAll(node.text)) usage.papi(token.value)
+                }
+                if (node !is Variable) continue
                 try {
                     val pipeline = variables.compilePipeline(node, configurationManager.placeholderConfiguration)
                     if (pipeline != null) usage.inspect(pipeline, node.id.substringBefore('|').lowercase())
@@ -195,14 +199,6 @@ class RuntimeConfigurationValidator(
         }
     }
 
-    private fun configuredVariables(text: String): List<Variable> {
-        val nodes = IntermediaryParsedAnimationLine(Timing.default, text).parse()
-        if (!requestsPlaceholderApi) {
-            requestsPlaceholderApi = nodes.any { it is Literal && ExternalRefresh.token.containsMatchIn(it.text) }
-        }
-        return nodes.filterIsInstance<Variable>()
-    }
-
     private inner class PlaceholderUsage(
         private val configurationManager: ConfigurationManager,
         private val location: SourceLocation,
@@ -212,6 +208,15 @@ class RuntimeConfigurationValidator(
         private val file = location.name
         val names = mutableSetOf<String>()
         private val visited = mutableSetOf<Pair<ComputedAlias, Boolean>>()
+
+        private val requests = mutableSetOf<String>()
+
+        fun papi(token: String) {
+            if (!requests.add(token)) return
+            requestsPlaceholderApi = true
+            val key = explicitRequest(token)
+            provider("placeholderapi", "$file: Configured $label uses '$key'. Verify PlaceholderAPI and its expansion on the server.")
+        }
 
         private fun provider(key: String, message: String, level: SupportLevel = SupportLevel.UNKNOWN) {
             requirement(Stage.LIVE, key, Support(level, message), location)?.let { findings.add(it) }
@@ -232,10 +237,7 @@ class RuntimeConfigurationValidator(
                 provider("countdown", "$file: $label uses Countdown '${timer.name}' without a definition in countdowns.yml. Check the name or start it ad hoc.")
             }
             if (name in VAULT_ECONOMY_PLACEHOLDERS || name in VAULT_PERMISSION_PLACEHOLDERS) requestsVault = true
-            pipeline.externalRequest?.let {
-                requestsPlaceholderApi = true
-                provider("placeholderapi", "$file: Configured $label uses '%$it%'. Verify PlaceholderAPI and its expansion on the server.")
-            }
+            pipeline.externalRequest?.let { papi("%$it%") }
             if (!optional) names += name
         }
 

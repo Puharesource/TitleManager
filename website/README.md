@@ -85,6 +85,13 @@ Oxlint checks script code directly. To check Astro markup, `lint-templates.ts` u
 
 ## Versioned inputs
 
+The website builds its command pages, manual permission table and AI command reference from
+`vendor/commands.json`. To refresh it after changing a command, run
+`./gradlew :apps:bukkit-plugin:test --tests CommandReferenceTest` from the repository root.
+A mismatch fails the test and writes the installed definitions to
+`apps/bukkit-plugin/build/reports/commands.json`. Review and copy the result to
+`website/vendor/commands.json`, update the examples in `website/src/lib/commands.ts` and rerun the test.
+
 Bun installs `@titlemanager/sidebar` from the versioned folder under `vendor/`. The import script extracts it from the release browser ZIP. The versioned Kotlin/JS HUD bundle includes both the multiplatform client and core. Rebuild it after changing either module with `./gradlew :testing:hud-client:compileProductionExecutableKotlinJs && sh website/import-hud.sh` from the repository root. The core declarations and three compressed API references in vendor come from TitleManager 3.0.0-SNAPSHOT in this checkout. Website builds use those files directly. To refresh the website inputs without building the full site, run from the repository root.
 
 ```sh

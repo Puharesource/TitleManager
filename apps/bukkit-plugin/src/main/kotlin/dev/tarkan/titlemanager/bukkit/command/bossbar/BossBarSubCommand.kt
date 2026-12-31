@@ -33,11 +33,11 @@ class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManage
         "bb",
         description = Messages.description,
         runCommand = { type, body -> scopes.run(type, body) },
+        shortcuts = listOf(toggle),
         subCommands = listOf(
             SendBar(plugin, config, "show"),
-            SendBar(plugin, config, "message", "msg"),
+            SendBar(plugin, config, "send", "message", "msg"),
             SendBar(plugin, config, "broadcast", "bc"),
-            toggle,
             ListBars(plugin, config),
             ActiveBars(plugin),
             HideBar(plugin),
@@ -57,10 +57,10 @@ private class SendBar(
     *aliases,
     description = when (name) {
         "show" -> Messages.show
-        "message" -> Messages.message
+        "send" -> Messages.message
         else -> Messages.broadcast
     },
-    permission = "titlemanager.command.bossbar.$name",
+    permission = if (name == "send") "titlemanager.command.bossbar.message" else "titlemanager.command.bossbar.$name",
 ) {
     override val acceptsDuration = true
 

@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.context
 import dev.tarkan.titlemanager.animation.Animation
 import dev.tarkan.titlemanager.animation.AnimationTimeline
 import dev.tarkan.titlemanager.animation.PlaybackClock
+import dev.tarkan.titlemanager.animation.StaticAnimation
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.animation.VariableReader
 import dev.tarkan.titlemanager.animation.VariableUpdates
@@ -12,6 +13,7 @@ import dev.tarkan.titlemanager.animation.snapshotVariables
 import dev.tarkan.titlemanager.bukkit.animation.BossBarAnimations
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.animation.MiniMessageAnimations
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.api.ActionbarSuspension
 import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarSession
@@ -45,11 +47,14 @@ import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh.Frame
 import dev.tarkan.titlemanager.bukkit.integration.legacyAnimation
 import dev.tarkan.titlemanager.bukkit.integration.legacyInsertion
 import dev.tarkan.titlemanager.bukkit.integration.restoreInsertions
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerSnapshot
+import dev.tarkan.titlemanager.bukkit.plugin.PlayerVariable
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.ExternalLookupCosts
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeDiagnosticsService
+import dev.tarkan.titlemanager.bukkit.plugin.playerAnimationParser
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendLegacySpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendSpigotChat
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.spigotSupportsShadows
@@ -154,6 +159,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         val miniMessageAnimations by lazy {
             MiniMessageAnimations(variables, placeholders, configuration.gradientsConfiguration, animationFiles, intermediaryParser, configuration.namedStyles)
         }
+        val persistentParser by lazy {
+            lateinit var parser: AnimationParser<PlayerContext>
+            val sources = animationPlaceholders(configuration.gradientsConfiguration, animationFiles, intermediaryParser) { parser }
+            parser = playerAnimationParser(variables, sources, placeholders, persistent = true)
+            parser
+        }
         val advancedConfiguration = configuration.advancedConfiguration
         val playerStorage = services.storage
         val runtimeVersionModule = services.adapter
@@ -189,7 +200,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     private val runtimeVersionModule get() = runtime.runtimeVersionModule
     private val externalPlaceholderIntegration get() = runtime.externalPlaceholderIntegration
 
-    internal fun expandExternal(text: String): String = if ('%' in text) externalPlaceholderIntegration.replace(player, text) else text
+    internal fun expandExternal(token: String) = requestValue(token).display
+
+    internal fun requestValue(token: String) = samplingWindow?.value(token) ?: sampleProvider(token)
 
     internal val uuid by lazy { player.uniqueId.toString() }
     private var snapshot: PlayerSnapshot? = null
@@ -492,6 +505,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     // A Bukkit callback cannot read a coroutine context from a synchronous frame renderer.
     // Scope the binding to that callback, including nested dispatch and cancellation.
     private var sampling: BuiltInPlaceholders.Inputs? = null
+    private var samplingWindow: ExternalRefresh.Window? = null
+
+    internal inline fun <T> sampling(window: ExternalRefresh.Window?, block: () -> T): T {
+        val previous = samplingWindow
+        samplingWindow = window
+        return try {
+            block()
+        } finally {
+            samplingWindow = previous
+        }
+    }
 
     internal fun currentInput(id: String, data: String?): String? = if (Bukkit.isPrimaryThread()) sampling?.current(id, data) else null
 
@@ -636,6 +660,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 format,
                 !native && mode == ActionbarAnimationMode.LOOP,
                 actionbarConfiguration.updateInterval,
+                requests = if (native) null else actionbarWindow(),
             )
         }
         playback = updated
@@ -735,12 +760,21 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     }
 
     private fun messageStart(delay: Long, first: String, second: String = "") = if (delay == 0L && ("%{" in first || "%{" in second) && Bukkit.isPrimaryThread()) {
+        // A new explicit application can follow a provider change in this same server tick.
+        snapshot?.expireExternal()
         CoroutineStart.UNDISPATCHED
     } else {
         CoroutineStart.DEFAULT
     }
 
-    private fun Animation<PlayerContext, String>.prepare(start: CoroutineStart) = if (start == CoroutineStart.UNDISPATCHED) snapshotVariables(this@PlayerContext) else this
+    private fun Animation<PlayerContext, String>.prepare(start: CoroutineStart, source: String): Animation<PlayerContext, String> {
+        if (start != CoroutineStart.UNDISPATCHED || this !is TimelineAnimation) return this
+        if ("\${" in source) return snapshotVariables(this@PlayerContext)
+        // Capture authored raw tokens in the same server turn as the direct variables.
+        return StaticAnimation(singleIterationFramesWithTimings(this@PlayerContext).map {
+            it.copy(item = it.item.expandPlaceholders())
+        })
+    }
 
     // Keep formatting and packet preparation off the server thread. A mixed
     // animation can change as we wait for Bukkit, so keep its newest input.
@@ -757,10 +791,17 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     private var polls: ExternalPolls? = null
 
-    internal fun externalWindow() = externalRefresh().Window { lookup(it) }
+    internal fun externalWindow() = externalRefresh().Window({ player.ticksLived.toLong() }) { sampleProvider(it) }
+
+    // Actionbars take fresh samples at the display cadence unless a request opts into an override.
+    private fun actionbarWindow() = if (placeholders.intervals.isEmpty()) {
+        null
+    } else {
+        externalRefresh().Window({ player.ticksLived.toLong() }, overridesOnly = true) { sampleProvider(it) }
+    }
 
     private fun externalRefresh() = ExternalRefresh(
-        placeholders.refreshIntervalsMilliseconds,
+        placeholders.intervals,
         plugin::elapsedMilliseconds,
         coroutineScopeManager.deadlines,
         polls ?: ExternalPolls(coroutineScopeManager, ::lookup).also { polls = it },
@@ -1030,17 +1071,29 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         }
     }
 
-    private fun lookup(token: String, provider: String = ExternalLookupCosts.providerName(token)): String {
-        val start = System.nanoTime()
-        try {
-            return when (token) {
+    private fun lookup(token: String, provider: String = ExternalLookupCosts.providerName(token)) = sampleProvider(token, provider).display
+
+    private fun sampleProvider(token: String, provider: String = ExternalLookupCosts.providerName(token)) = playerSnapshot().external(token) {
+        measure(provider) {
+            when (token) {
                 "%{balance}", "%{group}" -> {
                     plugin.hudObserver?.lookup()
-                    variables[token.substring(2, token.lastIndex)]!!.compile(null).replace(this)
+                    val variable = variables[token.substring(2, token.lastIndex)] as PlayerVariable
+                    variable.value(null, this)
                 }
 
-                else -> externalPlaceholderIntegration.replace(player, token)
+                else -> {
+                    val text = externalPlaceholderIntegration.replace(player, token)
+                    PlaceholderValue(text, available = token != text)
+                }
             }
+        }
+    }
+
+    private inline fun <T> measure(provider: String, action: () -> T): T {
+        val start = System.nanoTime()
+        try {
+            return action()
         } finally {
             diagnostics.externalCosts.record(provider, System.nanoTime() - start)
         }
@@ -1143,7 +1196,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         inputs: BuiltInPlaceholders.Inputs?,
     ) {
         private val animation = createAnimation(source, format, persistent = true)
-        val live = animation.refreshWhileVisible || "\${" in source
+        val live = animation.refreshWhileVisible || (placeholders.usesTickRefresh && ExternalRefresh.token.containsMatchIn(source)) || "\${" in source
         private val fixed = !live && ('%' !in source || inputs?.refresh(source) == BuiltInPlaceholders.Refresh.ONCE)
 
         // Start on the first display tick, when the connection's input snapshot is available.
@@ -1214,8 +1267,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         return startSidebar(settings, scoreboardConfiguration.updateInterval)
     }
 
-    private fun requiresLivePlayback(source: String) = "%{" in source &&
-        animationParser.legacyAnimation(intermediaryParser.parseLine(source)).refreshWhileVisible
+    private fun requiresLivePlayback(source: String): Boolean {
+        if (placeholders.usesTickRefresh && (ExternalRefresh.token.containsMatchIn(source) || "\${" in source)) return true
+        if ("%{" !in source && "\${" !in source) return false
+        return runtime.persistentParser.legacyAnimation(intermediaryParser.parseLine(source)).refreshWhileVisible
+    }
 
     private fun SidebarRowPlan.canUseLegacyPlayback(): Boolean {
         val label = text.sidebarField.input as? Sidebar.Formatted ?: return false
@@ -1676,6 +1732,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
                 format,
                 it.animationMode == ActionbarAnimationMode.LOOP,
                 it.updateInterval,
+                requests = actionbarWindow(),
             )
         }
         if (foreground != null && foreground === visibleActionbar) return
@@ -1766,8 +1823,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             if (!persistent) return miniMessageAnimations.parse(parsedLine, mode)
             return staticHudText.animation(line, mode) { miniMessageAnimations.parse(parsedLine, mode, persistent = true) }
         }
-        val animation = animationParser.legacyAnimation(parsedLine)
-        val prepared = if (animation.refreshWhileVisible) animation else animation.prepare(start)
+        val parser = if (persistent) runtime.persistentParser else animationParser
+        val animation = parser.legacyAnimation(parsedLine)
+        val prepared = if (animation.refreshWhileVisible) animation else animation.prepare(start, line)
         return prepared.mapFrames(::HudFrame)
     }
 
@@ -1936,7 +1994,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             val frame = if (frameDriven && sampledAt == frameStart) {
                 checkNotNull(sampled)
             } else {
-                selected.item().also {
+                sampling(requests) { selected.item() }.also {
                     sampledAt = frameStart
                     sampled = it
                 }
@@ -1961,7 +2019,9 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             val text = if (requests != null && richText(format)) frame.resolveRequests(requests) else frame
             // PlaceholderAPI substitutions are resolved during component conversion.
             if (text != lastText || text.hasRequests) {
-                component = if (source != null) text.persistentComponent(source, format) else text.component(format)
+                component = sampling(requests) {
+                    if (source != null) text.persistentComponent(source, format) else text.component(format)
+                }
                 lastText = text
             }
             return component

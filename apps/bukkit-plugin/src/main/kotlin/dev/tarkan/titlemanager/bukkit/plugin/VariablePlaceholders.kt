@@ -65,9 +65,7 @@ internal fun variablePlaceholders(
         "money",
         placeholder = PlayerVariable("balance") { _, context ->
             if (isVaultEconomyAvailable) {
-                context.playerSnapshot().balance {
-                    vault.value.balanceValue(context.player)
-                }
+                vault.value.balanceValue(context.player)
             } else {
                 PlaceholderValue("no-econ", available = false)
             }

@@ -4,7 +4,7 @@ import { stringify } from "yaml"
 import Guide from "../../layouts/Guide.astro"
 import Result from "../../components/Result.astro"
 import DocCode from "../../components/DocCode.astro"
-const token = "%statistic_mob_kills%"
+const token = "%{papi:statistic_mob_kills}"
 const actionbar = {
   enabled: true,
   textFormat: "legacy",
@@ -37,21 +37,21 @@ const kills = 42
           operator.
         </li>
         <li>
-          In game, run <code>/papi parse me {token}</code>. Check that the result is a number. Zero
-          is a valid result.
+          In game, run <code>/papi parse me %statistic_mob_kills%</code>. Check that the result is a
+          number. Zero is a valid result.
         </li>
       </ol>
       <h2>Use the value in a message</h2>
       <p>
-        Copy the token with both percent signs into the <code>text</code> field in{" "}
+        Use <code>{token}</code> in the <code>text</code> field in{" "}
         <a href="/reference/actionbar/">actionbar.yml</a>. Keep the braces around TitleManager’s{" "}
         <code>{"%{name}"}</code> placeholder. Run <code>tm reload</code> in the console and compare
         the Actionbar with the result from PlaceholderAPI.
       </p>
       <p>
         To change how often TitleManager requests this value, set the{" "}
-        <a href="/docs/placeholders/#example-placeholder-refresh">refresh interval for the token</a>{" "}
-        in <code>placeholder.yml</code>.
+        <a href="/docs/placeholders/#example-placeholders-refresh">refresh interval for the token</a>{" "}
+        in <code>placeholders.yml</code>.
       </p>
       <h2>Handle missing values</h2>
       <p>

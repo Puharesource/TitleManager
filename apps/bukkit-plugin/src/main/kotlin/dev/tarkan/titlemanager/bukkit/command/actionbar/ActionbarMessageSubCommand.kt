@@ -18,8 +18,8 @@ class ActionbarMessageSubCommand(
     private val config: ActionbarConfiguration,
     private val show: Boolean = false,
 ) : TitleManagerSubCommand(
-    if (show) "show" else "msg",
-    aliases = if (show) emptyArray() else arrayOf("message"),
+    if (show) "show" else "send",
+    aliases = if (show) emptyArray() else arrayOf("message", "msg"),
     description = if (show) ActionbarMessageCommandMessages.show else ActionbarMessageCommandMessages.description,
     permission = "titlemanager.command.actionbar.message",
 ) {
