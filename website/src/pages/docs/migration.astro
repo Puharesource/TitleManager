@@ -37,8 +37,8 @@ import Code from "../../components/Code.astro"
       <li>
         Stop the server and back up the entire data directory and old JAR. Validate a copy with{" "}
         <code>java -jar TitleManager.jar ./candidate</code>. Leave <code>config.yml</code> in place.
-        Replace the 2.x plugin JAR with the{" "}
-        <a href="/docs/install/">3.x JAR</a> and restart the server.
+        Replace the 2.x plugin JAR with the <a href="/docs/install/">3.x JAR</a> and restart the
+        server.
       </li>
       <li>
         Run <Code inline lang="titlemanager" source="/tm diagnostics" /> and check for configuration
@@ -46,14 +46,14 @@ import Code from "../../components/Code.astro"
       </li>
     </ol>
     <p>
-      TitleManager saves <code>config.yml.legacy-backup</code> before writing feature files.
-      It replaces <code>config.yml</code> last, preserving legacy formatting, locale, date and
-      number formats and update settings. It keeps split settings when a version change would
-      affect existing switches or world layouts.
+      TitleManager saves <code>config.yml.legacy-backup</code> before writing feature files. It
+      replaces <code>config.yml</code> last, preserving legacy formatting, locale, date and number
+      formats and update settings. It keeps split settings when a version change would affect
+      existing switches or world layouts.
     </p>
     <p>
-      If startup is interrupted, fix the reported error and restart. To roll back, stop the
-      server and restore the whole data directory and old JAR together.
+      If startup is interrupted, fix the reported error and restart. To roll back, stop the server
+      and restore the whole data directory and old JAR together.
     </p>
     <p>
       The converter fills missing or empty feature files. If a feature file already contains
