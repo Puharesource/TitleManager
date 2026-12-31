@@ -5,7 +5,7 @@ import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AdvancedConfiguration
 import dev.tarkan.titlemanager.bukkit.extensions.formatWorldMinute
 import dev.tarkan.titlemanager.bukkit.extensions.worldMinute
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.bukkit.integration.legacyInsertion
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.builtInArity
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
@@ -73,7 +73,7 @@ internal class BuiltInPlaceholders(
     private class Definition<S : Any>(
         val id: String,
         val scope: (Player) -> S,
-        val refresh: (Player) -> Refresh = { Refresh.ON_CHANGE },
+        val refresh: Refresh = Refresh.ON_CHANGE,
         val roster: Boolean = false,
         val create: (S) -> Input<*>,
     ) {
@@ -164,19 +164,15 @@ internal class BuiltInPlaceholders(
         Definition("max-players", serverScope) {
             input({ plugin.server.maxPlayers }, Int::toString).also(sampled::add)
         },
-        Definition("server-time", { serverTime }, refresh = {
-            if (serverTime.mayContainPercent) Refresh.EXTERNAL else Refresh.ON_CHANGE
-        }) { time -> input(time::sample, time::render).also(clocks::add) },
-        Definition("name", playerScope, refresh = {
-            if ('%' in it.name) Refresh.EXTERNAL else Refresh.ONCE
-        }) { player -> input({ player.name }) { it } },
-        Definition("displayname", playerScope, refresh = { Refresh.EXTERNAL }) { player ->
+        Definition("server-time", { serverTime }) { time -> input(time::sample, time::render).also(clocks::add) },
+        Definition("name", playerScope, refresh = Refresh.ONCE) { player -> input({ player.name }) { it } },
+        Definition("displayname", playerScope) { player ->
             input({ player.displayName() }, ComponentSerializer::serialize).also(sampled::add)
         },
-        Definition("strippeddisplayname", playerScope, refresh = { Refresh.EXTERNAL }) { player ->
+        Definition("strippeddisplayname", playerScope) { player ->
             input({ player.displayName() }) { PlainTextComponentSerializer.plainText().serialize(it) }.also(sampled::add)
         },
-        Definition("world", worldScope, refresh = { Refresh.EXTERNAL }) { world ->
+        Definition("world", worldScope) { world ->
             input({ world.name }) { it }
         },
         Definition("world-time", worldScope) { world ->
@@ -206,7 +202,7 @@ internal class BuiltInPlaceholders(
     // Ordered by the strongest update requirement of any part of the field.
     enum class Refresh { ONCE, ROSTER, ON_CHANGE, EXTERNAL }
 
-    inner class Inputs(val player: Player, private val configured: Boolean) :
+    inner class Inputs(val player: Player) :
         VariableUpdates(),
         Closeable {
         private val values = mutableMapOf<String, MutableStateFlow<Lazy<String>>>()
@@ -219,13 +215,10 @@ internal class BuiltInPlaceholders(
         fun current(id: String, data: String?): String? = bound(id, data)?.value?.value
 
         override fun updates(id: String, data: String?): Flow<String>? = bound(id, data)?.map {
-            // Configured replacements cannot inject external requests. Raw API Player lists
-            // historically expand tokens supplied by a display name.
-            if (configured) it.value.replace('%', LITERAL_PERCENT) else it.value
+            it.value.legacyInsertion()
         }?.distinctUntilChanged()
 
-        // Classify while binding on the server thread. Display names, world names,
-        // aliases and animations can introduce tokens after the initial frame.
+        // Only the authored field, including aliases and animations, can request external values.
         private val fields = mutableMapOf<String, Refresh>()
 
         fun refresh(source: String) = fields[source] ?: Refresh.EXTERNAL
@@ -263,7 +256,7 @@ internal class BuiltInPlaceholders(
                 inputFor(key).subscribe()
             }
             values[id] = stream
-            return if (definition.roster) Refresh.ROSTER else definition.refresh(player)
+            return if (definition.roster) Refresh.ROSTER else definition.refresh
         }
 
         // A fixed account name stays fixed through built-in text operations.
@@ -307,8 +300,8 @@ internal class BuiltInPlaceholders(
     }
 
     @Synchronized
-    fun bind(context: PlayerContext, lines: List<String>, configured: Boolean = true): Inputs {
-        val inputs = Inputs(context.player, configured)
+    fun bind(context: PlayerContext, lines: List<String>): Inputs {
+        val inputs = Inputs(context.player)
         try {
             bind(inputs, lines)
             return inputs

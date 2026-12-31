@@ -3,8 +3,8 @@ package dev.tarkan.titlemanager.bukkit.animation
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.integration.externalTokens
+import dev.tarkan.titlemanager.bukkit.integration.legacyInsertion
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
 import dev.tarkan.titlemanager.bukkit.text.compose
 import net.kyori.adventure.text.Component
@@ -37,7 +37,7 @@ internal data class HudFrame private constructor(private val parts: List<Part>) 
         if (legacy) {
             return HudFrame(
                 ExternalRefresh.token.replace(source) { token ->
-                    window.resolve(token.value).replace('%', LITERAL_PERCENT)
+                    window.resolve(token.value).legacyInsertion()
                 },
             )
         }

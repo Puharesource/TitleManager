@@ -1,7 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
-import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
@@ -39,7 +38,7 @@ class VaultIntegration(
             return PlaceholderValue("no-perms", available = false)
         }
 
-        return PlaceholderValue(permission.getPrimaryGroup(player).color())
+        return PlaceholderValue(permission.getPrimaryGroup(player))
     }
 
     private fun Double.formatBalance(): String {

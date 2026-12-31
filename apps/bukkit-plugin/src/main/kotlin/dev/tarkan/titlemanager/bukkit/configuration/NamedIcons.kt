@@ -4,7 +4,6 @@ import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.validHeadSource
 import dev.tarkan.titlemanager.bukkit.api.internal.validSpriteKey
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
@@ -69,7 +68,7 @@ internal class NamedIcon(
 
                         // Icon arguments are data. Never parse a resolved value as markup.
                         fun value(context: PlayerContext) = pipeline?.resolve(context, TextFormat.LEGACY)
-                            ?.takeIf { it.available && it.display.isNotEmpty() }?.display?.replace(LITERAL_PERCENT, '%')
+                            ?.takeIf { it.available && it.display.isNotEmpty() }?.display
                         ::value
                     }
 

@@ -230,7 +230,7 @@ class ExternalRefreshScenarioTest {
     }
 
     @Test
-    fun `a display name can introduce and later remove a provider in a live field`() {
+    fun `a display name in an API Player list stays literal across provider and name changes`() {
         val trace = scenario("1.20.4", integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
             val alice = join("Alice")
             api.playerLists.show(alice, "%{nick} %{safe-online}", "%{username}")
@@ -239,16 +239,17 @@ class ExternalRefreshScenarioTest {
             assertEquals("Alice 1", header())
             updatePlayer("Alice", displayName = "%hud_rank%")
             advanceTo(24)
-            assertEquals("Guide 1", header())
+            assertEquals("%hud_rank% 1", header())
             integrations(IntegrationResponses(ranks = mapOf("Alice" to "Owner")))
             advanceTo(44)
-            assertEquals("Owner 1", header())
+            assertEquals("%hud_rank% 1", header())
             updatePlayer("Alice", displayName = "Ace")
             advanceTo(64)
             assertEquals("Ace 1", header())
             advanceTo(125)
+            assertEquals(0, placeholderRequests)
         }
-        assertEquals(2, trace.work(25L..44).lookups)
+        assertEquals(HudWork(lookups = 1), trace.work(25L..44))
         assertEquals(HudWork(lookups = 3), trace.work(65L..125))
     }
 

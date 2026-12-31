@@ -27,7 +27,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.iconTag
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.bukkit.integration.restoreInsertions
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.compose
@@ -157,7 +157,7 @@ internal class MiniMessageAnimations(
                                 emitAll(super.flowWithTimings(context, isInfinite))
                             } else {
                                 bound.collect {
-                                    val value = PlaceholderValue(it.replace(LITERAL_PERCENT, '%'))
+                                    val value = PlaceholderValue(it.restoreInsertions())
                                     emit(TimedItem(Timing.never, pipeline.frame(value)))
                                 }
                             }

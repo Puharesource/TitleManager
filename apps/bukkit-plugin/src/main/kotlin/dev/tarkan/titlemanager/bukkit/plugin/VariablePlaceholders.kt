@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.extensions.getFormattedTime
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
@@ -176,7 +177,7 @@ internal fun variablePlaceholders(
             check(!alias.startsWith("countdown:", ignoreCase = true)) {
                 "Alias '$alias' uses the reserved countdown: prefix. Use a bare alias such as countdown."
             }
-            if ("%{" in value) {
+            if ("%{" in value || ExternalRefresh.token.containsMatchIn(value)) {
                 val expression = ComputedAlias(alias, value)
                 add(alias, placeholder = expression)
                 computed += expression
