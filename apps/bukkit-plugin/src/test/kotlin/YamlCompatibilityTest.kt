@@ -25,7 +25,7 @@ class YamlCompatibilityTest {
         repeat(2) {
             val board = ConfigurationManager(resources, folder).scoreboardConfiguration
             assertEquals("0x10", board.title)
-            assertEquals("TRUE\nNull\n0012\nnull\n", board.content)
+            assertEquals(listOf("TRUE", "Null", "0012", "null", ""), board.rows?.map { it.text })
             assertEquals(original, folder.resolve("config.yml").readText())
             assertEquals(original, folder.resolve("config.yml.legacy-backup").readText())
         }

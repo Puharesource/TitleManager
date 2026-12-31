@@ -16,7 +16,7 @@ class BossBarCommandTest {
 
     @Test
     fun `personal aliases start the same timed bar and broadcast aliases share one server activation`() {
-        withViewerFiles(settings("race: {type: timed, text: Race, duration: 10t, progress: remaining}")) { folder ->
+        withScenarioFiles(settings("race: {type: timed, text: Race, duration: 10t, progress: remaining}")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -42,7 +42,7 @@ class BossBarCommandTest {
 
     @Test
     fun `unnamed timed messages are independent and controlled messages require an id`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.9", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 command("tm bb msg -duration=10t -color=green -progress=remaining Alice Hi %{name}", alice)
@@ -70,7 +70,7 @@ class BossBarCommandTest {
 
     @Test
     fun `world and spherical radius select recipients only at activation`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", world = "arena").apply { isOp = true }
                 val bob = join("Bob", world = "arena")
@@ -91,7 +91,7 @@ class BossBarCommandTest {
 
     @Test
     fun `invalid or incomplete targets never fall back to a wider audience`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 join("Bob", world = "other")
@@ -120,7 +120,7 @@ class BossBarCommandTest {
     @Test
     fun `a player saves optional visibility through reconnect and reload without suppressing mandatory notices`() {
         val files = settings("intro: {text: Welcome}\nalert: {text: Repair, mandatory: true}")
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
@@ -142,7 +142,7 @@ class BossBarCommandTest {
 
     @Test
     fun `inspect named and running bars with current deadlines without delivering extra packets`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}\nintro: {text: Welcome}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}\nintro: {text: Welcome}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 join("Bob")
@@ -167,7 +167,7 @@ class BossBarCommandTest {
 
     @Test
     fun `hide excludes just the current activation and remove ends just the broadcast`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -192,7 +192,7 @@ class BossBarCommandTest {
 
     @Test
     fun `clears preserve other owners and persistent bars without flashing covered broadcasts`() {
-        withViewerFiles(settings("intro: {text: Welcome}\nnotice: {type: controlled, text: Guide}")) { folder ->
+        withScenarioFiles(settings("intro: {text: Welcome}\nnotice: {type: controlled, text: Guide}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
@@ -222,7 +222,7 @@ class BossBarCommandTest {
 
     @Test
     fun `operation permissions guard execution and completion including aliases and supported flags`() {
-        withViewerFiles(settings("intro: {text: Welcome}\nalert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("intro: {text: Welcome}\nalert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
@@ -260,7 +260,7 @@ class BossBarCommandTest {
     @Test
     fun `one named broadcast can override its id timing and appearance while tracking reloads`() {
         val bars = "alert: {type: controlled, text: Repair, color: blue}"
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 command("tm bb toggle", alice)
@@ -285,7 +285,7 @@ class BossBarCommandTest {
 
     @Test
     fun `a target on an unscoped control cannot end a broadcast`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 command("tm bb bc -bar=alert")
@@ -298,7 +298,7 @@ class BossBarCommandTest {
 
     @Test
     fun `1_8 reports unavailable Boss bars for commands without impacting other displays`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.8.8", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 for (request in listOf("bc -bar=alert", "toggle", "clearall", "active")) {

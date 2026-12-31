@@ -11,7 +11,7 @@ class SidebarUpdateTest {
             val prefix = "A".repeat(limit)
             val frames = listOf("Red", "Blue", prefix + "Old", prefix + "New", "End")
             val animation = frames.joinToString("\n") { "[0;4;0]$it" }
-            val trace = withViewerFiles(mapOf("animations/row.txt" to animation)) { folder ->
+            val trace = withScenarioFiles(mapOf("animations/row.txt" to animation)) { folder ->
                 scenario(version, folder) {
                     api.sidebars.show(join("Alice"), "Stats", listOf("\${row}"))
                     for ((i, frame) in frames.withIndex()) {
@@ -54,7 +54,7 @@ class SidebarUpdateTest {
         for ((version, limit) in mapOf("1.12.2" to 32, "1.13" to 128, "1.17.1" to 128, "1.20.4" to 128)) {
             val visible = "A".repeat(limit)
             val animation = "[0;4;0]${visible}X\n[0;4;0]${visible}Y\n[0;4;0]${visible}Y"
-            val trace = withViewerFiles(mapOf("animations/clipped.txt" to animation)) { folder ->
+            val trace = withScenarioFiles(mapOf("animations/clipped.txt" to animation)) { folder ->
                 scenario(version, folder) {
                     val frame = "\${clipped}"
                     val row = if (version == "1.20.4") "Row" else frame
@@ -77,7 +77,7 @@ class SidebarUpdateTest {
         val animation = "[0;4;0]&c&aNew\n[0;4;0]&b&aNew\n[0;4;0]&a&lNew"
         for ((version, direct) in mapOf("1.20.2" to "nms-v1_20_R2", "1.20.4" to "nms-v1_20_R3")) {
             for (route in listOf(null, direct)) {
-                val trace = withViewerFiles(mapOf("animations/style.txt" to animation)) { folder ->
+                val trace = withScenarioFiles(mapOf("animations/style.txt" to animation)) { folder ->
                     scenario(version, folder, adapter = route) {
                         val frame = "\${style}"
                         api.sidebars.show(join("Alice"), frame, listOf(frame))
@@ -107,7 +107,7 @@ class SidebarUpdateTest {
     fun `Spigot ignores a leading overwritten color and retains every RGB digit`() {
         val animation = "[0;4;0]&aNew\n[0;4;0]&b&aNew\n[0;4;0]%{color:#fe5555}New\n[0;4;0]%{color:#ff5555}New"
         for (version in listOf("1.13", "1.16.1", "1.17.1")) {
-            val trace = withViewerFiles(mapOf("animations/color.txt" to animation)) { folder ->
+            val trace = withScenarioFiles(mapOf("animations/color.txt" to animation)) { folder ->
                 scenario(version, folder) {
                     val frame = "\${color}"
                     api.sidebars.show(join("Alice"), frame, listOf(frame))

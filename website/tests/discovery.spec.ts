@@ -7,6 +7,12 @@ const read = (file: string) => readFileSync("dist/" + file, "utf8")
 
 test("the sitemap covers every page and each canonical URL resolves to distinct content", () => {
   const files = new Set(readdirSync("dist", { recursive: true, encoding: "utf8" }))
+  for (const obsolete of [
+    "hud-preview/index.html",
+    "web-viewer.html",
+    "manual/web-viewer/index.html",
+  ])
+    expect(files.has(obsolete), obsolete).toBe(false)
   const locations = Array.from(read("sitemap.xml").matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1])
   const redirects = new Map([
     ["reference/scoreboard/index.html", "/reference/sidebar/"],
@@ -24,7 +30,6 @@ test("the sitemap covers every page and each canonical URL resolves to distinct 
       !file.endsWith("/navigation.html") &&
       !redirects.has(file) &&
       file !== "404.html" &&
-      file !== "hud-preview/index.html" &&
       file !== "features/index.html" &&
       !file.startsWith("learn/"),
   )

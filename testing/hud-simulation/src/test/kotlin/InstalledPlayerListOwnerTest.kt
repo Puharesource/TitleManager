@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class InstalledPlayerListOwnerTest {
     @Test
     fun `replacement and reconnect discard pending updates from the old owner`() {
-        val trace = withViewerFiles(mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")) { folder ->
+        val trace = withScenarioFiles(mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")) { folder ->
             scenario("1.20.4", folder) {
                 val quest = MockBukkit.createMockPlugin("Quest")
                 val arena = MockBukkit.createMockPlugin("Arena")

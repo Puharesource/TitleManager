@@ -36,8 +36,8 @@ internal fun JsonObject.welcomePreview(defaultSeed: Long = 0) = WelcomePreview(
     this["welcomeVariant"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
 )
 
-/** A single local session. HttpServer serializes requests on its default executor. */
-class ViewerSession(
+/** Replay timed inputs against a fresh server after each edit or target change. */
+class ReplaySession(
     title: String?,
     directory: File,
     initialEnvironment: List<EnvironmentInput> = listOf(EnvironmentInput.Join("Alice")),
@@ -70,7 +70,7 @@ class ViewerSession(
     private var welcome = initialWelcome
     private var forced: String? = null
     private var position = 2L
-    private val files = ViewerFiles(directory)
+    private val files = ScenarioFiles(directory)
     private var initialFiles = files.read()
     private var warning: String? = null
     private var timeline = try {
@@ -84,41 +84,12 @@ class ViewerSession(
     fun submit(input: JsonObject): JsonObject {
         val tick = input["tick"]?.jsonPrimitive?.long ?: position
         require(tick in 0..timeline.trace.tick) { "Outside playback range" }
-        val version = timeline.trace.version
         when (val action = input.string("action")) {
             "start" -> position = tick
 
-            "files" -> return buildJsonObject {
-                put("directory", files.directory.absolutePath)
-                put("files", buildJsonObject { files.read().forEach { (name, value) -> put(name, value) } })
-            }
+            "reload" -> reload(input, tick)
 
-            "reload" -> {
-                val draft = files.read().toMutableMap()
-                val name = input["name"]?.jsonPrimitive?.content
-                if (name != null) {
-                    require(draft[name] == input.string("original")) { "File changed on disk. Reopen the editor." }
-                    draft[name] = input.string("text")
-                }
-                append(tick, Reload(draft)) {
-                    if (name != null) files.save(name, draft.getValue(name))
-                }
-                warning = null
-            }
-
-            "version", "adapter", "replay", "welcome" -> {
-                val preview = if (action == "welcome") input.welcomePreview(welcome.seed) else welcome
-                val target = titleTarget(if (action == "version") input.string("version") else version)
-                val adapter = if (action == "adapter") {
-                    input["adapter"]?.jsonPrimitive?.contentOrNull
-                } else {
-                    forced?.takeIf { it in target.adapters }
-                }
-                timeline = simulate(target.version, inputs, adapter, preview)
-                welcome = preview
-                forced = adapter
-                position = tick
-            }
+            "version", "adapter", "replay", "welcome" -> replay(action, input, tick)
 
             "join" -> append(
                 tick,
@@ -143,8 +114,39 @@ class ViewerSession(
                 append(tick, Command(command, input["sender"]?.jsonPrimitive?.contentOrNull))
             }
 
-            else -> error("Unknown viewer action")
+            else -> error("Unknown replay action")
         }
+        return snapshot()
+    }
+
+    private fun reload(input: JsonObject, tick: Long) {
+        val draft = files.read().toMutableMap()
+        val name = input["name"]?.jsonPrimitive?.content
+        if (name != null) {
+            require(draft[name] == input.string("original")) { "File changed on disk." }
+            draft[name] = input.string("text")
+        }
+        append(tick, Reload(draft)) {
+            if (name != null) files.save(name, draft.getValue(name))
+        }
+        warning = null
+    }
+
+    private fun replay(action: String, input: JsonObject, tick: Long) {
+        val preview = if (action == "welcome") input.welcomePreview(welcome.seed) else welcome
+        val target = titleTarget(if (action == "version") input.string("version") else timeline.trace.version)
+        val adapter = if (action == "adapter") {
+            input["adapter"]?.jsonPrimitive?.contentOrNull
+        } else {
+            forced?.takeIf { it in target.adapters }
+        }
+        timeline = simulate(target.version, inputs, adapter, preview)
+        welcome = preview
+        forced = adapter
+        position = tick
+    }
+
+    private fun snapshot(): JsonObject {
         val trace = timeline.trace
         return buildJsonObject {
             val warnings = listOfNotNull(warning, timeline.hudWarning)
@@ -194,7 +196,7 @@ class ViewerSession(
             val baseline = if (retained.size == inputs.size && next <= timeline.trace.tick) {
                 timeline
             } else {
-                withViewerFiles(initialFiles) { run(timeline.trace.version, retained, it, forced, next) }
+                withScenarioFiles(initialFiles) { run(timeline.trace.version, retained, it, forced, next) }
             }
             // Replacing a timed Actionbar can swap its pending clear for a new frame.
             val original = baseline.trace.packets
@@ -214,9 +216,9 @@ class ViewerSession(
         position = next
     }
 
-    private fun load(configuration: Map<String, String>, initialize: Boolean = true): Timeline = withViewerFiles(configuration) { folder ->
+    private fun load(configuration: Map<String, String>, initialize: Boolean = true): Timeline = withScenarioFiles(configuration) { folder ->
         val initial = run(initialVersion, inputs, folder)
-        val defaults = ViewerFiles(folder).read()
+        val defaults = ScenarioFiles(folder).read()
         if (initialize) files.initialize(defaults)
         initialFiles = defaults
         initial
@@ -227,7 +229,7 @@ class ViewerSession(
         inputs: List<TimedInput>,
         adapter: String? = forced,
         preview: WelcomePreview = welcome,
-    ) = withViewerFiles(initialFiles) { folder -> run(version, inputs, folder, adapter, preview = preview) }
+    ) = withScenarioFiles(initialFiles) { folder -> run(version, inputs, folder, adapter, preview = preview) }
 
     private fun run(
         version: String,

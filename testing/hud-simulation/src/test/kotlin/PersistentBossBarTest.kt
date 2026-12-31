@@ -26,7 +26,7 @@ class PersistentBossBarTest {
             "placeholder.yml" to "aliases: {brand: Lobby}",
             "boss-bars.yml" to "enabled: true\nbars: {home: {text: '%{brand} %{name}'}}",
         )
-        val trace = withViewerFiles(settings) { folder ->
+        val trace = withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 val scheduler = org.bukkit.Bukkit.getScheduler()
                 val baseline = scheduler.pendingTasks.map { it.taskId }.toSet()
@@ -42,7 +42,7 @@ class PersistentBossBarTest {
 
     @Test
     fun `enabling the bundled greeting shows each joining player their name`(@TempDir folder: File) {
-        ViewerFiles(folder).initialize(inputs)
+        ScenarioFiles(folder).initialize(inputs)
         scenario("1.20.4", folder) {
             join("Alice")
             advanceTo(10)
@@ -67,7 +67,7 @@ class PersistentBossBarTest {
 
     @Test
     fun `bundled capacity animation and timed event validate offline and run together`(@TempDir folder: File) {
-        ViewerFiles(folder).initialize(inputs)
+        ScenarioFiles(folder).initialize(inputs)
         scenario("1.20.4", folder) { join("Alice") }
         val file = folder.resolve("boss-bars.yml")
         file.writeText(file.readText().replaceFirst("enabled: false", "enabled: true"))
@@ -120,7 +120,7 @@ class PersistentBossBarTest {
                 text: Storm
                 effects: {darkenSky: true, playMusic: true, fog: true}
         """.trimIndent()
-        withViewerFiles(inputs + ("boss-bars.yml" to bars)) { folder ->
+        withScenarioFiles(inputs + ("boss-bars.yml" to bars)) { folder ->
             scenario("1.20.4", folder) {
                 val scheduler = org.bukkit.Bukkit.getScheduler()
                 val baseline = scheduler.pendingTasks.map { it.taskId }.toSet()
@@ -148,7 +148,7 @@ class PersistentBossBarTest {
         fun settings(bars: String) = inputs + ("boss-bars.yml" to "enabled: true\nbars:\n" + bars.prependIndent("  "))
         val initial = settings("a: {text: Hi}\nb: {text: Storm, effects: {fog: true}}")
         val edited = settings("a: {text: Ready, color: green, progress: 50}")
-        withViewerFiles(initial) { folder ->
+        withScenarioFiles(initial) { folder ->
             scenario("1.9", folder) {
                 join("Alice")
                 val active = client("Alice").bossBars
@@ -174,7 +174,7 @@ class PersistentBossBarTest {
                 assertEquals(emptyList(), client("Alice").bossBars)
             }
         }
-        withViewerFiles(edited) { folder ->
+        withScenarioFiles(edited) { folder ->
             scenario("1.9", folder) {
                 join("Alice")
                 assertEquals("Ready", client("Alice").bossBars.single().text)
@@ -188,7 +188,7 @@ class PersistentBossBarTest {
             "boss-bars.yml" to "enabled: true\nbars: {info: {text: Hi}}",
             "actionbar.yml" to "enabled: true\ntext: Ready",
         )
-        withViewerFiles(settings) { folder ->
+        withScenarioFiles(settings) { folder ->
             scenario("1.8.8", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 advanceTo(5)

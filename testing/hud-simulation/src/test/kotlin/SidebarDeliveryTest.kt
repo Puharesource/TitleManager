@@ -1,9 +1,12 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.SidebarRow
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -14,6 +17,44 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SidebarDeliveryTest {
+    @Test
+    fun `2_3_6 lines keep their displayed order and scores through upgrade and restart`(@TempDir folder: File) {
+        val original = """
+            config-version: 7
+            using-config: true
+            scoreboard:
+              enabled: true
+              title: Lobby
+              lines:
+              - Top
+              - Same
+              - ''
+              - Same
+              - Bottom
+              disabled-worlds: [arena]
+        """.trimIndent()
+        folder.resolve("config.yml").writeText(original)
+        // Tag 2.3.6, ScoreboardServiceSpigotNms: the first line gets size - 1 and the last gets 0.
+        val expected = Sidebar(
+            "Lobby",
+            listOf(SidebarRow("Top", 4), SidebarRow("Same", 3), SidebarRow("", 2), SidebarRow("Same", 1), SidebarRow("Bottom", 0)),
+        )
+        repeat(2) {
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+            val trace = scenario("1.20.4", folder) {
+                join("Alice")
+                advanceTo(5)
+                assertEquals(expected, client("Alice").sidebar)
+                advanceTo(60)
+                changeWorld("Alice", "arena")
+                advanceTo(65)
+                assertNull(client("Alice").sidebar)
+            }
+            assertEquals(HudWork(), trace.work(6L..59, "Alice", Display.SIDEBAR))
+            assertEquals(original, folder.resolve("config.yml.legacy-backup").readText())
+        }
+    }
+
     @Test
     fun `legacy content keeps bottom-first order and the default Nether replacement`() {
         val folder = kotlin.io.path.createTempDirectory().toFile()

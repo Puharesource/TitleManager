@@ -67,8 +67,10 @@ import Code from "../../components/Code.astro"
         <a href="/reference/sidebar/">sidebar.yml</a>
       </dt>
       <dd class="ml-0 mb-5 text-muted">
-        The first 15 lines of <code>scoreboard.lines</code> become the Sidebar{" "}
-        <a href="/docs/sidebar/#example-sidebar-content">content in legacy line order</a>.
+        TitleManager imports the first 15 entries from 2.3.6 <code>scoreboard.lines</code> into{" "}
+        <a href="/docs/sidebar/">Sidebar rows</a> from top to bottom. It keeps blank and repeated
+        rows, visible scores and disabled worlds. A warning reports any extra lines left in the
+        backup. Existing 3.x <code>content</code> blocks still start at the bottom.
       </dd>
       <dt>
         <a href="/reference/player-list/">player-list.yml</a>

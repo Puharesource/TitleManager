@@ -11,7 +11,7 @@ import kotlin.test.assertFailsWith
 class DisplaySessionTest {
     @Test
     fun `the first join Actionbar waits one second and overlaps the welcome Title`() {
-        val trace = withViewerFiles(mapOf("advanced.yml" to "usingConfig: true\n")) { folder ->
+        val trace = withScenarioFiles(mapOf("advanced.yml" to "usingConfig: true\n")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = false)
                 advanceTo(19)
@@ -33,7 +33,7 @@ class DisplaySessionTest {
             "welcome-title.yml" to "firstJoin:\n  title: '\${greet}'\n  delayMilliseconds: 1000\n",
             "animations/greet.txt" to "[0;2;0]First\n[0;2;0]Second\n",
         )
-        withViewerFiles(inputs) { folder ->
+        withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 advanceTo(19)
@@ -132,7 +132,7 @@ class DisplaySessionTest {
             "animations/rotatingrows.txt" to "[0;2;0]First\n[0;2;0]Second\n",
             "scoreboard.yml" to "title: '%{world}'\ncontent: '\${rotatingrows}'\n",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 join("Bob")

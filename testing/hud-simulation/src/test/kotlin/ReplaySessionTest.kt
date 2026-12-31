@@ -28,11 +28,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 
-class ViewerSessionTest {
+class ReplaySessionTest {
     @Test
-    fun `the Viewer follows elapsed and tick based bars through lag and completion`(@TempDir folder: File) {
+    fun `the Replay follows elapsed and tick based bars through lag and completion`(@TempDir folder: File) {
         linkedClocks.forEach { (name, source) -> folder.resolve(name).writeText(source) }
-        val session = ViewerSession(null, folder, strict = true, playbackTicks = 90)
+        val session = ReplaySession(null, folder, strict = true, playbackTicks = 90)
         session.send("""{"action":"environment","tick":0,"changes":[{"type":"server","capacity":20,"tps":10,"lagMillis":0,"serverTime":0}]}""")
         fun at(tick: Int): Client {
             val result = session.send("""{"action":"version","version":"1.20.4","tick":$tick}""")
@@ -49,12 +49,12 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `the Viewer keeps a multiline header through automatic and forced footer updates`(@TempDir folder: File) {
+    fun `the Replay keeps a multiline header through automatic and forced footer updates`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("player-list.yml").writeText("header: |-\n  &aHello\n\n  Alice\nfooter: '\${pulse}'")
         folder.resolve("animations").mkdirs()
         folder.resolve("animations/pulse.txt").writeText("[4]&lBye\n[4]&lBack\n")
-        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")), strict = true, playbackTicks = 10)
+        val viewer = ReplaySession(null, folder, listOf(EnvironmentInput.Join("Alice")), strict = true, playbackTicks = 10)
         val automatic = viewer.send("""{"action":"version","version":"1.20.4","tick":10}""")
         val forced = viewer.send("""{"action":"adapter","adapter":"nms-v1_20_R3","tick":10}""")
         for (result in listOf(automatic, forced)) {
@@ -72,10 +72,10 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `a failed Viewer import keeps fallback defaults out of the installation`(@TempDir folder: File) {
+    fun `a failed import keeps fallback defaults out of the installation`(@TempDir folder: File) {
         val sources = mapOf("scoreboard.yml" to "enabled: false", "hooks.yml" to "combatLogX: no-such-value")
         for ((file, text) in sources) folder.resolve(file).writeText(text)
-        val viewer = ViewerSession(null, folder)
+        val viewer = ReplaySession(null, folder)
         assertContains(viewer.send("""{"action":"start"}""").getValue("warning").jsonPrimitive.content, "hooks.yml")
         assertEquals(sources.keys, folder.list()!!.toSet())
     }
@@ -84,7 +84,7 @@ class ViewerSessionTest {
     fun `mining Sidebar replays the reference score and animates the right column across both boundaries`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "mining").copyRecursively(folder)
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(EnvironmentInput.Join("Alice")),
@@ -128,7 +128,7 @@ class ViewerSessionTest {
               - {text: 'L<head:%{player}:false>R', value: '<sprite:item/diamond>'}
             """.trimIndent(),
         )
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(EnvironmentInput.Join("Alice")),
@@ -164,7 +164,7 @@ class ViewerSessionTest {
               disabled: {enabled: false, title: Disabled}
             """.trimIndent(),
         )
-        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 25)
+        val viewer = ReplaySession(null, folder, strict = true, playbackTicks = 25)
         for (variant in listOf("disabled", "missing")) {
             val result = viewer.send("""{"action":"welcome","welcomeVariant":"$variant","tick":22}""")
             assertContains(result.getValue("warning").jsonPrimitive.content, "Welcome variant '$variant'")
@@ -199,8 +199,8 @@ class ViewerSessionTest {
         )
         val history = folder.resolve("playerinfo.sqlite").apply { writeText("production") }
         val seed = "9223372036854775807"
-        fun visits(extra: Boolean): ViewerSession {
-            val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 30)
+        fun visits(extra: Boolean): ReplaySession {
+            val viewer = ReplaySession(null, folder, strict = true, playbackTicks = 30)
             viewer.send("""{"action":"welcome","welcomeSeed":"$seed","tick":0}""")
             fun at(tick: Int, edits: String) {
                 viewer.send("""{"action":"environment","changes":[$edits],"tick":$tick}""")
@@ -255,7 +255,7 @@ class ViewerSessionTest {
                 actionbar: {text: Invite, delay: 6t}
             """.trimIndent(),
         )
-        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 20)
+        val viewer = ReplaySession(null, folder, strict = true, playbackTicks = 20)
         val result = viewer.send("""{"action":"welcome","welcomeVariant":"community","tick":8}""")
         assertEquals("community", result.getValue("welcomeVariant").jsonPrimitive.content)
         val client = Client("1.20.4")
@@ -271,9 +271,9 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `Viewer replays a weighted rotation through a private preview and paused reload`(@TempDir folder: File) {
+    fun `Replay preserves a weighted rotation through a private preview and paused reload`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "announcements").copyRecursively(folder)
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(
@@ -312,7 +312,7 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `Viewer retains silent Announcement controls and private previews with no immediate HUD packet`(@TempDir folder: File) {
+    fun `Replay retains silent Announcement controls and private previews with no immediate HUD packet`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("welcome-actionbar.yml").writeText("enabled: false")
         folder.resolve("announcer.yml").writeText(
@@ -327,7 +327,7 @@ class ViewerSessionTest {
                 messages: [{reference: event, actionbar: Local, delay: 6t}]
             """.trimIndent(),
         )
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(
@@ -363,9 +363,9 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `Viewer retains silent Countdown changes and reports status even without HUD packets`(@TempDir folder: File) {
+    fun `Replay retains silent Countdown changes and reports status even without HUD packets`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 80)
+        val viewer = ReplaySession(null, folder, strict = true, playbackTicks = 80)
         fun run(tick: Int, line: String) = viewer.send("""{"action":"run","tick":$tick,"command":"$line"}""")
         run(2, "/tm countdown start -silent race 40t")
         run(12, "/tm cd pause race")
@@ -377,9 +377,9 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `Viewer preserves a plugin bar while an operator interrupts a scheduled Boss bar`(@TempDir folder: File) {
+    fun `Replay preserves a plugin bar while an operator interrupts a scheduled Boss bar`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "boss-bars").copyRecursively(folder)
-        val session = ViewerSession(null, folder, strict = true, playbackTicks = 100)
+        val session = ReplaySession(null, folder, strict = true, playbackTicks = 100)
         session.send("""{"action":"environment","tick":1,"changes":[{"type":"player","name":"Alice","pluginBossBar":true}]}""")
         session.send("""{"action":"run","tick":12,"command":"tm bb show Alice stop"}""")
         session.send("""{"action":"run","tick":42,"command":"tm bb hide Alice stop"}""")
@@ -408,7 +408,7 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `Viewer replays a shared Countdown beside personal timelines started on different ticks`(@TempDir folder: File) {
+    fun `Replay keeps a shared Countdown beside personal timelines started on different ticks`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("countdowns.yml").writeText(
             """
@@ -418,7 +418,7 @@ class ViewerSessionTest {
             """.trimIndent(),
         )
         folder.resolve("player-list.yml").writeText("header: '%{countdown:shared} %{countdown:local}'")
-        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 80)
+        val viewer = ReplaySession(null, folder, strict = true, playbackTicks = 80)
         viewer.send("""{"action":"join","tick":15,"name":"Bob"}""")
         for (version in listOf("1.8.8", "1.20.4")) {
             val result = viewer.send("""{"action":"version","version":"$version","tick":42}""")
@@ -428,10 +428,10 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `Viewer restores personal ticks while elapsed and absolute clocks diverge after edits`(@TempDir folder: File) {
+    fun `Replay restores personal ticks while elapsed and absolute clocks diverge after edits`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "countdowns").copyRecursively(folder)
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 150)
+        val viewer = ReplaySession(null, folder, strict = true, playbackTicks = 150)
         fun run(tick: Int, line: String) = viewer.send("""{"action":"run","tick":$tick,"command":"/tm cd $line"}""")
         viewer.send(
             """{"action":"environment","tick":0,"changes":[
@@ -465,7 +465,7 @@ class ViewerSessionTest {
     @Test
     fun `account example replays a changed rank and balance for only one player`(@TempDir folder: File) {
         AccountExample.install(folder)
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob"), AccountExample.alice),
@@ -573,13 +573,13 @@ class ViewerSessionTest {
         }
     }
 
-    private fun ViewerSession.send(json: String) = submit(Json.parseToJsonElement(json).jsonObject)
+    private fun ReplaySession.send(json: String) = submit(Json.parseToJsonElement(json).jsonObject)
 
     @Test
     fun `the full player status example replays a level change and a dive for only Alice`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "player-status").copyRecursively(folder)
         folder.resolve("advanced.yml").writeText("usingConfig: true")
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
@@ -677,10 +677,10 @@ class ViewerSessionTest {
         packets().filter { it.recipient == name }.forEach { receive(it) }
     }.playerList!!
 
-    private fun viewer(folder: File, header: String): ViewerSession {
+    private fun viewer(folder: File, header: String): ReplaySession {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("player-list.yml").writeText("header: '$header'\nupdateIntervalMilliseconds: 50")
-        return ViewerSession(
+        return ReplaySession(
             null,
             folder,
             listOf(EnvironmentInput.Join("Alice"), EnvironmentInput.Join("Bob")),
@@ -705,7 +705,7 @@ class ViewerSessionTest {
     @Test
     fun `the shipped background is opt in and visible during the Welcome delay`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
-        fun viewer() = ViewerSession(
+        fun viewer() = ReplaySession(
             null,
             folder,
             listOf(
@@ -719,7 +719,7 @@ class ViewerSessionTest {
             playbackTicks = 25,
         )
 
-        fun ViewerSession.view(name: String, tick: Int) = Client("1.20.4").apply {
+        fun ReplaySession.view(name: String, tick: Int) = Client("1.20.4").apply {
             submit(
                 buildJsonObject {
                     put("action", "start")
@@ -744,7 +744,7 @@ class ViewerSessionTest {
     fun `a fresh Sidebar can load the two column example and keep it through a failed reload`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
         val file = folder.resolve("sidebar.yml")
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(
@@ -809,25 +809,23 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `the Viewer preserves the migrated Sidebar through preview and both conversion workflows`(@TempDir folder: File) {
-        val legacy = folder.resolve("config.yml")
-        legacy.writeText(
-            """
-            config-version: 7
-            scoreboard:
-              title: "&6Ravenhold"
-              lines: ["&7Online: &f%{online}", "", "&f%{name}"]
-              disabled-worlds: [world_the_end]
-            """.trimIndent(),
-        )
-        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+    fun `the Replay preserves bottom-first split content through preview and both conversion workflows`(@TempDir folder: File) {
         val file = folder.resolve("sidebar.yml")
-        val migrated = file.readText()
-        assertContains(migrated, "content:")
-        assertEquals(legacy.readText(), folder.resolve("config.yml.legacy-backup").readText())
+        val original = """
+            title: "&6Ravenhold"
+            content: |-
+              &7Online: &f%{online}
+
+              &f%{name}
+            worlds:
+              world_the_end:
+                enabled: false
+        """.trimIndent()
+        file.writeText(original)
+        ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
 
         fun checkViews() {
-            val viewer = ViewerSession(
+            val viewer = ReplaySession(
                 null,
                 folder,
                 listOf(
@@ -865,7 +863,7 @@ class ViewerSessionTest {
 
         checkViews()
         val preview = convertSidebarOffline(folder.toPath())
-        assertEquals(migrated, file.readText())
+        assertEquals(original, file.readText())
         val applied = convertSidebarOffline(folder.toPath(), apply = true)
         assertEquals(0, applied.exitCode, applied.errors.toString())
         assertEquals(preview.sidebarConversion?.proposed, file.readText())
@@ -887,7 +885,7 @@ class ViewerSessionTest {
 
     @Test
     fun `a duration replacement can supersede an expiry on the same tick`(@TempDir folder: File) {
-        val viewer = ViewerSession(null, folder)
+        val viewer = ReplaySession(null, folder)
         fun show(tick: Int, message: String) = viewer.submit(
             buildJsonObject {
                 put("action", "run")
@@ -906,7 +904,7 @@ class ViewerSessionTest {
     fun `Actionbar handoff from delayed Welcome to scheduled reward restores live animation without a clear`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "actionbar").copyRecursively(folder)
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(EnvironmentInput.Join("Alice", returning = true)),
@@ -946,11 +944,11 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `Viewer suspension silences refreshes and expires on disconnect`(@TempDir folder: File) {
+    fun `Replay suspension silences refreshes and expires on disconnect`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("welcome-actionbar.yml").writeText("enabled: false")
         folder.resolve("actionbar.yml").writeText("enabled: true\ntext: Lobby")
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(EnvironmentInput.Join("Alice", returning = true)),
@@ -996,7 +994,7 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `the Viewer restores the destination background after a replacement expires`(@TempDir folder: File) {
+    fun `the Replay restores the destination background after a replacement expires`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("welcome-actionbar.yml").writeText("enabled: false\nfirstJoin: {enabled: false}\nworlds: {}")
         folder.resolve("actionbar.yml").writeText(
@@ -1008,7 +1006,7 @@ class ViewerSessionTest {
                 text: "Arena %{ping}"
             """.trimIndent(),
         )
-        val viewer = ViewerSession(null, folder, strict = true, playbackTicks = 20)
+        val viewer = ReplaySession(null, folder, strict = true, playbackTicks = 20)
         fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
         submit("""{"action":"run","tick":2,"command":"tm amsg -duration=5t Alice Reward"}""")
         submit("""{"action":"run","tick":4,"command":"tm amsg -duration=10t Alice Maintenance"}""")
@@ -1038,7 +1036,7 @@ class ViewerSessionTest {
               arena: {title: Arena, delayMilliseconds: 200, duration: 1s}
             """.trimIndent(),
         )
-        val viewer = ViewerSession(null, folder, listOf(EnvironmentInput.Join("Alice")), strict = true, playbackTicks = 40)
+        val viewer = ReplaySession(null, folder, listOf(EnvironmentInput.Join("Alice")), strict = true, playbackTicks = 40)
         fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
         submit("""{"action":"run","tick":1,"command":"tm amsg -persistent Alice Loading"}""")
         submit("""{"action":"run","tick":11,"command":"tm amsg -persistent Alice Reward"}""")
@@ -1060,7 +1058,7 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `the Viewer replays both duration clocks at the same instant across versions`(@TempDir folder: File) {
+    fun `the Replay compares both duration clocks at the same instant across versions`(@TempDir folder: File) {
         folder.resolve("welcome-actionbar.yml").writeText(
             """
             duration: 20
@@ -1071,7 +1069,7 @@ class ViewerSessionTest {
                 duration: 1s
             """.trimIndent(),
         )
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(
@@ -1110,8 +1108,8 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `the Viewer reports the same duration errors on reload and command submission`(@TempDir folder: File) {
-        val viewer = ViewerSession(null, folder)
+    fun `the Replay reports the same duration errors on reload and command submission`(@TempDir folder: File) {
+        val viewer = ReplaySession(null, folder)
         val file = folder.resolve("welcome-actionbar.yml")
         val original = file.readText()
         for ((input, reason) in mapOf("1s10t" to "ticks or elapsed", "1month" to "w, d, h, m, s or ms", "0" to "positive")) {
@@ -1148,11 +1146,11 @@ class ViewerSessionTest {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         fun onJoin() = Client("1.20.4").apply {
             playerListOpen = true
-            val replay = ViewerSession(null, folder).submit(buildJsonObject { put("action", "start") })
+            val replay = ReplaySession(null, folder).submit(buildJsonObject { put("action", "start") })
             replay.packets().filter { it.tick <= 10 }.forEach { receive(it) }
         }.playerList!!
 
-        val broken = ViewerSession(null, folder).send("""{"action":"start"}""").getValue("warning").jsonPrimitive.content
+        val broken = ReplaySession(null, folder).send("""{"action":"start"}""").getValue("warning").jsonPrimitive.content
         assertContains(broken, "player-list.yml")
         assertContains(broken, "animations/ravenhold.txt")
         val asset = "animations/ravenhold.txt"
@@ -1165,7 +1163,7 @@ class ViewerSessionTest {
     @Test
     fun `Ravnborg greets Danish players with a short hint followed by a Title`(@TempDir folder: File) {
         File(System.getProperty("hudExamples"), "designs/ravnborg").copyRecursively(folder)
-        val viewer = ViewerSession(
+        val viewer = ReplaySession(
             null,
             folder,
             listOf(
@@ -1217,17 +1215,17 @@ class ViewerSessionTest {
         try {
             examples.resolve("ravenhold").copyRecursively(folder)
             folder.resolve("advanced.yml").writeText("usingConfig: true")
-            checkRavenhold(ViewerSession(null, folder), "Online: 1")
+            checkRavenhold(ReplaySession(null, folder), "Online: 1")
 
             examples.resolve("ravenhold-vault/sidebar.yml").copyTo(folder.resolve("sidebar.yml"), overwrite = true)
             val economy = IntegrationResponses(balances = mapOf("Alice" to 81.0))
-            checkRavenhold(ViewerSession(null, folder, integrations = economy), "Coins: 81")
+            checkRavenhold(ReplaySession(null, folder, integrations = economy), "Coins: 81")
         } finally {
             folder.deleteRecursively()
         }
     }
 
-    private fun checkRavenhold(viewer: ViewerSession, bottom: String) {
+    private fun checkRavenhold(viewer: ReplaySession, bottom: String) {
         for (version in listOf("1.20.4", "1.8.8")) {
             val replay = viewer.submit(
                 buildJsonObject {
@@ -1256,7 +1254,7 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun browserSampleReplaysTheSameWelcomeWithVersionSpecificPackets() {
+    fun sampleReplaysTheSameWelcomeWithVersionSpecificPackets() {
         val samples = sampleReplays()
         assertEquals(titleTargets.map { it.version }.toSet(), samples.keys)
         for ((version, titleId) in mapOf("1.8.8" to 0x45, "1.20.4" to 0x63)) {
@@ -1277,7 +1275,7 @@ class ViewerSessionTest {
     fun `rewinding before a command allows a replacement with the same packet count`() {
         val folder = createTempDirectory().toFile()
         try {
-            val session = ViewerSession("Hello", folder)
+            val session = ReplaySession("Hello", folder)
             fun run(tick: Int, text: String) = session.submit(
                 buildJsonObject {
                     put("action", "run")
@@ -1313,7 +1311,7 @@ class ViewerSessionTest {
 
         val folder = createTempDirectory().toFile()
         try {
-            val viewer = ViewerSession("World<nl>One", folder)
+            val viewer = ReplaySession("World<nl>One", folder)
             val snapshot = viewer.submit(
                 buildJsonObject {
                     put("action", "version")
@@ -1340,11 +1338,11 @@ class ViewerSessionTest {
     }
 
     @Test
-    fun `the viewer replays integration responses and restores unavailable services`() {
+    fun `the simulation replays integration responses and restores unavailable services`() {
         val folder = createTempDirectory().toFile()
         try {
             folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
-            val viewer = ViewerSession("Hello", folder)
+            val viewer = ReplaySession("Hello", folder)
             fun submit(json: String) = viewer.submit(Json.parseToJsonElement(json).jsonObject)
             submit("""{"action":"join","name":"Bob"}""")
             submit("""{"action":"environment","tick":6,"changes":[{"type":"integrations","balances":{"Alice":81,"Bob":7},"ranks":{"Alice":"Guide","Bob":"Guest"},"lobbyCount":31}]}""")
@@ -1377,7 +1375,7 @@ class ViewerSessionTest {
     fun `a compatible override persists on replay and clears on a switch to an incompatible target`() {
         val folder = createTempDirectory().toFile()
         try {
-            val session = ViewerSession("Hello", folder)
+            val session = ReplaySession("Hello", folder)
             fun select(adapter: String?) = session.submit(
                 buildJsonObject {
                     put("action", "adapter")
@@ -1425,7 +1423,7 @@ class ViewerSessionTest {
             val animation = folder.resolve("animations/greeting.txt")
             animation.parentFile.mkdirs()
             animation.writeText("[0;20;0]Before")
-            val session = ViewerSession("\${greeting}", folder)
+            val session = ReplaySession("\${greeting}", folder)
             animation.writeText("[0;20;0]After")
             session.submit(buildJsonObject { put("action", "reload") })
             assertEquals("After", session.greeting())
@@ -1448,7 +1446,7 @@ class ViewerSessionTest {
     fun `switching away and back mid fade replays only the inputs up to that instant`() {
         val folder = createTempDirectory().toFile()
         try {
-            val session = ViewerSession("Hello", folder)
+            val session = ReplaySession("Hello", folder)
             session.submit(
                 buildJsonObject {
                     put("action", "join")
@@ -1510,8 +1508,8 @@ class ViewerSessionTest {
                 precision: 100
                 colors: ["oklch(70% 100% 35)", "#000000"]
         """.trimIndent()
-        withViewerFiles(mapOf("gradients.yml" to valid)) { folder ->
-            val session = ViewerSession("Hello", folder)
+        withScenarioFiles(mapOf("gradients.yml" to valid)) { folder ->
+            val session = ReplaySession("Hello", folder)
             for ((value, invalid) in mapOf(
                 "oklch(bad)" to valid.replace("#000000", "oklch(bad)"),
                 "#bad" to valid.replace("#000000", "#bad"),
@@ -1547,7 +1545,7 @@ class ViewerSessionTest {
             val animation = folder.resolve("animations/greeting.txt")
             animation.parentFile.mkdirs()
             animation.writeText("[0;20;0]Before")
-            val session = ViewerSession("Hello", folder)
+            val session = ReplaySession("Hello", folder)
             animation.writeText("[0;20;0]After")
             val config = folder.resolve("advanced.yml")
             config.writeText("usingConfig: [")
@@ -1564,7 +1562,7 @@ class ViewerSessionTest {
         }
     }
 
-    private fun ViewerSession.greeting(): String? {
+    private fun ReplaySession.greeting(): String? {
         val response = submit(
             buildJsonObject {
                 put("action", "run")

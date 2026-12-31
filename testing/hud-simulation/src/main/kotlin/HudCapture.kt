@@ -59,7 +59,7 @@ internal fun captureHud(design: File, script: File, recipient: String, server: S
     require(validation.exitCode == 0) { "Invalid design. See $diagnostics" }
 
     val feedback = mutableListOf<String>()
-    val trace = withViewerFiles(ViewerFiles(design).read()) { folder ->
+    val trace = withScenarioFiles(ScenarioFiles(design).read()) { folder ->
         // Generate the same missing files as an installation, never in the supplied directory.
         ConfigurationManager({ ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }, folder.toPath())
         scenario(

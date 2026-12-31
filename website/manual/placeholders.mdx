@@ -175,7 +175,7 @@ their text, including unescaped pipes.
 ### Plugin transformations
 
 Plugins can [register extra operations](/manual/getting-started/#registering-a-placeholder-transformation).
-Install the owning plugin before using one in a configuration. The standalone validator and Viewer report
+Install the owning plugin before using one in a configuration. The standalone validator and local simulation report
 server-only operations as unknown. Validate these expressions on a server with the plugin installed.
 A `default` can recover from a runtime failure, but an unknown name still fails configuration validation.
 
@@ -196,7 +196,7 @@ Without a default the player sees the original value or unresolved token, and `/
 
 Explicit requests for the same token share a result for one player over one server tick. Returned text cannot trigger
 another placeholder lookup or add transformations. Ordinary requests such as `%vault_eco_balance%` still expand once.
-Verify expansions on the live server. In the Viewer, try `%{papi:hud_balance|compact}` and `%{papi:hud_rank|title}`
+Verify expansions on the live server. In a Scenario, try `%{papi:hud_balance|compact}` and `%{papi:hud_rank|title}`
 with the simulated balance and rank.
 
 ### Editing visible text
@@ -312,9 +312,9 @@ footer: 'Health %{health-percentage} / %{health-label}'
 1. Run `java -jar TitleManager.jar ./candidate --json --vault-economy=unavailable`. The fallback covers missing
    Vault. The validator lists `%hud_rank%` under `runtimeChecks` because only a running provider can verify the response.
    Try changing `round:1` to `round:13`. The error points to `aliases.health-label`. Restore `round:1` before previewing.
-2. Zip both files at the archive root and [preview a fresh installation](/manual/web-viewer/#preview-your-own-package).
-   Open **Player list**. In **Environment**, set Alice's health to 15.75
-   out of 20. Under **Integrations**, supply rank `senior_builder` and balance `1234.565`. After the next refresh,
+2. Put both files in a private folder and [replay a Scenario](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md).
+   Set `playerListOpen` to true. In a player step, set Alice's health to 15.75
+   out of 20. Under `integrations`, supply rank `senior_builder` and balance `1234.565`. After the next refresh,
    expect `Senior Builder · $1.234,57` and `Health 78.75 / 78.8%`. Only the currency uses German separators.
 3. Give Bob a balance of `-15.75` and clear his rank. Expect `Guest · $-15,75`. At a later tick, change his rank to
    `new_guide` and balance to `7`. Replay across the edit to see `New Guide · $7,00` while Alice's header stays the same.
@@ -352,7 +352,7 @@ footer: |-
   %{uuid}
 ```
 
-In the Viewer, give Alice 24.75 health out of 32 and 4 absorption points. Set her level to 30, progress to
+In a Scenario, give Alice 24.75 health out of 32 and 4 absorption points. Set her level to 30, progress to
 `0.25` and accumulated XP to 900. Keep Bob at full health. Alice sees `HP 24.8/32 (77.34%) +4 absorption`
 and `Lv. 30 · 28/112 XP (25%) · 84 left · Total 900`. Bob sees his own health and level.
 

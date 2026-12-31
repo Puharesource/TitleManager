@@ -17,7 +17,7 @@ class CountdownBossBarTest {
 
     @Test
     fun `a manual show cannot outlive or start the Countdown it follows`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             time: {type: controlled, text: Time, progress: {countdown: event, follow: true}}
@@ -54,7 +54,7 @@ class CountdownBossBarTest {
         """,
             "duration: 100t, start: automatic",
         )
-        withViewerFiles(config) { folder ->
+        withScenarioFiles(config) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 join("Bob", returning = true)
@@ -80,7 +80,7 @@ class CountdownBossBarTest {
 
     @Test
     fun `personal Countdown bars keep each player on their own timeline across a reconnect`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             time: {type: controlled, text: Time, progress: {countdown: event, follow: true}}
@@ -110,7 +110,7 @@ class CountdownBossBarTest {
 
     @Test
     fun `a stale handle or earlier Countdown cannot stop a replacement or rewind a reconnect`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             time: {type: controlled, text: Time, progress: {countdown: event, follow: true}}
@@ -150,7 +150,7 @@ class CountdownBossBarTest {
 
     @Test
     fun `a controlled bar follows start pause extension resume and completion without redundant packets`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             time: {type: controlled, text: '%{countdown:event}', progress: {countdown: event, follow: true}}
@@ -195,7 +195,7 @@ class CountdownBossBarTest {
 
     @Test
     fun `reading progress leaves the bar lifetime independent and agrees with text after lag`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             time: {text: '%{countdown:event}', progress: {countdown: event}}

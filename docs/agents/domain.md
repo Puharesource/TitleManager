@@ -1,6 +1,6 @@
 # Domain docs
 
-TitleManager uses a single context across the plugin, shared modules, and web viewer.
+TitleManager uses a single context across the plugin, shared modules, and website.
 
 Before exploring, read the root `GLOSSARY.md` and relevant architecture decision records (ADRs) in `docs/adr/`. If either is missing, continue silently. The `domain-modeling` skill creates them as terms and decisions are settled.
 

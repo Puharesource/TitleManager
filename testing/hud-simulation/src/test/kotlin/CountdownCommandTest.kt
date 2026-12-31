@@ -23,7 +23,7 @@ class CountdownCommandTest {
 
     @Test
     fun `both aliases administer the same server timer and report its current reading`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 command("tm countdown start -silent race", alice)
@@ -42,7 +42,7 @@ class CountdownCommandTest {
 
     @Test
     fun `relative controls preserve the clock and reset to idle without activating`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.8.8", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 fun expect(request: String, vararg parts: String) {
@@ -72,7 +72,7 @@ class CountdownCommandTest {
 
     @Test
     fun `absolute operations require a deadline with an explicit offset`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 for (request in listOf("pause event", "resume event", "add event 1s", "subtract event 5s")) {
@@ -98,7 +98,7 @@ class CountdownCommandTest {
 
     @Test
     fun `personal control accepts exact online names and existing offline UUIDs only`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 val bob = join("Bob", returning = true)
@@ -127,7 +127,7 @@ class CountdownCommandTest {
 
     @Test
     fun `invalid players and misplaced flags never affect global or personal runs`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 val bob = join("Bob", returning = true)
@@ -166,7 +166,7 @@ class CountdownCommandTest {
 
     @Test
     fun `ad hoc runs with the same id retain independent endings for the configured interval`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 val bob = join("Bob", returning = true)
@@ -197,7 +197,7 @@ class CountdownCommandTest {
 
     @Test
     fun `list and completion show addressable names without leaking private runs or creating timers`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 val bob = join("Bob", returning = true)
@@ -242,7 +242,7 @@ class CountdownCommandTest {
 
     @Test
     fun `an existing offline ad hoc run can be replaced during retention but a new one cannot be created`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 val bob = join("Bob", returning = true)

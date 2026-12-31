@@ -1044,7 +1044,7 @@ class FormattingDeliveryTest {
             }
             advanceTo(5)
             checkHeadings("#ffd700")
-            reload(ViewerFiles(folder).read() + ("styles.yml" to styles.replace("#FFD700", "aqua")))
+            reload(ScenarioFiles(folder).read() + ("styles.yml" to styles.replace("#FFD700", "aqua")))
             advanceTo(10)
             checkHeadings("aqua")
         }
@@ -2162,7 +2162,7 @@ class FormattingDeliveryTest {
                 precision: 2
                 colors: ["oklch(.62795536 .2576833 29.23388)", "oklch(.86643962 .2948272 142.49535)"]
         """.trimIndent()
-        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+        withScenarioFiles(mapOf("gradients.yml" to gradients)) { folder ->
             scenario("1.20.4", dataDirectory = folder) {
                 join("Alice")
                 command("tm title msg Alice \${gradient:[0;500;0][mixed]Go}<nl>\${gradient:[0;500;0][full]Go}")
@@ -2229,7 +2229,7 @@ class FormattingDeliveryTest {
                 parentFile.mkdirs()
                 writeText("[0;2;0]%{color:#fe5555}One\n[0;2;0]%{color:#fe7f2a}Two")
             }
-            val viewer = ViewerSession("\${pulse}", folder)
+            val viewer = ReplaySession("\${pulse}", folder)
             fun switch(version: String) = viewer.submit(
                 buildJsonObject {
                     put("action", "version")

@@ -56,7 +56,7 @@ jobs:
         with:
           bun-version: '1.5.0'
 
-      - name: Build the plugin, Viewer and API references
+      - name: Build the plugin, website and API references
         env:
           TITLEMANAGER_RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
         run: |

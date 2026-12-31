@@ -227,6 +227,7 @@ class ConfigurationManager private constructor(
             }
         }
         warnings = buildList {
+            if (migration is LegacyConfigurationMigrationResult.Migrated) addAll(migration.warnings)
             addAll(formattingWarnings(dataFolder))
             addAll(announcements.warnings)
             if (welcomes != null) {

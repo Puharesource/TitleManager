@@ -21,7 +21,7 @@ For a 2.x `config.yml` or a mix with split files, confirm the target 3.x release
 - Ask for filenames and sizes under `plugins/TitleManager/`. Sections like `welcome-title` and `scoreboard` together in `config.yml` suggest 2.x. A remaining legacy file beside populated split files can also mean migration already finished. Compare with the pre-upgrade backup. If defaults were installed too soon, retry on a separate copy of the pre-upgrade setup and reconcile any later edits with the admin. Never empty custom files to force migration.
 - Keep the backup outside the server directory. Test on a private copy if possible. Replace the old JAR in `plugins/`, keeping only one TitleManager JAR active. On a migration attempt the plugin copies just `config.yml` to `config.yml.legacy-backup` (numbered if needed) before importing settings. This file alone cannot undo the upgrade or prove success.
 - For a migration error, request the first redacted cause. Malformed YAML or a list at the root needs a valid mapping. Have the admin correct a working copy or restore a known good one. Minecraft 1.7 Actionbar support blocks migration when enabled. Have the admin disable that option in the copy. Move legacy scripts outside the plugin folder with approval. Even nested files can prevent loading after split files have been written. Offer supported placeholders or animations where feasible. Restart from the corrected copy and verify again.
-- Compare generated and preserved paths with the backup. Summarise settings carried over, changed or missing and any manual decisions. Check welcome delays (ticks become milliseconds), first visits, Sidebar rows (only the first 15 migrate), animations and announcements. Verify normal operation via `/tm diagnostics` and in game. After rollback, compare the restored files to the backup before restarting and check the old HUD.
+- Compare generated and preserved paths with the backup. Summarise settings carried over, changed or missing and any manual decisions. Check welcome delays (ticks become milliseconds), first visits, animations and announcements. For a 2.3.6 Sidebar, check that the first 15 entries appear top first with visible scores, including blanks and repeats. Review any overflow warning against the backup. Verify normal operation via `/tm diagnostics` and in game. After rollback, compare the restored files to the backup before restarting and check the old HUD.
 
 For example, Ravenhold has a 2.x `config.yml`, a [custom Sidebar](../examples/ravenhold/sidebar.yml) and a zero-byte `player-list.yml`. After migration, confirm that the Sidebar survived and the Player list shows “Ravenhold” above “Enjoy your stay” with a 500 ms refresh. If the admin asks to make the header gold, back up the migrated file and deliver [only player-list.yml](../examples/migrated/player-list.yml). The edit adds `&6` to `header`. Reload and check both surfaces. To undo just the gold, restore the migrated file and reload.
 
@@ -31,7 +31,7 @@ Compare expected and actual output in the affected world. Ask the operator for t
 
 - For **validation errors**, check indentation, quotes and types in the reported file. If Capabilities shows `player-list=unavailable`, offer to move the information to the [Sidebar](../examples/ravenhold/sidebar.yml). Safe mode alone cannot identify the cause.
 - For `Unknown-Animation-Placeholder`, check the **animation name** against `/tm animations` in normal mode. A count or successful offline check cannot confirm registration. If [the header](../examples/ravenhold/player-list.yml) uses `${ravenhold}` and the file is missing, offer to restore [just the asset](../examples/ravenhold/animations/ravenhold.txt) or use a static header. Verify on reconnect. For a registered animation check redacted frames, timings, nested names and referenced `gradients.yml` entries.
-- For an unknown transformation, check the spelling and which plugin registers it. The standalone validator and Viewer only know built-ins. Verify plugin operations on a server with the owning plugin installed. After an owner restarts, reload TitleManager to bind the new registration. A `default` covers runtime failures only.
+- For an unknown transformation, check the spelling and which plugin registers it. The standalone validator and local simulation only know built-ins. Verify plugin operations on a server with the owning plugin installed. After an owner restarts, reload TitleManager to bind the new registration. A `default` covers runtime failures only.
 - Put transformations after provider arguments. Use `%{tps:1|round:2}` for one-minute TPS, `%{online:lobby|number}` for an English grouped count and `%{balance|round:2|default:N/A}` for an optional Vault value. Rounding accepts 0 through 12 places and removes trailing zeros. Single-quote YAML values containing `\|`, `\:` or `\}` for literal separators.
 - Keep the space in `%{biome|replace:_: |title}` to show `dark_forest` as `Dark Forest`. Use `capitalize` to change only the first letter, or `upper` and `lower` for the whole value. `%{nick|trim|truncate:16|default:Guest}` keeps colours and whole emoji. Add `strip` for plain text.
 - In MiniMessage and mixed mode, put styling in the template or a configured alias. With `aliases: {greeting: '<green>%{name}</green>'}`, the heading `<gold>Hi %{greeting|upper}!</gold>` keeps the exclamation mark gold. Frames inherit the same surrounding style. Tags and requests in player or integration text display literally.
@@ -90,7 +90,7 @@ For a fresh install use the unified Welcome in `welcome.yml`. Use `delay: 1s` fo
 
 ### Coordinated variants
 
-Use direct content or a `variants` map at each level. Keep IDs stable. Choose `selection: random` (default), `sequential` for file order, `shuffle` for a cycle or `weighted` for relative weights. With two eligible choices, default repeat avoidance forces alternation and warns about unequal weights. Use `avoidRepeats: false` for proportional draws. Compare `firstJoin`, returning `onJoin` and destination `onEnter` in the Viewer. Pin a variant ID or clear it and replay a fixed seed.
+Use direct content or a `variants` map at each level. Keep IDs stable. Choose `selection: random` (default), `sequential` for file order, `shuffle` for a cycle or `weighted` for relative weights. With two eligible choices, default repeat avoidance forces alternation and warns about unequal weights. Use `avoidRepeats: false` for proportional draws. Compare `firstJoin`, returning `onJoin` and destination `onEnter` in a Scenario. Set `welcomeVariant` to a variant ID or omit it and replay with a fixed `welcomeSeed`.
 
 Try the [single greeting](../examples/welcome/single/welcome.yml), the [variants](../examples/welcome/variants/welcome.yml) with [Boss bars](../examples/welcome/variants/boss-bars.yml) or the [world overrides](../examples/welcome/world/welcome.yml). Use one design per ZIP. Compare the introduction on a first visit with the delayed hint for returning players. Check the same player's next choice after reconnecting. Leaving or reloading cancels pending displays. Only a delivered part advances that player's history. Keep any existing named bars when enabling Boss bars.
 
@@ -123,9 +123,9 @@ Timed and controlled bars wait for activation. Use `type: timed` with a positive
 
 Read the receiving player's values. Keep existing aliases. If `Health` names a label, use `%{health} %{builtin:health:1}` for the label and points. Add a literal sign to plain percentages as in `%{health-percentage}%`. Use `%{xp}/%{xp-required}` for progress within a level and `%{total-xp}` for the server's accumulated counter. Keep a number for calculations and format a separate label. At 15.75 health out of 20, `%{health-percentage}` gives `78.75` and `%{health-percentage|round:1|percent}` gives `78.8%`. The shorthands `%{health:1}` and `%{gamemode:upper}` mean `round:1` and `upper`. Preserve existing arguments such as `%{tps:1}`.
 
-Try the [account aliases](../examples/account/placeholder.yml) and [Player list](../examples/account/player-list.yml) in the downloaded Viewer. In **Integrations**, set the rank to `senior_builder` and balance to 1234.565. After the next refresh expect `Senior Builder · $1.234,57` with `de-DE`. Missing rank and economy give `Guest · N/A`. Replace `hud_rank` with the server's verified expansion. Check the validator's runtime checks separately from syntax errors.
+Try the [account aliases](../examples/account/placeholder.yml) and [Player list](../examples/account/player-list.yml) in a Scenario. In `integrations`, set the rank to `senior_builder` and balance to 1234.565. After the next refresh expect `Senior Builder · $1.234,57` with `de-DE`. Missing rank and economy give `Guest · N/A`. Replace `hud_rank` with the server's verified expansion. Check the validator's runtime checks separately from syntax errors.
 
-Try the [Player list](../examples/player-status/player-list.yml) with its [sample alias](../examples/player-status/placeholder.yml) in the Viewer. Change Alice's inputs, compare Bob and replay on the oldest target. Keep only the requested lines. Check `/tm diagnostics` for missing features and legacy fallbacks.
+Try the [Player list](../examples/player-status/player-list.yml) with its [sample alias](../examples/player-status/placeholder.yml) in a Scenario. Change Alice's inputs, compare Bob and replay on the oldest target. Keep only the requested lines. Check `/tm diagnostics` for missing features and legacy fallbacks.
 
 ## Sidebar and Player list
 
@@ -149,7 +149,7 @@ Preview [the two-column example](../examples/columns/sidebar.yml) on 1.20.4 and 
 
 Use the trusted validator below on a private candidate. Run `java -jar TitleManager.jar ./candidate --json --sidebar-rows=preview` with the same evidence. Use `sidebarConversion.comparisons` and `sidebarConversion.proposed` to show the old and new designs top first for each world, including the implicit `world_nether` when `worlds` was omitted. Check disabled worlds, blank slots, repeats, scores, styles and expressions. Only after approval run the same command with `--sidebar-rows=apply` instead. Check the result against the preview and revalidate. With no proposal, leave the file alone. Keep formatting migration separate.
 
-Without the CLI, reverse only legacy `content` once. For the local Ravenhold example the result is `rows: ["&f%{name}", "", "&7Online: &f%{online}"]`, `showScores: true` and `worlds: {}`. Keep title and refresh settings. For each legacy replacement, preserve its own effective defaults explicitly, including `inheritScoreStyle: false` to clear inherited styling. Ask for the missing settings or a local preview if defaults are uncertain.
+Without the CLI, reverse only bottom-first 3.x `content` once. Keep 2.3.6 `scoreboard.lines` in the original order. For the local Ravenhold example the result is `rows: ["&f%{name}", "", "&7Online: &f%{online}"]`, `showScores: true` and `worlds: {}`. Keep title and refresh settings. For each legacy replacement, preserve its own effective defaults explicitly, including `inheritScoreStyle: false` to clear inherited styling. Ask for the missing settings or a local preview if defaults are uncertain.
 
 ### Convert split Welcomes on request
 
@@ -171,26 +171,19 @@ Mark each required service confirmed, unavailable or unknown from redacted diagn
 - Check the Server version and actual capabilities before enabling a surface. If Player list updates are unavailable, offer the server name in the Sidebar heading and counts in its rows. For a missing Actionbar offer a short subtitle.
 - For older or mixed Client versions, replace a smooth gold RGB gradient with `&6` gold and `&e` yellow highlights as in Ravenhold. Nearest colours can collapse several gradient steps. Check width after values expand. Test with the oldest client through the actual proxy as translation may change colours or clipping.
 
-## Review in the Viewer
+## Review a proposal
 
-Offer the admin a manual preview before installation. The public Ravenhold sample is read-only. For their own files use the matching `titlemanager-viewer-<version>.zip` from GitHub Releases (Java 25, internet on first launch). Extract it and run `Viewer.bat` or `sh Viewer.command`. If the Viewer is unavailable or consent is declined, continue with a timed text mockup and labelled files. Never send files to another service without separate explicit permission.
+Try sample data in the [Playground](https://titlemanager.tarkan.dev/playground/) or personalise and download a [Showcase design](https://titlemanager.tarkan.dev/showcase/). Keep private files local. Never send them to another service without separate explicit permission. For a text-only review, show a timed mockup and label the files.
 
-- The [Viewer guide](https://titlemanager.tarkan.dev/web-viewer#preview-your-own-package) explains startup and size limits. Use a private copy. Exclude logs, scripts, databases and legacy files. After setup the admin can start the Viewer with `--offline`.
-- Preview consent covers sending these files and edits to the Viewer on this computer for temporary processing. It grants no live access. Ask for feedback in words. The admin can keep all files local.
+For a private simulation use a matching source checkout with the [local capture prerequisites](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md). Stage the files as described below, then run from the repository root with a fresh output directory.
 
-### Try a Scenario
+```sh
+bun website/capture.ts ./candidate testing/hud-simulation/capture/two-players.json Alice 1.20.4 1.20.4 3 ./alice
+```
 
-Use **Import ZIP** with redacted 3.x YAML at the ZIP root and assets in `animations/`. In text chat have the admin save and zip the labelled files. Choose **Fresh** for a complete design or **Focused changes** for a current baseline ZIP plus whole replacement files in a second ZIP. Choose a matching Minecraft version, worlds for Alice’s first visit and Bob’s return, and 10–120 seconds. With consent to local processing, select **Preview**. Check any defaults used. **Replay** and compare both players at the same tick across versions. Simulated provider values and fonts cannot prove live availability or rendering.
+This Scenario joins Alice for the first time and Bob on a return visit. Its commands replace their Titles after tick 4. For longer Welcome checks use a local copy with only the two joins. For [Ravnborg](../examples/ravnborg.md), compare Bob at tick 40 and Alice at tick 80. Set `playerListOpen` to true to check the animated header.
 
-For [Ravnborg](../examples/ravnborg.md), try 1.20.4, both in `world`, for ten seconds. Check Bob’s subtitle at two seconds and Alice’s at four. Open the Player list and watch the brackets. For a Sidebar edit compare the heading and unchanged rows against the original. Check the nearest supported version only as an approximation if the requested pair is unavailable.
-
-### Revise and export
-
-Ask what to change at which tick for which player. Revise the proposal and repeat the import, or guide the admin through **Edit files** and **Apply and replay**. Review the result together. **Download ZIP** saves the last successful preview, even after a failed edit. Confirm its paths and contents. Revalidate the actual export with the CLI when possible, overlaying focused changes on a private copy of the same baseline. Deliver only the reviewed revision. If the export stays local, guide the admin through validation and installation of that download.
-
-To save unfinished edits, use **Download draft**. Reopen the draft in the same mode with the original baseline for focused changes. Keep comments, escapes and unknown extension settings intact. A draft can contain invalid YAML or expressions. Repair it and replay successfully before downloading an installation ZIP.
-
-Have the admin repeat validation locally after restoring redacted values. If any visible behaviour changes, review it again before installation.
+Review `diagnostics.json`, the Packet stream in `packets.json`, Client state in `frame.json` and the simulated `frame.png`. Record the revision, Scenario, recipient, matching versions and tick. Sample providers and bundled fonts cannot establish live behaviour. Revalidate the exact files after edits or restoring redacted values. If a check is unavailable, state what remains unverified.
 
 ## Validate before delivery
 

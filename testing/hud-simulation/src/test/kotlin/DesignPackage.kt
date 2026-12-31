@@ -44,9 +44,8 @@ private class UnpackedSize {
     }
 }
 
-/** Run a fresh simulation from tab-local inputs. No archive or session identifier is retained. */
-fun previewPackage(input: JsonObject): JsonObject {
-    require(input["consent"] == JsonPrimitive(true)) { "Explicit consent is required to send files to the local Viewer." }
+/** Exercise installation ZIPs, edited baselines and replays without a browser or server process. */
+fun replayPackage(input: JsonObject): JsonObject {
     val baseline = input.baselineFiles()
     val imported = readPackage(input.getValue("archive").jsonPrimitive.content)
     val edits = input.editedFiles()
@@ -71,19 +70,19 @@ fun previewPackage(input: JsonObject): JsonObject {
     require(seconds in 10..120) { "Choose between 10 and 120 seconds of playback." }
     fun world(key: String) = (input[key]?.jsonPrimitive?.content ?: "world").also(::checkWorld)
     val editsByTick = input.playerEdits(seconds)
-    return withViewerFiles(files) { folder ->
+    return withScenarioFiles(files) { folder ->
         val version = input.getValue("version").jsonPrimitive.content
         val report = validateOffline(folder.toPath(), mapOf("server-version" to version))
-        if (report.errors.isNotEmpty()) return@withViewerFiles rejected(report.errors.joinToString("\n"), report.toJson())
+        if (report.errors.isNotEmpty()) return@withScenarioFiles rejected(report.errors.joinToString("\n"), report.toJson())
         // Populate missing files from the plugin, including usingConfig: true for a fresh installation.
         ConfigurationManager({ ConfigurationManager::class.java.classLoader.getResourceAsStream(it) }, folder.toPath())
-        val session = ViewerSession(
+        val session = ReplaySession(
             title = null, directory = folder,
             initialEnvironment = listOf(
                 EnvironmentInput.Join("Alice", false, world("firstWorld")),
                 EnvironmentInput.Join("Bob", true, world("returningWorld")),
             ),
-            integrations = viewerProviders, initialVersion = version,
+            integrations = sampleProviders, initialVersion = version,
             strict = true, playbackTicks = seconds * 20, playerEdits = editsByTick,
             initialWelcome = input.welcomePreview(),
         )
@@ -93,7 +92,7 @@ fun previewPackage(input: JsonObject): JsonObject {
                 put("tick", input.getValue("tick"))
             },
         )
-        val effective = ViewerFiles(folder).read()
+        val effective = ScenarioFiles(folder).read()
         // Existing installations already have unchanged assets. Never overwrite them with generated defaults.
         val export = if (baseline.isEmpty()) effective else changed
         buildJsonObject {

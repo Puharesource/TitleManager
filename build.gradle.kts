@@ -68,7 +68,6 @@ subprojects {
     }
 }
 
-val npmCommand = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "npm.cmd" else "npm"
 val titleManagerSupportedMinecraftVersions = providers.gradleProperty("titleManagerSupportedMinecraftVersions")
 val titleManagerPaperApiVersion = providers.gradleProperty("titleManagerPaperApiVersion")
 
@@ -248,42 +247,6 @@ tasks.register("prepareReleaseAssets") {
     dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleBrowserPackages", "bundleApiReferenceDocs", "bundleDocsSite")
 }
 
-val installWebViewer = tasks.register<Exec>("installWebViewer") {
-    group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Install the TitleManager web viewer npm dependencies."
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine(npmCommand, "ci", "--quiet")
-
-    inputs.files(
-        layout.projectDirectory.file("apps/web-viewer/package.json"),
-        layout.projectDirectory.file("apps/web-viewer/package-lock.json"),
-    )
-    outputs.dir(layout.projectDirectory.dir("apps/web-viewer/node_modules"))
-}
-
-val copyWebViewerCore = tasks.register<Exec>("copyWebViewerCore") {
-    group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Copy the generated Kotlin/JS core package into the web viewer workspace."
-    dependsOn(":minecraft:core:jsNodeProductionLibraryDistribution")
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine("node", "scripts/copy-core.mjs")
-
-    inputs.dir(layout.projectDirectory.dir("minecraft/core/build/dist/js/productionLibrary"))
-    outputs.dir(layout.projectDirectory.dir("apps/web-viewer/.generated/titlemanager-core"))
-}
-
-val buildWebViewer = tasks.register<Exec>("buildWebViewer") {
-    group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Build the TitleManager web viewer against the generated shared core package."
-    dependsOn(installWebViewer, copyWebViewerCore)
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine(npmCommand, "run", "build:no-prepare", "--", "--emptyOutDir")
-
-    inputs.files(fileTree("apps/web-viewer/src"), "apps/web-viewer/index.html", "apps/web-viewer/tsconfig.json", "apps/web-viewer/vite.config.ts")
-    inputs.dir(layout.projectDirectory.dir("apps/web-viewer/.generated/titlemanager-core"))
-    outputs.dir(layout.projectDirectory.dir("apps/web-viewer/dist"))
-}
-
 val website = layout.projectDirectory.dir("website")
 val installDocsSite = tasks.register<Exec>("installDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
@@ -363,9 +326,8 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
 
 val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Build and verify the Astro site, Viewer, plugin manual and release downloads."
+    description = "Build and verify the Astro site, plugin manual and release downloads."
     dependsOn(installDocsSite, "copyDocsSiteCore", syncApiReferenceDocs, "preparePluginReleaseJar")
-    dependsOn(":testing:hud-simulation:prepareHudPreview")
     workingDir = website.asFile
     commandLine("bun", "run", "build:release")
 
@@ -390,7 +352,6 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     inputs.dir("testing/hud-client/src/jsMain/resources")
     inputs.dir("testing/hud-client/build/compileSync/js/main/productionExecutable/kotlin")
     inputs.dir(layout.buildDirectory.dir("docs/api"))
-    inputs.dir(layout.buildDirectory.dir("docs/hud-preview"))
     inputs.file(layout.buildDirectory.file("release-assets/TitleManager-$hudVersion.jar"))
     inputs.file(layout.buildDirectory.file("distributions/titlemanager-browser-${project.version}.zip"))
     outputs.dir(layout.buildDirectory.dir("pages"))
@@ -399,25 +360,11 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     outputs.file(website.file("src/generated/hud-chat.json"))
 }
 
-val auditWebViewer = tasks.register<Exec>("auditWebViewer") {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Audit production dependencies for the TitleManager web viewer."
-    dependsOn(installWebViewer)
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine(npmCommand, "audit", "--omit=dev", "--audit-level=moderate")
-}
-
-val checkWebViewer = tasks.register("checkWebViewer") {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Build and audit the TitleManager web viewer."
-    dependsOn(buildWebViewer, auditWebViewer)
-}
-
 tasks.named("check") {
     dependsOn(checkArchitecture)
     dependsOn(publicModules.map { "$it:checkKotlinAbi" })
     dependsOn(validateSupportedMinecraftVersions)
-    dependsOn(checkWebViewer, buildDocsSite)
+    dependsOn(buildDocsSite)
 }
 
 tasks.register<Exec>("loadTest") {

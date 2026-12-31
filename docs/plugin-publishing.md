@@ -65,7 +65,7 @@ Edit [the shared description](marketplace/listing.md). CI prepares **listing-pre
 
 Extract the artifact and open **index.html**. Use **Show stills** to check the first frame of each animation. The preview uses local files. Review the text, timing and framing of each display at mobile and desktop widths. Check the banner and project logo separately.
 
-The [capture script](../scripts/capture-listings.cjs) steps through the five examples in the [homepage hero](../website/src/pages/index.astro) using a local website build. The website uses the shared Viewer HUD renderer and its own [item and player textures](../website/src/lib/minecraft-assets.ts). Each GIF keeps all 100 positions in its eight-second scene. The sky stays at the opening light so the loop restarts smoothly. Append `--moving-sky` to the capture command to include the full daylight changes. These are simulated previews.
+The [capture script](../scripts/capture-listings.cjs) steps through the five examples in the [homepage hero](../website/src/pages/index.astro) using a local website build. The website uses the same HUD renderer as local capture and its own [item and player textures](../website/src/lib/minecraft-assets.ts). Each GIF keeps all 100 positions in its eight-second scene. The sky stays at the opening light so the loop restarts smoothly. Append `--moving-sky` to the capture command to include the full daylight changes. These are simulated previews.
 
 | Editor | File |
 | --- | --- |

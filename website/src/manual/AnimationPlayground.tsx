@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react"
-import AnimationPreview from "./AnimationPreview"
+import AnimationPreview, { defaultLimits } from "./AnimationPreview"
+
+const fields = [
+  ["maxInputCharacters", "Maximum input characters"],
+  ["maxLines", "Maximum lines"],
+  ["maxFrames", "Maximum frames"],
+  ["maxOutputCharacters", "Maximum output characters"],
+] as const
 
 const examples = [
   {
@@ -27,6 +34,29 @@ const examples = [
 export default function AnimationPlayground() {
   const [text, setText] = useState(examples[0].text)
   const [scale, setScale] = useState(50)
+  const [limits, setLimits] = useState(defaultLimits)
+  const [error, setError] = useState("")
+  async function importTimeline(file: File) {
+    try {
+      if (file.size > 2_000_000) throw Error()
+      const data = JSON.parse(await file.text())
+      if (typeof data.text !== "string" || data.text.length > defaultLimits.maxInputCharacters)
+        throw Error()
+      const next = { ...defaultLimits }
+      for (const [key] of fields) {
+        const value = data.limits?.[key]
+        if (Number.isSafeInteger(value) && value >= 1) next[key] = Math.min(value, next[key])
+      }
+      setLimits(next)
+      setText(data.text)
+      setScale(clampScale(data.timingScale))
+      setError("")
+    } catch {
+      setError(
+        "Choose a timeline JSON file up to 2 MB with up to 10,000 characters of animation text.",
+      )
+    }
+  }
   const lineCount = useMemo(() => text.split("\n").length, [text])
   const characterCount = text.length
 
@@ -62,12 +92,43 @@ export default function AnimationPlayground() {
           ))}
         </div>
 
+        <details>
+          <summary>Preview safety limits</summary>
+          {fields.map(([key, label]) => (
+            <label key={key} className="tm-animation-playground__field">
+              {label}
+              <input
+                type="number"
+                min={1}
+                max={defaultLimits[key]}
+                value={limits[key]}
+                onChange={(event) => {
+                  const value = Math.trunc(event.target.valueAsNumber) || 1
+                  setLimits({ ...limits, [key]: Math.min(defaultLimits[key], Math.max(1, value)) })
+                }}
+              />
+            </label>
+          ))}
+        </details>
+        <label className="tm-animation-playground__field">
+          Import timeline JSON
+          <input
+            type="file"
+            accept=".json,application/json"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (file) void importTimeline(file)
+              event.target.value = ""
+            }}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
         <p className="tm-animation-playground__meta">
           {characterCount} characters · {lineCount} {lineCount === 1 ? "line" : "lines"}
         </p>
       </div>
 
-      <AnimationPreview title="Live preview" text={text} scale={scale} />
+      <AnimationPreview controls limits={limits} title="Live preview" text={text} scale={scale} />
     </section>
   )
 }

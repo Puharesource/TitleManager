@@ -1,7 +1,7 @@
-# Website, Viewer and automation checks
+# Website and automation checks
 
 Run from the repository root. CI and local checks use the same commands.
-Use Python 3, Node 26 and Bun 1.5.0. The Viewer also requires JDK 25.
+Use Python 3, Node 26 and Bun 1.5.0.
 
 ```sh
 python3 -m venv build/native-tools
@@ -10,7 +10,7 @@ python -m pip install -r scripts/doctor/requirements.txt
 (cd website && bun install --frozen-lockfile)
 python scripts/doctor/test_native.py
 python scripts/doctor/native.py -- .github/workflows/ci.yml scripts/test-hud-skill.sh
-python scripts/doctor/native.py -- website apps/web-viewer .github/hud-limits.json
+python scripts/doctor/native.py -- website .github/hud-limits.json
 ```
 
 The [pinned packages](requirements.txt) supply actionlint 1.7.12,
@@ -22,17 +22,13 @@ line diagnostics, and exercise a malformed Astro template.
 Pass exact repository paths after `--`. The `--all` option checks tracked files
 and cannot be combined with `--fix`.
 Include deletions and both sides of renames for project checks. The
-`website` and `apps/web-viewer` directory names can also select those
-projects when a shared dependency changes.
+`website` directory name can also select the site when a shared dependency changes.
 
 - Workflows, shell scripts and Python files get file-level checks. Changes
   to the HUD comparison script, tests or thresholds run the comparison suite.
 - Website changes run `bun run check` with Astro, Vite+ formatting, lint,
   type checks and template analysis. The [Docs workflow](../../.github/workflows/docs.yml)
   retains the full browser tests, build and snippet verification.
-- Viewer changes rerun Gradle's `buildWebViewer` against the generated
-  Kotlin/JS library, including `tsc --noEmit` and Vite. Keep the existing
-  Astro manual and packaged schema verification in [CI](../../.github/workflows/ci.yml).
 
 Exit 0 means the selected checks succeeded or the scanner explicitly reported
 no applicable checks. Exit 1 means a check failed. Exit 2 reports a usage
