@@ -175,7 +175,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     private val animationParser get() = runtime.animationParser
     internal fun icons() = miniMessageAnimations.icons(this)
     internal val namedStyles get() = miniMessageAnimations.namedStyles
-    internal val countdowns get() = if (advancedConfiguration.usingConfig) plugin.countdowns else null
+    internal val countdowns get() = plugin.activeCountdowns
+    internal fun countdownDefinition(name: String) = runtime.configuration.run {
+        if (requestsEnabled) countdownsConfiguration.definitions[name] else null
+    }
     internal val actionbarConfiguration get() = runtime.configuration.actionbarConfiguration
     private val advancedConfiguration get() = runtime.advancedConfiguration
     private val scoreboardConfiguration get() = runtime.configuration.scoreboardConfiguration

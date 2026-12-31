@@ -86,6 +86,8 @@ class ConfigurationManager private constructor(
     internal val namedStyles: NamedStyles
     internal val retiredAdvancedSettings: List<String>
     internal val global: GlobalConfiguration?
+    internal val apiOnly get() = global?.mode == InstalledMode.API_ONLY
+    internal val requestsEnabled get() = advancedConfiguration.usingConfig || apiOnly
     val advancedConfiguration: AdvancedConfiguration
     val playerListConfiguration: PlayerListConfiguration
     internal val placeholderFile: String
@@ -152,7 +154,7 @@ class ConfigurationManager private constructor(
         }
         placeholderConfiguration.sourceFile = placeholderFile
         placeholderConfiguration.transformations = transformations
-        namedStyles = NamedStyles(dataFolder, advanced, ::settings)
+        namedStyles = NamedStyles(dataFolder, advanced) { settings(document(it)) }
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
         val mode = TextMode.valueOf(advancedConfiguration.textFormat.name)
@@ -245,8 +247,12 @@ class ConfigurationManager private constructor(
     }
 
     internal val allBossBarDisplays get() = buildList {
-        addAll(bossBarsConfiguration.allDisplays)
-        addAll(welcomes?.bossBars.orEmpty())
+        if (apiOnly) {
+            bossBarsConfiguration.allDisplays.filterTo(this) { it.bar.type != BossBarType.PERSISTENT }
+        } else {
+            addAll(bossBarsConfiguration.allDisplays)
+            addAll(welcomes?.bossBars.orEmpty())
+        }
         fun collect(entry: AnnouncementEntry) {
             entry.message.bossBar?.let { add(it.displays.base) }
         }
@@ -274,7 +280,7 @@ class ConfigurationManager private constructor(
         settings(file).decodeSettings<T>()
     }
 
-    private fun readSidebar(file: Path): SidebarSource {
+    private fun readSidebar(file: Document): SidebarSource {
         val source = readSource(file)
         val fields = source.mapping()
         if (global == null || "rows" in fields || "content" in fields) return SidebarSource(source)
@@ -286,24 +292,45 @@ class ConfigurationManager private constructor(
         return SidebarSource(SourceValue.Mapping(source.location, fields + ("rows" to rows)))
     }
 
-    private fun readSource(file: Path) = YamlReader.read(file.name, sources.read(file)).also { readExtensions(file.name, it) }
+    private class Document(val name: String, val text: String)
+
+    private fun document(file: Path) = Document(file.name, sources.read(file))
+
+    // Keep requests available without silently installing example messages, bars or schedules.
+    private fun absentDocument(path: String) = Document(
+        path,
+        when (path) {
+            GRADIENTS_CONFIGURATION_FILE_NAME -> resourceProvider.readDefaultConfiguration(path)
+            SCOREBOARD_CONFIGURATION_FILE_NAME -> "enabled: false\nrows: []"
+            PLAYER_LIST_CONFIGURATION_FILE_NAME, ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> "enabled: false"
+            else -> "{}"
+        },
+    )
+
+    private fun readSource(file: Document) = YamlReader.read(file.name, file.text).also { readExtensions(file.name, it) }
 
     private fun readExtensions(name: String, source: SourceValue) {
         if ("extensions" in source.mapping()) sections[name] = ExtensionSettings(source, engine)
     }
 
-    private fun settings(file: Path): SourceValue.Mapping {
-        val root = readSettingsYaml(file.name, sources.read(file))
+    private fun settings(file: Document): SourceValue.Mapping {
+        val root = readSettingsYaml(file.name, file.text)
         if ("extensions" !in root.entries) return root
         readExtensions(file.name, root)
         return SourceValue.Mapping(root.location, root.entries - "extensions")
     }
 
-    private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Path) -> T): T {
+    private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Document) -> T): T {
         try {
             ensureDataFolderExists()
 
             val configurationFile = dataFolder.resolve(path)
+
+            if (path != ConfigurationFiles.GLOBAL_FILE_NAME && apiOnly && path !in inputs.supplied &&
+                (!configurationFile.exists() || configurationFile.isEmptyConfiguration())
+            ) {
+                return decode(absentDocument(path))
+            }
 
             if (!configurationFile.exists()) {
                 configurationFile.createFile()
@@ -313,7 +340,7 @@ class ConfigurationManager private constructor(
                 resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy)
             }
 
-            return decode(configurationFile)
+            return decode(document(configurationFile))
         } catch (exception: ConfigurationException) {
             throw exception
         } catch (exception: Exception) {

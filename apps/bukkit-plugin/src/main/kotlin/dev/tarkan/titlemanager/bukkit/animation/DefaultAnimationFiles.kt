@@ -16,6 +16,12 @@ internal object DefaultAnimationFiles {
         "right-to-left.txt",
     )
 
+    fun bundled(openResource: (String) -> InputStream?, legacy: Boolean) = FILE_NAMES.associate { fileName ->
+        val path = resourcePath(fileName, legacy)
+        fileName.removeSuffix(".txt") to checkNotNull(openResource(path)) { "Missing default animation resource: $path" }
+            .bufferedReader().use { it.readText() }
+    }
+
     fun copyMissingTo(dataFolder: Path, openResource: (String) -> InputStream?, legacy: Boolean = false): Path {
         val animationsFolder = dataFolder.resolve(ANIMATIONS_DIRECTORY_NAME)
         animationsFolder.createDirectories()
@@ -26,7 +32,7 @@ internal object DefaultAnimationFiles {
                 continue
             }
 
-            val resourcePath = if (legacy) "LegacyAnimations/$fileName" else resourcePath(fileName)
+            val resourcePath = resourcePath(fileName, legacy)
             openResource(resourcePath)?.use { defaultAnimationStream ->
                 target.outputStream().use(defaultAnimationStream::transferTo)
             } ?: error("Missing default animation resource: $resourcePath")
@@ -35,5 +41,5 @@ internal object DefaultAnimationFiles {
         return animationsFolder
     }
 
-    private fun resourcePath(fileName: String): String = "$DEFAULT_ANIMATION_RESOURCE_DIRECTORY/$fileName"
+    private fun resourcePath(fileName: String, legacy: Boolean): String = if (legacy) "LegacyAnimations/$fileName" else "$DEFAULT_ANIMATION_RESOURCE_DIRECTORY/$fileName"
 }

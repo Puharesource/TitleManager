@@ -59,6 +59,7 @@ class IndependentRuntimesTest {
         try {
             val healthy = start("Healthy")
             val broken = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            broken.dataFolder.resolve("config.yml").writeText("schemaVersion: 1\ngeneral: {checkForUpdates: true}")
             broken.updateClientFactory = { error("Unavailable client") }
             val failure = assertFailsWith<IllegalStateException> { server.pluginManager.enablePlugin(broken) }
             assertEquals("Unavailable client", failure.message)

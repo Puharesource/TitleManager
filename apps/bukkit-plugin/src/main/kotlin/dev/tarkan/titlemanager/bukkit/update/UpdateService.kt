@@ -14,7 +14,7 @@ class UpdateService(
     private val plugin: TitleManagerPlugin,
     @Volatile private var advancedConfiguration: AdvancedConfiguration,
     private val coroutineScopeManager: CoroutineScopeManager,
-    private val updateClient: UpdateClient,
+    private val updateClient: Lazy<UpdateClient>,
 ) {
     private val latestVersionReference = AtomicReference<String?>(null)
 
@@ -43,18 +43,19 @@ class UpdateService(
             return
         }
 
+        val client = updateClient.value
         check = coroutineScopeManager.scope.launch(Dispatchers.IO) {
-            runInterruptible { refresh() }
+            runInterruptible { if (enabled) refresh(client) }
         }
     }
 
     fun refresh() {
-        if (!enabled) {
-            return
-        }
+        if (enabled) refresh(updateClient.value)
+    }
 
+    private fun refresh(client: UpdateClient) {
         try {
-            latestVersionReference.set(updateClient.latestVersion(currentVersion).takeIf { it.isNotBlank() })
+            latestVersionReference.set(client.latestVersion(currentVersion).takeIf { it.isNotBlank() })
         } catch (exception: IOException) {
             plugin.logger.warning("Failed to check for TitleManager updates: ${exception.message}")
         }
