@@ -34,6 +34,8 @@ The [Java example](../../scripts/contracts/consumer/sidebar/src/jvmMain/java/Jav
 
 ## Connect a host
 
+Implementing delivery requires [experimental opt-in](../../docs/contracts.md#choose-an-extension-point). Building or sampling a Definition needs none.
+
 Register a `SidebarDelivery` under `Sidebars.delivery`. If it can replace, style and hide scores, also register the `CustomSidebarValues` marker under `Sidebars.customValues` with a per-connection probe. Use `Sidebars(platform).show(player, design, elapsedMillis, inputs)` for explicit requests. Check every returned `Support` diagnostic.
 
 - Only full value support enables custom formatting. Otherwise the row uses its complete authored fallback, or joins the label and value with a space. Empty columns add no separator. Native scores stay visible. Affected previews carry a warning and the server reports degraded support with the probe reason.

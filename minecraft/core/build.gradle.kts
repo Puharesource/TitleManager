@@ -138,15 +138,15 @@ val verifyJsPackageMetadata = tasks.register("verifyJsPackageMetadata") {
         }
         require(
             "export declare class OklchColor" in typeDefinitions &&
-                "parseColor(color: string): OklchColor" in typeDefinitions &&
-                "parseColorRgb(color: string): number" in typeDefinitions &&
-                "parseLegacyHexColorRgb(color: string): number" in typeDefinitions,
+                "export declare function parseColor(color: string): OklchColor" in typeDefinitions &&
+                "export declare function parseColorRgb(color: string): number" in typeDefinitions &&
+                "export declare function parseHexColorRgb(color: string): number" in typeDefinitions,
         ) {
             "Generated JS package must expose general text colors and strict hexadecimal parsing."
         }
         require(
-            "createGradient(colors: Array<string>, colorSpace: string): GradientSampler" in typeDefinitions &&
-                "export declare class GradientSampler" in typeDefinitions &&
+            "GradientSampler" !in typeDefinitions &&
+                "export declare class Gradient" in typeDefinitions &&
                 "sampleRgb(position: number): number" in typeDefinitions,
         ) {
             "Generated JS package must expose the shared gradient sampler."

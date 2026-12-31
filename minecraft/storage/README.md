@@ -1,5 +1,7 @@
 # Player storage on the JVM
 
+The storage adapter and its worker require [experimental opt-in](../../docs/contracts.md#choose-an-extension-point).
+
 For a Title alone, omit storage entirely. The [Arena example](../../scripts/contracts/embedded/README.md) runs without database files or a driver. To persist player choices with your own backend, add the BOM-aligned `dev.tarkan.titlemanager:minecraft-storage` library. Its [external Java consumer](../../scripts/contracts/consumer/storage/src/main/java/Storage.java) uses just the Kotlin standard library and annotations at runtime.
 
 Implement `PlayerStore<P, H>` with your immutable preference type `P` and your Welcome history snapshot `H`. Read both in one `load` by stable player identity. Supply defaults and an empty map for a new player. Save the whole preference snapshot per player and a separate history per player and Welcome context. Construct the persistence worker once per runtime.

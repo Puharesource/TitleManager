@@ -54,9 +54,11 @@ The installed service selects Title capabilities separately from the other displ
 
 ## Bind a connection in a separate host
 
+Embedded construction requires [experimental opt-in](../../../docs/contracts.md#choose-an-extension-point). The installed service above is stable.
+
 See [Arena](../../../scripts/contracts/embedded/README.md) for a complete Java plugin with private packaging, disconnect cleanup, rollback and opt-in Paper verification.
 
-Use `dev.tarkan.titlemanager:bukkit-titles` with a server-provided Bukkit API. This small JVM artifact depends on Minecraft Platform, Text and Kotlin. It starts no jobs and registers no services. Use one binding per connection on its execution owner. Import `dev.tarkan.titlemanager.bukkit.titles.BukkitTitles`.
+Use `dev.tarkan.titlemanager:bukkit-titles` with a server-provided Bukkit API. This small JVM artifact depends on Minecraft Platform, Text, the opt-in annotations and Kotlin. It starts no jobs and registers no services. Use one binding per connection on its execution owner. Import `dev.tarkan.titlemanager.bukkit.titles.BukkitTitles`.
 
 ```kotlin
 val titles = BukkitTitles(player)

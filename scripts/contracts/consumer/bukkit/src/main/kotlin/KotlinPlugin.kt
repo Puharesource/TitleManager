@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.bossBar
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
+import dev.tarkan.titlemanager.engine.color.Gradient
 import dev.tarkan.titlemanager.engine.placeholder.Expression
 import dev.tarkan.titlemanager.engine.placeholder.ExpressionParser
 import dev.tarkan.titlemanager.engine.placeholder.Literal
@@ -57,7 +58,7 @@ fun checkIcon() {
 }
 
 fun checkGradient() {
-    val gradient = TitleManagerCoreApi.createGradient(arrayOf("#000000", "#ffffff"), "OKLCH Long")
+    val gradient = Gradient(arrayOf("#000000", "#ffffff"), "OKLCH Long")
     check(gradient.sampleRgb(.5) == 0x636363)
 }
 

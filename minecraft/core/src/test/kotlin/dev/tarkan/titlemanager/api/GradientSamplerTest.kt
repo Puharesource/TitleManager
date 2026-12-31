@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.api
 
+import dev.tarkan.titlemanager.engine.color.Gradient
+import dev.tarkan.titlemanager.engine.color.parseColorRgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -8,14 +10,14 @@ class GradientSamplerTest {
     @Test
     fun `mapping near blue keeps the highest chroma that fits in sRGB`() {
         // Red leaves and re-enters gamut before green reaches zero at C = 0.3116701768.
-        assertEquals(0x0100fd, TitleManagerCoreApi.parseColorRgb("oklch(.45 .312 264.1)"))
+        assertEquals(0x0100fd, parseColorRgb("oklch(.45 .312 264.1)"))
     }
 
     @Test
     fun `RGB rounds each operation to single precision before truncating channels`() {
         val green = "#00ff00"
         for (red in listOf("#ff0000", "oklch(62.795536% .2576833 29.23388)")) {
-            val gradient = TitleManagerCoreApi.createGradient(arrayOf(red, green), "RGB")
+            val gradient = Gradient(arrayOf(red, green), "RGB")
             assertEquals(0xa95500, gradient.sampleRgb(1.0 / 3))
             val text = TitleManagerCoreApi.formatLegacyGradient("[$red,$green]ABC")
             assertEquals("§x§f§f§0§0§0§0A§x§a§9§5§5§0§0B§x§5§4§a§a§0§0C", text)
@@ -24,7 +26,7 @@ class GradientSamplerTest {
 
     @Test
     fun `angle conversion preserves equal hue and half turn ties`() {
-        fun sample(mode: String, from: String, to: String, position: Double) = TitleManagerCoreApi.createGradient(
+        fun sample(mode: String, from: String, to: String, position: Double) = Gradient(
             arrayOf("oklch(.7 .1 $from)", "oklch(.7 .1 $to)"),
             mode,
         ).sampleRgb(position)
@@ -51,7 +53,7 @@ class GradientSamplerTest {
     // Reference samples from Color.js 0.7.1 with chroma reduced to the sRGB boundary at fixed L and h.
     @Test
     fun `OKLCH maps samples after interpolating across mixed stops`() {
-        val gradient = TitleManagerCoreApi.createGradient(arrayOf("#ff0000", "oklch(.6 .5 30)", "#bbbbbb"), "OKLCH")
+        val gradient = Gradient(arrayOf("#ff0000", "oklch(.6 .5 30)", "#bbbbbb"), "OKLCH")
         // Mapping the middle stop to #ee1300 before interpolation would give #de7f70 at 75%.
         assertEquals(
             listOf(0xff0000, 0xf60c00, 0xee1300, 0xff624e, 0xbbbbbb),
@@ -61,7 +63,7 @@ class GradientSamplerTest {
 
     @Test
     fun `shorter and longer OKLCH paths wrap at zero and handle equal hues and half turns`() {
-        fun sample(mode: String, from: Int, to: Int, position: Double) = TitleManagerCoreApi.createGradient(
+        fun sample(mode: String, from: Int, to: Int, position: Double) = Gradient(
             arrayOf("oklch(.7 .1 $from)", "oklch(.7 .1 $to)"),
             mode,
         ).sampleRgb(position)
@@ -82,37 +84,37 @@ class GradientSamplerTest {
     @Test
     fun `each neutral fade holds the adjacent colored hue even on the longer path`() {
         for (mode in listOf("OKLCH", "OKLCH Long")) {
-            val gradient = TitleManagerCoreApi.createGradient(
+            val gradient = Gradient(
                 arrayOf("oklch(.5 0 90)", "oklch(.7 .1 0)", "#808080"),
                 mode,
             )
             assertEquals(0x9a747f, gradient.sampleRgb(.25))
             assertEquals(0xaa838e, gradient.sampleRgb(.75))
-            val grayscale = TitleManagerCoreApi.createGradient(arrayOf("#000000", "#ffffff"), mode)
+            val grayscale = Gradient(arrayOf("#000000", "#ffffff"), mode)
             assertEquals(0x636363, grayscale.sampleRgb(.5))
         }
     }
 
     @Test
     fun `sampling includes the exact last stop even after an extreme out-of-gamut stop`() {
-        val gradient = TitleManagerCoreApi.createGradient(arrayOf("oklch(.5 1e308 200)", "#0000ff"), "OKLCH")
+        val gradient = Gradient(arrayOf("oklch(.5 1e308 200)", "#0000ff"), "OKLCH")
         assertEquals(0x0000ff, gradient.sampleRgb(1.0))
     }
 
     @Test
     fun `RGB and HSL comparisons use the existing rounding and hue rules with either notation`() {
         val stops = arrayOf("oklch(62.795536% .2576833 29.23388)", "#0000ff", "#00ff00")
-        val rgb = TitleManagerCoreApi.createGradient(stops, "RGB")
+        val rgb = Gradient(stops, "RGB")
         assertEquals(0x7f007f, rgb.sampleRgb(.25))
         assertEquals(0x00ff00, rgb.sampleRgb(1.0))
-        assertEquals(0xff00ff, TitleManagerCoreApi.createGradient(stops, "HSL").sampleRgb(.25))
-        assertEquals(0x00ff00, TitleManagerCoreApi.createGradient(stops, "HSL Long").sampleRgb(.25))
+        assertEquals(0xff00ff, Gradient(stops, "HSL").sampleRgb(.25))
+        assertEquals(0x00ff00, Gradient(stops, "HSL Long").sampleRgb(.25))
     }
 
     @Test
     fun `sampler clamps finite positions and rejects non-finite ones in every color space`() {
         for (mode in listOf("RGB", "HSL", "HSL Long", "OKLCH", "OKLCH Long")) {
-            val gradient = TitleManagerCoreApi.createGradient(arrayOf("#ff0000", "#0000ff"), mode)
+            val gradient = Gradient(arrayOf("#ff0000", "#0000ff"), mode)
             assertEquals(0xff0000, gradient.sampleRgb(-1.0))
             assertEquals(0x0000ff, gradient.sampleRgb(2.0))
             assertFailsWith<IllegalArgumentException> { gradient.sampleRgb(Double.NaN) }

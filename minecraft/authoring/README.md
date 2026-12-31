@@ -1,8 +1,12 @@
 # Validate a Minecraft design offline
 
+Custom readers, provider checks and extension decoders require [experimental opt-in](../../docs/contracts.md#choose-an-extension-point).
+
 `minecraft-authoring` accepts source documents supplied by the host. Add the [YAML adapter](../yaml/README.md) to parse documents or build [Sidebar Definitions](../sidebar/README.md) directly in code. No server, filesystem, provider lookup or player session is required. Call the validator when the design or evidence changes.
 
 ```kotlin
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.authoring.Severity
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.Sidebars
