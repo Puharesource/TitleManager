@@ -17,7 +17,7 @@ class ExtensionIdleTest {
                     rows: ['%{balance}']
             """.trimIndent(),
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 advanceTo(5)

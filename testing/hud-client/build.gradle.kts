@@ -30,16 +30,3 @@ kotlin {
         }
     }
 }
-
-// Serve the UMD modules directly from the loopback viewer.
-tasks.register<Sync>("viewerDistribution") {
-    from(tasks.named("compileProductionExecutableKotlinJs")) {
-        include("*.js")
-    }
-    from("src/jsMain/resources")
-    from(rootProject.file("website/public/img/titlemanager_logo.svg"))
-    from(rootProject.file("website/public/fonts/minecraft")) {
-        into("fonts")
-    }
-    into(layout.buildDirectory.dir("viewer"))
-}

@@ -17,7 +17,7 @@ class AnimationStallTest {
             "player-list.yml" to "header: '\${shine:[0;1;0][&3;&b]ABCDE}'\nfooter: '%{name}'\nupdateIntervalMilliseconds: 50",
             "scoreboard.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 join("Alice")
                 join("Bob")
@@ -44,7 +44,7 @@ class AnimationStallTest {
             "animations/left-to-right.txt" to asset,
             "player-list.yml" to "header: '\${left-to-right}'\nfooter: '<gold>\${text_write:%{name}}</gold>'\nupdateIntervalMilliseconds: 50",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 join("Alice")
                 advanceTo(1)
@@ -68,7 +68,7 @@ class AnimationStallTest {
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
             "player-list.yml" to "header: 'Hi \${motion:[steps=split+sparkle,ticks=2,hold=20]%{name}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 100",
         )
-        withViewerFiles(inputs) { folder ->
+        withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 join("Alice")
                 join("Steve")
@@ -91,7 +91,7 @@ class AnimationStallTest {
             "player-list.yml" to "header: '\${fast}'\nfooter: Lobby\nupdateIntervalMilliseconds: 100",
             "scoreboard.yml" to "title: '\${fast}'\nrows: [{text: Row, value: '\${fast}'}]\nupdateIntervalMilliseconds: 100",
         )
-        withViewerFiles(inputs) { folder ->
+        withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 join("Alice")
                 fun headings() = client("Alice").run {
@@ -114,7 +114,7 @@ class AnimationStallTest {
 
     @Test
     fun `a personalized file selects its frame when Bukkit can read the player`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 api.sidebars.show(join("Alice"), "\${greeting}", emptyList())
                 advanceTo(1)
@@ -132,7 +132,7 @@ class AnimationStallTest {
     @Test
     fun `a slow Bukkit tick delivers only the current frame and keeps the original deadlines`() {
         for (lag in listOf(59800L, 400L)) {
-            val trace = withViewerFiles(files) { folder ->
+            val trace = withScenarioFiles(files) { folder ->
                 scenario("1.20.4", folder) {
                     api.playerLists.show(join("Alice"), "\${pulse}", "")
                     fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
@@ -155,7 +155,7 @@ class AnimationStallTest {
 
     @Test
     fun `a finished animation cannot restart an expired Actionbar or Title`() {
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 api.titles.show(alice, "\${pulse}", "Subtitle", Timing.default)
@@ -219,7 +219,7 @@ class AnimationStallTest {
 
     @Test
     fun `loops keep separate starts and finite frames skip to the same point during a stall`() {
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val pulse = "\${pulse}"
@@ -251,7 +251,7 @@ class AnimationStallTest {
 
     @Test
     fun `a process pause skips worker deadlines in a personalized loop and a finite message`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, pauseWorkersDuringLag = true) {
                 val alice = join("Alice")
                 api.playerLists.show(alice, $$"${pulse} %{name}", $$"${pulse}")
@@ -297,7 +297,7 @@ class AnimationStallTest {
                 "player-list.yml" to "updateIntervalMilliseconds: $interval",
                 "scoreboard.yml" to "updateIntervalMilliseconds: $interval",
             )
-            val trace = withViewerFiles(inputs) { folder ->
+            val trace = withScenarioFiles(inputs) { folder ->
                 scenario("1.20.4", folder) {
                     val alice = join("Alice")
                     val heading = "\${shine:[0;1;0][&3;&b]Animated}"

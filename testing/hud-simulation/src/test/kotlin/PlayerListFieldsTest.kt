@@ -14,7 +14,7 @@ class PlayerListFieldsTest {
     @Test
     fun `visibility and world changes update one field per affected viewer`() {
         val fields = "header: '%{name} %{safe-online}/%{online}'\nfooter: '%{world-online}'"
-        val trace = withViewerFiles(files + ("player-list.yml" to fields)) { folder ->
+        val trace = withScenarioFiles(files + ("player-list.yml" to fields)) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 join("Bob", returning = true)
@@ -47,7 +47,7 @@ class PlayerListFieldsTest {
             "animations/pulse.txt" to "[4]Blue\n[4]Gold\n",
         )
         for ((version, adapter) in listOf("1.20.4" to null, "1.20.4" to "nms-v1_20_R3", "1.8.8" to null)) {
-            val trace = withViewerFiles(inputs) { folder ->
+            val trace = withScenarioFiles(inputs) { folder ->
                 scenario(version, folder, adapter = adapter) {
                     join("Alice", returning = true)
                     join("Bob", returning = true)

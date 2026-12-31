@@ -306,7 +306,7 @@ Following CraftPlayer's Adventure overloads, construct
 `adventure$text` to the greeting. For `ClientboundTabListPacket(null, null)`,
 set both `adventure$header` and `adventure$footer` to the greeting. Write
 each packet separately. The JSON and NBT captures exercise both server
-serializers independently of the Viewer decoder.
+serializers independently of the Client decoder.
 
 ### Legacy strings
 
@@ -505,7 +505,7 @@ Both `net.minecraft.client.gui.font.AtlasGlyphProvider` and
 `net.minecraft.client.gui.font.PlayerGlyphProvider` use `GlyphInfo.simple(8)`.
 `com.mojang.blaze3d.font.GlyphInfo.getAdvance(boolean)` adds one pixel
 for bold. The browser check measures the 8 × 8 image and its advance
-separately. The Viewer draws original samples without bundling game assets.
+separately. Local capture uses the website’s bundled sample artwork.
 
 ```js
 const { createSerializer } = require("minecraft-protocol")

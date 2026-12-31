@@ -313,8 +313,8 @@ The initial configuration, players and world conditions together with the timed 
 **Replay**:
 A fresh run of a **Scenario** up to a chosen point in simulated time. The selected **Server version** generates its own **Packet stream** as the actions repeat.
 
-**Viewer**:
-The pre-release tool for inspecting a **Scenario**, its **Packet stream** and the resulting **HUD** for a simulated player.
+**HUD capture**:
+A local **Replay** for one player at a selected tick. It records **Diagnostics**, the **Packet stream**, **Client state** and a simulated image rendered by the website.
 
 **HUD preview**:
 An interactive demonstration of a **HUD design** on the TitleManager website. It shows a player's view using sample data or a recorded **Scenario**.

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { NamedGradient, core as api } from "../generated/hud.mjs"
 
 type TimelineFrame = {
@@ -19,10 +19,12 @@ type AnimationPreviewProps = {
   precision?: number
   separator?: string
   preset?: "left-to-right" | "right-to-left"
+  controls?: boolean
+  limits?: typeof defaultLimits
   autoplay?: boolean
 }
 
-const defaultLimits = {
+export const defaultLimits = {
   maxInputCharacters: 10_000,
   maxLines: 500,
   maxFrames: 2_000,
@@ -86,9 +88,11 @@ export default function AnimationPreview({
   precision = defaultGradientPrecision,
   separator = "",
   preset,
+  controls = false,
+  limits = defaultLimits,
   autoplay = true,
 }: AnimationPreviewProps) {
-  const frames = useMemo(
+  const result = useMemo(
     () =>
       createFrames({
         text,
@@ -100,30 +104,49 @@ export default function AnimationPreview({
         precision,
         separator,
         preset,
+        limits,
       }),
-    [text, scale, kind, label, gradient, colorSpace, precision, separator, preset],
+    [text, scale, kind, label, gradient, colorSpace, precision, separator, preset, limits],
   )
-  const totalMilliseconds = useMemo(() => calculateTotalMilliseconds(frames), [frames])
+  const frames = typeof result === "string" ? [] : result
+  const totalMilliseconds = calculateTotalMilliseconds(frames)
   const [elapsedMilliseconds, setElapsedMilliseconds] = useState(0)
-  const startedAt = useRef(0)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const end = Math.max(
+    0,
+    totalMilliseconds === null ? (frames.at(-1)?.startMilliseconds ?? 0) : totalMilliseconds - 1,
+  )
+  const download = useMemo(() => {
+    if (!controls || typeof result === "string" || !result.length) return null
+    const json = JSON.stringify(
+      { text, timingScale: scale, limits, totalMilliseconds, frames: result },
+      null,
+      2,
+    )
+    return "data:application/json;charset=utf-8," + encodeURIComponent(json)
+  }, [controls, result, text, scale, limits, totalMilliseconds])
 
   useEffect(() => {
-    startedAt.current = performance.now()
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches
+    setStartedAt(autoplay && !(controls && reduceMotion) ? performance.now() : null)
     setElapsedMilliseconds(0)
+  }, [autoplay, controls, result])
 
-    if (!autoplay || frames.length <= 1) {
-      return undefined
-    }
-
+  useEffect(() => {
+    if (startedAt === null || frames.length <= 1) return
     let request = 0
     const tick = (now: number) => {
-      setElapsedMilliseconds(previewTime(now, startedAt.current, totalMilliseconds))
+      setElapsedMilliseconds(previewTime(now, startedAt, totalMilliseconds))
       request = requestAnimationFrame(tick)
     }
-
     request = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(request)
-  }, [autoplay, frames, totalMilliseconds])
+  }, [startedAt, frames.length, totalMilliseconds])
+
+  function seek(position: number) {
+    setStartedAt(null)
+    setElapsedMilliseconds(position)
+  }
 
   const activeFrame = findFrame(frames, elapsedMilliseconds)
 
@@ -131,23 +154,60 @@ export default function AnimationPreview({
     <div className="tm-animation-preview">
       {title ? <div className="tm-animation-preview__title">{title}</div> : null}
       <div className="tm-animation-preview__output">
-        {activeFrame ? renderLegacySegments(activeFrame.text) : "No preview frames"}
+        {typeof result === "string"
+          ? result
+          : activeFrame
+            ? renderLegacySegments(activeFrame.text)
+            : "No preview frames"}
       </div>
       <div className="tm-animation-preview__status">
         {totalMilliseconds === null
           ? `${elapsedMilliseconds}ms`
           : `${elapsedMilliseconds}ms / ${totalMilliseconds}ms`}
       </div>
+      {download && (
+        <div className="tm-animation-playground__examples">
+          {frames.length > 1 && (
+            <>
+              <input
+                aria-label="Position in milliseconds"
+                type="range"
+                min={0}
+                max={end}
+                value={Math.min(end, elapsedMilliseconds)}
+                onChange={(event) => seek(event.target.valueAsNumber)}
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setStartedAt(startedAt === null ? performance.now() - elapsedMilliseconds : null)
+                }
+              >
+                {startedAt === null ? "Play" : "Pause"}
+              </button>
+              <button type="button" onClick={() => seek(0)}>
+                Restart
+              </button>
+            </>
+          )}
+          <a download="timeline.json" href={download}>
+            Download timeline JSON
+          </a>
+        </div>
+      )}
     </div>
   )
 }
 
 function createFrames(
   props: Required<
-    Pick<AnimationPreviewProps, "text" | "scale" | "kind" | "label" | "precision" | "separator">
+    Pick<
+      AnimationPreviewProps,
+      "text" | "scale" | "limits" | "kind" | "label" | "precision" | "separator"
+    >
   > &
     Pick<AnimationPreviewProps, "gradient" | "colorSpace" | "preset">,
-): TimelineFrame[] {
+): TimelineFrame[] | string {
   if (props.kind === "cycle") {
     return createCycleFrames(props)
   }
@@ -159,21 +219,13 @@ function createFrames(
   const result = api.createAnimationTimelineWithSafetyLimits(
     animationText,
     props.scale,
-    defaultLimits.maxInputCharacters,
-    defaultLimits.maxLines,
-    defaultLimits.maxFrames,
-    defaultLimits.maxOutputCharacters,
+    props.limits.maxInputCharacters,
+    props.limits.maxLines,
+    props.limits.maxFrames,
+    props.limits.maxOutputCharacters,
   )
 
-  if (!result.isSuccess) {
-    return [
-      {
-        startMilliseconds: 0,
-        endMilliseconds: null,
-        text: result.errors.map((error) => error.message).join("\n"),
-      },
-    ]
-  }
+  if (!result.isSuccess) return result.errors.map((error) => error.message).join("\n")
 
   return Array.from(result.frames, (frame) => ({
     startMilliseconds: frame.startMilliseconds,

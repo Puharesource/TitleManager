@@ -17,7 +17,7 @@ class NamedGradientTest {
                 precision: 4
                 colors: ["#000000", "#ffffff"]
         """.trimIndent()
-        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+        withScenarioFiles(mapOf("gradients.yml" to gradients)) { folder ->
             scenario("1.20.4", dataDirectory = folder) {
                 val alice = join("Alice")
                 api.playerLists.show(
@@ -50,7 +50,7 @@ class NamedGradientTest {
                 precision: 2
                 colors: ["#ff0000", "#0000ff"]
         """.trimIndent()
-        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+        withScenarioFiles(mapOf("gradients.yml" to gradients)) { folder ->
             scenario("1.20.4", dataDirectory = folder) {
                 join("Alice")
                 command("tm title msg Alice \${gradient:[0;500;0][ember]Go}")
@@ -72,7 +72,7 @@ class NamedGradientTest {
                 precision: 4
                 colors: ["#ff6a90", "oklch(80% .3 160)"]
         """.trimIndent()
-        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+        withScenarioFiles(mapOf("gradients.yml" to gradients)) { folder ->
             scenario("1.20.4", dataDirectory = folder) {
                 val alice = join("Alice")
                 api.playerLists.show(alice, "\${cycle:[0;200;0]aurora}Go", "\${gradient:[0;200;0][aurora]Go}")

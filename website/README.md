@@ -9,15 +9,15 @@ renderer and bundled assets in headless Chromium.
 
 ## Documentation and releases
 
-Astro builds the main guides, the [plugin manual](manual/introduction.mdx) and the [Viewer walkthrough](manual/web-viewer.mdx). Add a manual topic under `manual/` and register its ID in `prepare.ts`. Preserve existing heading IDs for bookmarks. The animation examples use the Kotlin/JS HUD bundle. The default configuration reference and HUD Designer downloads are generated during preparation.
+Astro builds the main guides, the [plugin manual](manual/introduction.mdx) and the [Animation Playground](manual/animation-playground.mdx). Add a manual topic under `manual/` and register its ID in `prepare.ts`. Preserve existing heading IDs for bookmarks. The animation examples use the Kotlin/JS HUD bundle. The default configuration reference and HUD Designer downloads are generated during preparation.
 
 From the repository root, `./gradlew buildDocsSite` stages the deployable site in `build/pages/`. Use `./gradlew bundleDocsSite` to build `build/distributions/titlemanager-docs-site-<version>.zip`. Serve the extracted directory at the root of a static HTTP server. The archive includes the old flat HTML filenames for servers without Cloudflare redirects. The public website uses the redirects in [stage-pages.ts](stage-pages.ts).
 
-Gradle supplies the current plugin JAR, Kotlin/JS libraries, API documentation, Viewer and replay data. Local development uses the checked-in browser libraries and links to the hosted sample. Both modes use the same Astro pages. The release build leaves the checked-in development bundles untouched.
+Gradle supplies the current plugin JAR, Kotlin/JS libraries and API documentation. Local development uses the checked-in browser libraries. Both modes use the same Astro pages. The release build leaves the checked-in development bundles untouched.
 
 ## Pages publication
 
-The Docs workflow checks pull requests and main. It builds the plugin, standalone Viewer, API references, browser ZIP and Maven repository together. The stable channel stays selected by default. To reproduce the publication checks, run from the repository root with Java 25, Node 26, Python 3 and Bun installed.
+The Docs workflow checks pull requests and main. It builds the plugin, API references, browser ZIP and Maven repository together. The stable channel stays selected by default. To reproduce the publication checks, run from the repository root with Java 25, Node 26, Python 3 and Bun installed.
 
 ```sh
 ./gradlew buildDocsSite syncPublicMavenRepository \
@@ -36,7 +36,7 @@ The plugin CLI checks the rendered configuration packages locally. The standalon
 
 The [TypeScript Shop example](src/lib/shop.ts) is both the displayed source and the module executed by the Sidebar guide. The strict site check covers its types. Playwright compares Alice and Bob at 175 ms against the JVM [reference frames](../scripts/contracts/sidebar.txt), steps backwards and checks the published browser ZIP against the module used by the release build. The Playground also uses this package to switch score capabilities without changing copied YAML. Live data, whole-configuration validation and Scenarios stay outside the website.
 
-The Pages artifact in `build/pages/` contains Astro, the standalone Viewer, plugin and browser downloads, HUD Designer packages, Minecraft fonts, API references and redirects. Run `bunx wrangler@4 pages dev ../build/pages` from this directory for a local preview. Only the gated workflow publishes it.
+The Pages artifact in `build/pages/` contains Astro, plugin and browser downloads, HUD Designer packages, Minecraft fonts, API references and redirects. Run `bunx wrangler@4 pages dev ../build/pages` from this directory for a local preview. Only the gated workflow publishes it.
 
 ## Development tools
 
@@ -79,7 +79,7 @@ sh website/import-plugin.sh
 
 Update version imports and the displayed revision together when changing releases. Run `bun run releases` from website to refresh the GitHub release snapshot. Review the diff before publishing. Release channels without a JAR remain unavailable. API and configuration files belong to their own build.
 
-The home illustration is original vector artwork from the approved First light sketch. The six other voxel landscapes are generated with `bun scenery.ts`. The existing TitleManager logo is unchanged. HUD typography uses the Viewer’s Minecraft font files and OFL license. The other fonts are self-hosted from Fontsource. Editor changes stay in memory while the page is open. The browser remembers the theme, documentation language, build tool and Minecraft version. No site code sends settings to an external service.
+The home illustration is original vector artwork from the approved First light sketch. The six other voxel landscapes are generated with `bun scenery.ts`. The existing TitleManager logo is unchanged. HUD typography uses the bundled Minecraft font files and OFL license. The other fonts are self-hosted from Fontsource. Editor changes stay in memory while the page is open. The browser remembers the theme, documentation language, build tool and Minecraft version. No site code sends settings to an external service.
 
 ## Plugin stats
 
@@ -89,7 +89,7 @@ The [stats page](https://titlemanager.tarkan.dev/stats/) reads the public [bStat
 
 The HUD uses unmodified PNGs from [mc-api](https://mc-api.bisai.dev/). Run `bun run assets` from the website directory to refresh the bundled textures. Review the PNGs and [manifest](public/minecraft/manifest.json) together. The manifest records the Minecraft version, source URLs and SHA-256 hashes. Builds and visitor previews read the local files without sending player names or edits to the API.
 
-The roster pairs all nine default Minecraft characters with their skins and includes a snapshot of Puharesource’s skin. Portraits use the face and outer layer of each texture. The asset refresh uses a fixed UUID for Puharesource. The spare hotbar items and roster are sample game state. TitleManager still controls the text, animations, display positions and progress bars. The website imports the HUD layout independently of the standalone viewer’s offline artwork.
+The roster pairs all nine default Minecraft characters with their skins and includes a snapshot of Puharesource’s skin. Portraits use the face and outer layer of each texture. The asset refresh uses a fixed UUID for Puharesource. The spare hotbar items and roster are sample game state. TitleManager still controls the text, animations, display positions and progress bars. The same assets and layout render [private captures](../testing/hud-simulation/SCENARIOS.md#capture-a-private-scenario).
 
 ## Compare simulated HUD frames
 

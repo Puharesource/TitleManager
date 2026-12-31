@@ -134,11 +134,13 @@ jobs:
         run: |
           mkdir -p build/github-release-assets
           cp build/release-assets/TitleManager-${{ steps.context.outputs.gradle_version }}.jar build/github-release-assets/
-          cp build/distributions/*.zip build/github-release-assets/
+          for archive in maven-repository browser api-reference docs-site; do
+            cp "build/distributions/titlemanager-${archive}-${TITLEMANAGER_JVM_VERSION}.zip" build/github-release-assets/
+          done
+          cp "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip" build/github-release-assets/
           cp build/release-assets/hud-designer/* build/github-release-assets/
           node website/scripts/schema-package.test.mjs "build/github-release-assets/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
           scripts/test-hud-skill.sh build/github-release-assets
-          scripts/test-hud-viewer.sh build/github-release-assets/titlemanager-viewer-${{ steps.context.outputs.gradle_version }}.zip
           python3 .github/scripts/write-checksums.py build/github-release-assets/*
 
       - name: Create snapshot tag if needed

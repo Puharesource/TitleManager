@@ -1,7 +1,7 @@
 # Modern API coverage
 
 All 17 targets below run the plugin with automatic selection and a matching
-client in tests and the viewer. Both 1.20.2 and 1.20.4 must select
+client in tests and local capture. Both 1.20.2 and 1.20.4 must select
 `bukkit-api` even with the direct module installed. Force that API to repeat
 the same scenario. The [Hello check](src/test/kotlin/TargetTest.kt) compares
 timings, title and subtitle bytes in order against independent captures.
@@ -11,7 +11,7 @@ The [formatting test](src/test/kotlin/FormattingDeliveryTest.kt) sends a bold
 RGB gradient to all four surfaces. Sidebar cases also exercise 15 rows,
 overflow rejection, duplicate suppression and cleanup.
 
-| Range | Viewer target | Reason for the case |
+| Range | Simulation target | Reason for the case |
 |---|---|---|
 | 1.17–1.17.1 | Spigot 1.17.1 | First split titles. Spigot chat actionbar with sender UUID and string scoreboard criteria |
 | 1.18–1.18.2 | 1.18.2 | Dedicated Paper actionbar and single-action roster before profile keys |

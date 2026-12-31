@@ -64,9 +64,9 @@ Minecraft 1.20.3 introduced score formatting. TitleManager checks whether the ru
 
 When the server cannot display a custom value, `fallback` replaces the entire row. Without a fallback, TitleManager joins the two nonempty sides with one space. A value alone gets no leading space. Keep the whole inline row short enough for the server’s text limit. On 1.12.2 it fits at most 32 UTF-16 units including colour codes. Check `/tm diagnostics` for formatting limitations.
 
-### Compare the two columns in the Viewer
+### Compare the two columns across versions
 
-Load the first example, set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these five positions in order.
+Use the first example in a [local Scenario](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md), set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these five positions in order.
 
 | Position | Paper 1.20.4 label | Right value | Paper 1.20.2 inline text | Score |
 | --- | --- | --- | --- | --- |

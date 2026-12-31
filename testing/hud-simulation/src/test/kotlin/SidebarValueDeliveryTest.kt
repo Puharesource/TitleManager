@@ -30,7 +30,7 @@ class SidebarValueDeliveryTest {
             """.trimIndent(),
         )
         fun accounts(alice: Double) = IntegrationResponses(mapOf("Alice" to alice, "Bob" to 20.0))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = accounts(10.0)) {
                 join("Alice")
                 join("Bob")

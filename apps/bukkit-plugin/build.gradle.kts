@@ -428,7 +428,7 @@ kotlin {
     jvmToolchain(25)
 }
 
-// Share the Viewer release matrix without pulling simulated servers into the plugin.
+// Share the simulation release matrix without pulling simulated servers into the plugin.
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
     source(rootProject.file("testing/hud-simulation/src/main/kotlin/Releases.kt"))
 }

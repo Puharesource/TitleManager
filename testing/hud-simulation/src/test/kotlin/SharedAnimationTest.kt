@@ -45,7 +45,7 @@ class SharedAnimationTest {
     fun `one set of frames serves every synchronized Player list and Sidebar`() {
         val inputs = mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")
         for (players in listOf(10, 1)) {
-            val trace = withViewerFiles(inputs) { folder ->
+            val trace = withScenarioFiles(inputs) { folder ->
                 scenario("1.20.4", folder) {
                     val names = (1..players).map { "Player$it" }
                     for (name in names) {
@@ -112,7 +112,7 @@ class SharedAnimationTest {
     fun `a common animation beside placeholders keeps both worlds and ranks private`() {
         val inputs = mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")
         val ranks = IntegrationResponses(ranks = mapOf("Alice" to "Guide", "Bob" to "Guest"))
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder, integrations = ranks) {
                 val heading = "\${pulse} %{name} %{world} %hud_rank%"
                 for ((name, world) in listOf("Alice" to "world", "Bob" to "island")) {
@@ -135,7 +135,7 @@ class SharedAnimationTest {
     fun `the last replaced or disconnected display releases its cycle and reload reads new frames`() {
         val path = "animations/pulse.txt"
         val inputs = mapOf(path to "[4]Blue\n[4]Gold\n")
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val frame = "\${pulse}"
                 val alice = join("Alice")

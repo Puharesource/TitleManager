@@ -130,7 +130,7 @@ class InstalledAnnouncementTest {
                     bossBar: {text: Gate, delay: 4t, duration: 4t}
             """.trimIndent(),
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             folder.resolve("animations").mkdirs()
             folder.resolve("animations/signal.txt").writeText("[0;20;0]Ready\n[0;20;0]Skip\n[0;20;0]Last")
             for (adapter in listOf(null, "nms-v1_20_R3")) {
@@ -182,7 +182,7 @@ class InstalledAnnouncementTest {
     @Test
     fun `optional network counts personalize a local group without expanding the audience`() {
         val files = mapOf("advanced.yml" to "usingConfig: false\nusingBungeeCord: true")
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 37)) {
                 val alice = join("Alice")
                 val bob = join("Bob")

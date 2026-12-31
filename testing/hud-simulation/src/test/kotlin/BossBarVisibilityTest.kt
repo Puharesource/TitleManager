@@ -21,7 +21,7 @@ class BossBarVisibilityTest {
     @Test
     fun `personal then newest targeted then server broadcasts reveal current underlying progress`() {
         val bars = "race: {type: timed, text: Race, duration: 100t, progress: remaining}"
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
@@ -59,7 +59,7 @@ class BossBarVisibilityTest {
             third: {text: Third, order: 30, type: controlled, mandatory: true}
         """.trimIndent()
         val files = settings(bars)
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 val urgent = bossBars.broadcast("urgent")
@@ -101,7 +101,7 @@ class BossBarVisibilityTest {
                 world_the_end: {enabled: false}
                 world_nether: {progress: 80}
         """.trimIndent()
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob", world = "world_nether")
@@ -138,7 +138,7 @@ class BossBarVisibilityTest {
             storm: {text: Storm, effects: {darkenSky: true}}
             greeting: {text: Hello, effects: {fog: true}}
         """.trimIndent()
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.9", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
@@ -193,7 +193,7 @@ class BossBarVisibilityTest {
             label: {text: '${'$'}{label}', type: timed, duration: 20t, progress: remaining}
         """.trimIndent()
         val files = settings(bars)
-        withViewerFiles(
+        withScenarioFiles(
             files + mapOf(
                 "boss-bars.yml" to "maxVisibleBars: 1\n" + files.getValue("boss-bars.yml"),
                 "animations/label.txt" to "[2]%{world|round:0}\n[2]Wait\n[2]Go",
@@ -225,7 +225,7 @@ class BossBarVisibilityTest {
             banner: {text: '${'$'}{label}', effects: {playMusic: true, fog: true}}
         """.trimIndent()
         val files = settings(bars) + ("animations/label.txt" to "[2]Ready\n[2]%{world|round:0}\n[2]Go")
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val storm = client("Alice").bossBars.first()
@@ -246,7 +246,7 @@ class BossBarVisibilityTest {
     @Test
     fun `hiding the newest targeted activation reveals the next one until a replacement starts`() {
         val bars = "race: {type: timed, text: Race, duration: 100t, progress: remaining}"
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
@@ -272,7 +272,7 @@ class BossBarVisibilityTest {
     fun `an invalid frame on reveal keeps the last valid fill for this player`() {
         val bars = "load: {text: Load, progress: '${'$'}{fill}', worlds: {arena: {enabled: false}}}"
         val files = settings(bars) + ("animations/fill.txt" to "[2]75\n[2]%{world}\n[2]20")
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 assertEquals(0.75f, client("Alice").bossBars.single().progress)
@@ -297,7 +297,7 @@ class BossBarVisibilityTest {
                 arena: {enabled: true, mandatory: true}
         """.trimIndent()
         val files = settings(bars)
-        withViewerFiles(files + ("boss-bars.yml" to "maxVisibleBars: 0\n" + files.getValue("boss-bars.yml"))) { folder ->
+        withScenarioFiles(files + ("boss-bars.yml" to "maxVisibleBars: 0\n" + files.getValue("boss-bars.yml"))) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 assertEquals(emptyList(), client("Alice").bossBars)

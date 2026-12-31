@@ -85,7 +85,7 @@ class HudDesignerReferenceTest {
         for (file in listOf("advanced.yml", "boss-bars.yml", "announcements.yml", "welcome-title.yml")) {
             assertContains(reference, "(../examples/boss-bars/$file)")
         }
-        assertContains(reference, "Show plugin Boss bar")
+        assertContains(reference, "`pluginBossBar`")
     }
 
     @Test
@@ -93,7 +93,7 @@ class HudDesignerReferenceTest {
         for (file in listOf("actionbar.yml", "welcome-actionbar.yml", "announcements.yml", "animations/status.txt")) {
             assertContains(reference, "(../examples/actionbar/$file)")
         }
-        assertContains(reference, "Suspend Actionbar output")
+        assertContains(reference, "`actionbarSuspended`")
     }
 
     @Test

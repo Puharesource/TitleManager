@@ -33,7 +33,7 @@ class DueUpdatesTest {
 
     @Test
     fun `same deadline updates survive cancellation of a peer and stay quiet between frames`() {
-        val trace = withViewerFiles(mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")) { folder ->
+        val trace = withScenarioFiles(mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")) { folder ->
             scenario("1.20.4", folder) {
                 val text = "\${pulse}"
                 for (name in listOf("Alice", "Bob", "Carol")) {

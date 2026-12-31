@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -24,7 +24,7 @@ class BossBarApiTest {
 
     @Test
     fun `a personal definition covers an active broadcast for just that viewer until closed`() {
-        withViewerFiles(settings()) { folder ->
+        withScenarioFiles(settings()) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val owner = MockBukkit.createMockPlugin("Quest")
@@ -50,7 +50,7 @@ class BossBarApiTest {
 
     @Test
     fun `a programmatic personal timer reveals the controlled broadcast on its original clock`() {
-        withViewerFiles(settings()) { folder ->
+        withScenarioFiles(settings()) { folder ->
             scenario("1.9", folder) {
                 val alice = join("Alice")
                 val owner = MockBukkit.createMockPlugin("Shop")
@@ -80,7 +80,7 @@ class BossBarApiTest {
 
     @Test
     fun `disabling one owner drops all its effects and sessions without disturbing the other owner`() {
-        withViewerFiles(settings()) { folder ->
+        withScenarioFiles(settings()) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val shop = MockBukkit.createMockPlugin("Shop")
@@ -107,7 +107,7 @@ class BossBarApiTest {
 
     @Test
     fun `Java edits while covered survive until replacement and stale edits and closes are ignored`() {
-        withViewerFiles(settings()) { folder ->
+        withScenarioFiles(settings()) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val shop = MockBukkit.createMockPlugin("Shop")
@@ -142,7 +142,7 @@ class BossBarApiTest {
     @Test
     fun `a Java personal bar accepts revised settings on reload while keeping its edits and original deadline`() {
         val definition = "progress: {type: timed, text: Hunt, duration: 1s, progress: remaining}"
-        withViewerFiles(settings(definition)) { folder ->
+        withScenarioFiles(settings(definition)) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val guide = MockBukkit.createMockPlugin("Guide")
@@ -170,7 +170,7 @@ class BossBarApiTest {
 
     @Test
     fun `invalid requests never replace a valid bar or widen the audience`() {
-        withViewerFiles(settings()) { folder ->
+        withScenarioFiles(settings()) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")

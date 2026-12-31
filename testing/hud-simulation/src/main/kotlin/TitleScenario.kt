@@ -280,7 +280,7 @@ class Scenario internal constructor(
     }
 
     internal fun reload(inputs: Map<String, String>) {
-        val files = ViewerFiles(plugin.dataFolder)
+        val files = ScenarioFiles(plugin.dataFolder)
         // Replace just the editable files inside this disposable plugin directory.
         files.read().keys.forEach { check(plugin.dataFolder.resolve(it).delete()) }
         files.initialize(inputs)

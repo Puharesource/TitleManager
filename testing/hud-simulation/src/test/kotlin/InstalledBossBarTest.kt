@@ -298,7 +298,7 @@ class InstalledBossBarTest {
             "scoreboard.yml" to "enabled: false",
             "boss-bars.yml" to "enabled: true\nmaxVisibleBars: 1\nbars: {info: {text: Welcome}, offer: {type: controlled, order: -1, text: Sale}}",
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 val bob = join("Bob", returning = true)

@@ -76,7 +76,7 @@ class AnnouncementScenarioTest {
                 advanceTo(35)
                 assertEquals(emptyList(), client("Alice").bossBars)
                 assertEquals("Lobby", client("Alice").actionbar)
-                reload(ViewerFiles(folder).read())
+                reload(ScenarioFiles(folder).read())
                 advanceTo(109)
                 assertEquals(null, late.nextMessage())
                 advanceTo(116)
@@ -131,7 +131,7 @@ class AnnouncementScenarioTest {
             bars(18, "Gate", "Gate")
             command("tm cd start -player=Bob orientation")
             bars(24, "Gate", "Guide")
-            reload(ViewerFiles(folder).read())
+            reload(ScenarioFiles(folder).read())
             advanceTo(70)
             assertEquals("Lobby", client("Bob").actionbar)
             command("tm ann resume tours")
@@ -216,7 +216,7 @@ class AnnouncementScenarioTest {
                 command("tm ann cancel event$id")
             }
             folder.schedule(schedules(6))
-            reload(ViewerFiles(folder).read())
+            reload(ScenarioFiles(folder).read())
             val idle = measureTime { advanceTo(615) }
             assertEquals(100, placeholderRequests)
             for (player in players) assertEquals(null, player.nextMessage())

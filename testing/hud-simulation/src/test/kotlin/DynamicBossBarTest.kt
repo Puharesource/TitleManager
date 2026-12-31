@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import org.mockbukkit.mockbukkit.MockBukkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +19,7 @@ class DynamicBossBarTest {
 
     @Test
     fun `ten second refresh budgets survive suppression lag repeated reloads and reconnects`() {
-        withViewerFiles(settings("initial: {type: controlled, text: Initial}")) { folder ->
+        withScenarioFiles(settings("initial: {type: controlled, text: Initial}")) { folder ->
             scenario("1.20.4", folder) {
                 val players = (1..8).map { join("Player$it") }
                 val server = players.first().server
@@ -85,7 +85,7 @@ class DynamicBossBarTest {
     @Test
     fun `capacity updates only the fill and clamps live ratios`() {
         val bars = "slots: {text: Capacity, progress: {current: '%{online}', max: '%{max}', inverted: true}}"
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.9", folder) {
                 capacity(4)
                 join("Alice")
@@ -110,7 +110,7 @@ class DynamicBossBarTest {
             ticks: {type: timed, text: Game, duration: 20t, progress: elapsed}
             time: {type: timed, text: Real, duration: 1s, progress: {value: remaining, inverted: true}}
         """.trimIndent()
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 timing(tps = 10)
                 join("Alice")
@@ -131,7 +131,7 @@ class DynamicBossBarTest {
             health: {text: Health, progress: '%{health}'}
             hearts: {text: Hearts, progress: {current: '%{health}', max: '%{max-health}'}}
         """.trimIndent()
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -152,7 +152,7 @@ class DynamicBossBarTest {
             "animations/styles.txt" to "[2]%{world}\n[2]segmented-6\n[2]%{world}\n[2]segmented-10",
             "animations/fill.txt" to "[2]%{world}\n[2]75\n[2]%{world}\n[2]20",
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 val first = client("Alice").bossBars.single()
@@ -185,7 +185,7 @@ class DynamicBossBarTest {
     @Test
     fun `a 300ms transition retargets from the current fill and freezes on a zero maximum`() {
         val bars = "load: {type: controlled, text: Load, progress: {current: 20, max: '%{ping}', transition: 300ms}}"
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 updatePlayer("Alice", ping = 100)
@@ -214,7 +214,7 @@ class DynamicBossBarTest {
 
     @Test
     fun `players share capacity calculations and hidden animations resume on the current frame after lag`() {
-        withViewerFiles(settings("initial: {type: controlled, text: Initial}")) { folder ->
+        withScenarioFiles(settings("initial: {type: controlled, text: Initial}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
@@ -253,7 +253,7 @@ class DynamicBossBarTest {
         val inputs = settings("a: {type: timed, duration: 7t, text: '\${labels}', progress: remaining}") +
             ("animations/labels.txt" to "[2]First\n[2]Skip\n[2]Last")
         val bars = "updateIntervalMilliseconds: 200\n" + inputs.getValue("boss-bars.yml")
-        withViewerFiles(inputs + ("boss-bars.yml" to bars)) { folder ->
+        withScenarioFiles(inputs + ("boss-bars.yml" to bars)) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 bossBars.broadcast("a")
@@ -272,7 +272,7 @@ class DynamicBossBarTest {
     @Test
     fun `missing label placeholders affect only their own frames`() {
         val bars = "load: {text: '\${status}', progress: {value: 25, inverted: true}}"
-        withViewerFiles(settings(bars) + ("animations/status.txt" to "[2]%{unknown}\n[2]Ready")) { folder ->
+        withScenarioFiles(settings(bars) + ("animations/status.txt" to "[2]%{unknown}\n[2]Ready")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 val first = client("Alice").bossBars.single()
