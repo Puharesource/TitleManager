@@ -64,6 +64,7 @@ import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
 import dev.tarkan.titlemanager.bukkit.service.InstalledDisplayRuntime
 import dev.tarkan.titlemanager.bukkit.storage.CachedPlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStore
 import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
@@ -201,7 +202,11 @@ open class TitleManagerPlugin : JavaPlugin() {
         transformationRegistry()
     }
 
+    internal var saves = SaveDiagnostics()
+        private set
+
     override fun onEnable() {
+        saves = SaveDiagnostics()
         var adapter: RuntimeVersionModule? = null
         try {
             val registry = transformationRegistry()
@@ -228,7 +233,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal open fun openPersistence(): PlayerPersistence<PlayerInfo, SelectionHistory> {
         val folder = dataFolder
         val log = logger
-        return PlayerPersistence.owned({ SqlitePlayerStore(folder, log) }) { error ->
+        val diagnostics = saves
+        return PlayerPersistence.owned({ SqlitePlayerStore(folder, log, diagnostics) }) { error ->
             log.warning("Cannot save player data: ${error.message}")
         }
     }
@@ -273,7 +279,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         playback = playerAnimationParser(variables, animations, configurationManager.placeholderConfiguration)
 
         // Acquire resources only once the candidate has passed validation.
-        val services = active ?: InstalledRuntime(runtimeVersionModule, CachedPlayerStorage(openPersistence())).also { active = it }
+        val services = active ?: InstalledRuntime(runtimeVersionModule, CachedPlayerStorage(openPersistence(), saves)).also { active = it }
         val staticText = if (previous == null || changes.playerList || changes.sidebar) {
             lazy { StaticHudText(this, configurationManager) }
         } else {

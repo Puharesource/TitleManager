@@ -11,6 +11,7 @@ internal class SqliteWriter<K, V>(
     folder: File,
     initialize: Connection.() -> Unit,
     private val onFailure: (Exception) -> Unit,
+    private val saves: SaveDiagnostics.Category,
     private val write: Connection.(Map<K, V>) -> Unit,
 ) : AutoCloseable {
     private val io = Executors.newSingleThreadExecutor { Thread(it, "TitleManager SQLite") }
@@ -26,16 +27,20 @@ internal class SqliteWriter<K, V>(
     @Synchronized
     fun save(key: K, snapshot: V) {
         check(!io.isShutdown) { "Storage is closed" }
-        if (pending.isEmpty()) io.execute(::flush)
-        pending[key] = snapshot
+        saves.enqueue {
+            if (pending.isEmpty()) io.execute(::flush)
+            pending[key] = snapshot
+        }
     }
 
     private fun flush() {
         val batch = synchronized(this) { pending.also { pending = mutableMapOf() } }
         try {
-            database.autoCommit = false
-            database.write(batch)
-            database.commit()
+            saves.persist(batch.size) {
+                database.autoCommit = false
+                database.write(batch)
+                database.commit()
+            }
         } catch (failure: Exception) {
             runCatching { database.rollback() }.onFailure(failure::addSuppressed)
             onFailure(failure)

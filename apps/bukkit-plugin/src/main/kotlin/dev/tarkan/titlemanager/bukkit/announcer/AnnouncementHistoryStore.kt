@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.announcer
 
+import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqliteWriter
 import dev.tarkan.titlemanager.bukkit.storage.importOnce
 import dev.tarkan.titlemanager.selection.SelectionHistory
@@ -11,7 +12,7 @@ import java.sql.Connection
 import java.util.logging.Logger
 
 /** Only confirmed choices cross a restart. No message content, deliveries or clocks. */
-internal class AnnouncementHistoryStore(folder: File, logger: Logger, schedules: Set<String>) : AutoCloseable {
+internal class AnnouncementHistoryStore(folder: File, logger: Logger, schedules: Set<String>, saves: SaveDiagnostics = SaveDiagnostics()) : AutoCloseable {
     @Serializable
     private class Saved(
         val strategy: SelectionStrategy,
@@ -52,6 +53,7 @@ internal class AnnouncementHistoryStore(folder: File, logger: Logger, schedules:
             }
         },
         onFailure = { logger.warning("Cannot save Announcement history: ${it.message}") },
+        saves = saves.announcements,
         write = { changes ->
             saveRows(changes, importing = false)
             if (null in changes.values) {

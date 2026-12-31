@@ -941,6 +941,97 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
+    @Test
+    fun `diagnostics distinguish accepted changes from commits and remember failed preferences after a successful Welcome`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = UUID.randomUUID()
+            plugin.prepareSQLite(
+                "CREATE TRIGGER reject_save BEFORE INSERT ON playerinfo BEGIN SELECT RAISE(ABORT, 'disk error'); END",
+                path = "data/titlemanager.sqlite",
+            )
+            val storage = plugin.runtime.storage
+            runBlocking {
+                storage.load(player)
+                storage.setSidebarEnabled(player, false)
+                storage.recordWelcome(player, "home", SelectionHistory(SelectionStrategy.SEQUENTIAL, "b", "b", emptySet()))
+                storage.unload(player)
+                assertTrue(storage.load(player).isSidebarEnabled)
+                assertEquals("b", storage.welcomeHistory(player, "home")?.previousId)
+            }
+            server.executeConsole("titlemanager", "diagnostics").apply {
+                val status = generateSequence { sender.nextMessage() }.first { "SQLite=" in it }
+                assertTrue("SQLite=degraded" in status, status)
+                assertTrue("accepted=2" in status && "committed=1" in status && "failed=1" in status, status)
+                assertTrue("preferences" in status, status)
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `diagnostics identify failed Announcement and Countdown transactions across reload`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.mkdirs()
+            plugin.dataFolder.resolve("countdowns.yml").writeText("countdowns: {gate: {duration: 500t, persistent: true}}")
+            plugin.dataFolder.resolve("announcer.yml").writeText(
+                """
+                enabled: true
+                messages: {a: {chat: [Alpha]}, b: {chat: [Bravo]}}
+                schedules: {order: {interval: 1h, persistSelection: true, messages: [a, b]}}
+                """.trimIndent(),
+            )
+            server.pluginManager.enablePlugin(plugin)
+            server.addPlayer("Bob")
+            plugin.prepareSQLite(
+                "CREATE TRIGGER reject_timer BEFORE INSERT ON countdowns BEGIN SELECT RAISE(ABORT, 'disk error'); END",
+                "CREATE TRIGGER reject_history BEFORE INSERT ON announcements BEGIN SELECT RAISE(ABORT, 'disk error'); END",
+                path = "data/titlemanager.sqlite",
+            )
+            plugin.countdowns.global("gate")!!.start()
+            plugin.announcer.next("order")
+            plugin.reload()
+            assertEventually {
+                server.executeConsole("titlemanager", "diagnostics").apply {
+                    val status = generateSequence { sender.nextMessage() }.first { "SQLite=" in it }
+                    assertTrue("SQLite=degraded" in status && "Countdown" in status && "Announcement" in status, status)
+                }
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `a Welcome write ignored by SQLite is not counted as committed`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = UUID.randomUUID()
+            plugin.prepareSQLite(
+                "CREATE TRIGGER skip_save BEFORE INSERT ON welcome_history BEGIN SELECT RAISE(IGNORE); END",
+                path = "data/titlemanager.sqlite",
+            )
+            val storage = plugin.runtime.storage
+            runBlocking {
+                storage.load(player)
+                storage.recordWelcome(player, "home", SelectionHistory(SelectionStrategy.SEQUENTIAL, "b", "b", emptySet()))
+                storage.unload(player)
+                storage.load(player)
+            }
+            assertNull(storage.welcomeHistory(player, "home"))
+            val status = plugin.runtime.settings.diagnostics.snapshot().integrations.single { it.name == "SQLite" }
+            assertEquals("degraded", status.status)
+            assertTrue("accepted=1, committed=0, failed=1" in status.detail && "Welcome history" in status.detail, status.detail)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
     private fun TitleManagerPlugin.prepareSQLite(vararg statements: String, path: String = "playerinfo.sqlite") {
         Class.forName("org.sqlite.JDBC")
         val database = dataFolder.toPath().resolve(path)

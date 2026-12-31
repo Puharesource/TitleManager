@@ -48,6 +48,7 @@ class RuntimeDiagnosticsService(
             latestVersion = updateService.latestVersion,
             updateAvailable = updateService.isUpdateAvailable,
             metricsStatus = metricsService.status,
+            storageStatus = plugin.saves.snapshot(),
         ).copy(hudWarning = hudWarning, externalLookups = externalCosts.slowest())
     }
 
@@ -57,6 +58,7 @@ class RuntimeDiagnosticsService(
             server: Server,
             loadedAnimationFiles: Int,
             registeredAnimationPlaceholders: Int,
+            storageStatus: DiagnosticsStatus,
             runtimeCapabilities: RuntimeCapabilities = RuntimeCapabilityRegistry().normalRuntime(server),
             debugEnabled: Boolean = false,
             configEnabled: Boolean = true,
@@ -82,7 +84,7 @@ class RuntimeDiagnosticsService(
             registeredAnimationPlaceholders = registeredAnimationPlaceholders,
             capabilities = runtimeCapabilities.capabilities,
             integrations = listOf(
-                DiagnosticsStatus("SQLite", "active", "player storage"),
+                storageStatus,
                 DiagnosticsStatus("Debug", if (debugEnabled) "active" else "inactive", settingsFile),
                 DiagnosticsStatus("Config", if (configEnabled) "active" else "inactive", settingsFile),
                 DiagnosticsStatus(
