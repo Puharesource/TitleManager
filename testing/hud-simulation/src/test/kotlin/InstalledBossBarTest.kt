@@ -23,6 +23,39 @@ import kotlin.test.assertTrue
 
 class InstalledBossBarTest {
     @Test
+    fun `native bars coexist and release only their own player connection and owner`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val first = TitleManagerServices.requireFor(guide).bossBars
+            val second = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Arena")).bossBars
+            val old = first.show(alice, BossBarDisplay("Guide"))
+            val extra = first.show(alice, BossBarDisplay("Travel"))
+            val current = second.show(alice, BossBarDisplay("Arena"))
+            assertEquals(listOf("Guide", "Travel", "Arena"), client("Alice").bossBars.map { it.text })
+            extra.close()
+            alice.server.pluginManager.disablePlugin(guide)
+            assertTrue(old.isClosed)
+            old.update(BossBarDisplay("Stale"))
+            old.close()
+            current.update(BossBarDisplay("Arena", 50.0))
+            current.update(BossBarDisplay("Arena", 50.0))
+            advanceTo(200)
+            assertEquals("Arena", client("Alice").bossBars.single().text)
+            assertEquals(0.5f, client("Alice").bossBars.single().progress)
+            assertEquals(6, packets("Alice").size)
+            disconnect("Alice")
+            assertTrue(current.isClosed)
+            repeat(8) {
+                val session = second.show(join("Alice"), BossBarDisplay("Round"))
+                disconnect("Alice")
+                assertTrue(session.isClosed)
+            }
+        }
+        assertEquals(HudWork(), trace.work(1L..199))
+    }
+
+    @Test
     fun `a completion event can restart and bind a new bar without delivering the old completion`() {
         val trace = scenario("1.20.4") {
             val owner = MockBukkit.createMockPlugin("Arena")

@@ -35,6 +35,33 @@ Server operators can replace the plugin JAR in place. Keep existing settings, in
 
 For historical measurements use the paths in the measured checkout. The CI benchmark collector accepts either report location. Run [Doctor](../scripts/doctor/README.md) from the candidate. A Git rename preserves an existing detekt finding only when its rule, message and diagnostic source line match.
 
+## Bind installed displays to your plugin
+
+Acquire `TitleManagerServices.requireFor(plugin)` on the server thread in `onEnable`. Use `findFor(plugin)` for an optional integration. The same object survives configuration reloads. The earlier `require(plugin)` and `get(plugin)` lookups remain available during migration. The old calls below use `TitleManagerApi`. The replacements start at the returned `TitleManager` object and omit the owner argument. Java uses getters such as `getTitles()` for Kotlin properties.
+
+| Earlier operation | Owner-bound call |
+| --- | --- |
+| `showTitle(player, title)` | `titles.show(player, title)` for a portable Title with exact ticks |
+| `showTitle(player, title, subtitle, timing)` | `titles.show(player, title, subtitle, timing)` for legacy strings with expressions |
+| `showTitle(player, richText[, timing])` | `titles.show(player, richText[, timing])` for literal text. Both text overloads accept an optional millisecond `Timing`. |
+| `sendActionbar(player, message[, duration])` | `actionbars.send(player, message[, duration])` for a single send, a TitleManager duration or a Kotlin elapsed duration |
+| `showActionbar`, `showPersistentActionbar`, `suspendActionbar` | `actionbars.show(player, id)`, `actionbars.showPersistent(player, message)`, `actionbars.suspendFor(player)` |
+| `setPlayerListHeaderAndFooter` | `playerLists.show(player, header, footer)` |
+| `setSidebar(player, title, lines)` | `sidebars.show(player, title, lines)` keeps the first string at the bottom with visible scores |
+| `setSidebar(player, sidebar)` | `sidebars.show(player, sidebar)` starts at the top and hides scores by default |
+| `setSidebar(player, definition, inputs)` | `sidebars.show(player, definition[, inputs])` follows the Definition's own ordering |
+| `bossBarSupport(player)` | `bossBars.support(player)` for a connection or `bossBars.support()` for the server |
+| `showBossBar(player, display)` | `bossBars.show(player, display)` for an independent native bar. Use `bossBarDisplay(...)` in Kotlin for omitted arguments. |
+| `showBossBar(owner, player, id, ...)`, `broadcastBossBar(owner, ...)` | `bossBars.show(player, id, ...)`, `bossBars.broadcast(...)` with the same optional audience, settings and linked Countdown |
+| `createCountdown(owner, id, duration[, uuid])` | `countdowns.serverWide(id, duration)` or `countdowns.personal(uuid, id, duration)` |
+| `createCountdown(owner, id, timing, uuid, policy)` | `countdowns.personal(uuid, id, timing, policy)` or `countdowns.serverWide(id, timing)` for a null UUID and `CONTINUE` |
+| `announcements(owner)` | `announcements` for messages and schedules |
+| `clearTitle`, `clearActionbar`, `clearPlayerListHeaderAndFooter`, `clearSidebar` | Keep each returned session and call `close()`. There is no global clear. |
+
+A replacement closes the old session. Closing that old handle again or disabling its owner leaves the replacement intact. Native Boss bars can coexist. Each closes independently when its handle closes, its owner stops or its player disconnects.
+
+The [Java integration](../scripts/contracts/consumer/bukkit/src/main/java/JavaPlugin.java) and [Kotlin replacement](../scripts/contracts/consumer/bukkit/src/main/kotlin/KotlinOwnership.kt) exercise all five displays against the [packaged plugin](contracts.md#verify-the-staged-libraries). Run `./gradlew :testing:hud-simulation:test --tests '*InstalledTitleOwnerTest' --tests '*InstalledSidebarTest' --tests '*InstalledBossBarTest'` to inspect client state, packet counts and idle work.
+
 ## Compare the plugin archive
 
 On macOS ARM64 with Temurin 25 and Gradle 9.9.4, build each checkout with `./gradlew --offline -I .github/scripts/distribution.init.gradle :apps:bukkit-plugin:distributionInputs`. Use the [distribution comparison](tooling-review.md#compare-the-bukkit-distribution) on those outputs. These measurements compare the immediate predecessor `a3f0514b` with the #814 plugin, including the complexity refactors. They measure downloads only.

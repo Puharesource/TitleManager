@@ -1,6 +1,7 @@
 package consumer;
 
 import dev.tarkan.titlemanager.bukkit.api.Announcement;
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay;
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
 import dev.tarkan.titlemanager.bukkit.api.HudText;
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
@@ -74,6 +75,22 @@ public final class JavaPlugin {
             }
             board.update(SidebarDefinition.builder().heading("Exit").build());
         }
+        var guest = server.addPlayer("Steve");
+        var guide = MockBukkit.createMockPlugin("Guide");
+        var first = TitleManagerServices.requireFor(guide);
+        var greeting = first.getTitles().show(guest, "Welcome", "Guide");
+        var literal = first.getTitles().show(guest, HudText.parse("Ready"));
+        if (!greeting.isClosed()) {
+            throw new AssertionError("Literal Title did not replace both lines");
+        }
+        var previous = java.util.List.of(
+            literal,
+            first.getPlayerLists().show(guest, "Guide", ""),
+            first.getActionbars().send(guest, "Travel"),
+            first.getSidebars().show(guest, "Map", java.util.List.of("Bottom", "Top"))
+        );
+        var guideBar = first.getBossBars().show(guest, new BossBarDisplay("Guide"));
+        KotlinOwnershipKt.checkReplacement(guest, guide, manager, previous, guideBar);
         var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Arena"));
         try (var session = manager.getTitles().show(player, message)) {
             if (!"Arena".equals(player.nextTitle())) {
