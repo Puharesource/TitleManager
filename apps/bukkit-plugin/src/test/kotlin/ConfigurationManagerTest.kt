@@ -502,7 +502,7 @@ class ConfigurationManagerTest {
             assertEquals("Legacy actionbar", configurationManager.welcomeActionbarConfiguration.title)
             assertEquals("First legacy actionbar", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
             assertEquals("Legacy Board", configurationManager.scoreboardConfiguration.title)
-            assertEquals("&aLine 1\n&bLine 2", configurationManager.scoreboardConfiguration.content)
+            assertEquals(listOf("&aLine 1", "&bLine 2"), configurationManager.scoreboardConfiguration.rows?.map { it.text })
             assertEquals(250L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
             assertEquals(false, configurationManager.scoreboardConfiguration.worlds["legacy-disabled-world"]?.enabled)
             assertEquals(false, configurationManager.scoreboardConfiguration.worlds["legacy-disabled-world-nether"]?.enabled)
@@ -570,34 +570,33 @@ class ConfigurationManagerTest {
     }
 
     @Test
-    fun `legacy migration limits scoreboard content to legacy sidebar line count`() {
-        val tempDirectory = Files.createTempDirectory("titlemanager-config")
+    fun `2_3_6 import reports overflow once and keeps the first fifteen entries`(@TempDir folder: Path) {
+        val original = """
+            config-version: 7
+            scoreboard:
+              title: Lobby
+              lines: [Top, '', Same, Same, Five, Six, Seven, Eight, Nine, Ten, Eleven, Twelve, Thirteen, Fourteen, Bottom, Extra, Another]
+        """.trimIndent()
+        folder.resolve("config.yml").writeText(original)
+        val warning = validateOffline(folder).warnings.single { "scoreboard.lines" in it }
+        assertTrue("config.yml" in warning && "15" in warning && "skipped 2" in warning, warning)
+        assertFalse(folder.resolve("sidebar.yml").exists())
 
-        try {
-            tempDirectory.resolve("config.yml").writeText(
-                buildString {
-                    appendLine("config-version: 7")
-                    appendLine("scoreboard:")
-                    appendLine("  enabled: true")
-                    appendLine("  title: \"Legacy Board\"")
-                    appendLine("  lines:")
-                    (1..16).forEach { lineNumber ->
-                        appendLine("  - \"Line $lineNumber\"")
-                    }
-                },
-            )
+        val config = ConfigurationManager(classpathResourceProvider(), folder)
+        assertTrue(warning in config.warnings)
+        assertTrue(config.scoreboardConfiguration.showScores)
+        assertEquals(
+            listOf("Top", "", "Same", "Same", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Bottom"),
+            config.scoreboardConfiguration.rows?.map { it.text },
+        )
+        assertEquals(original, folder.resolve("config.yml.legacy-backup").readText())
 
-            val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
-            val migratedLines = configurationManager.scoreboardConfiguration.content.lines()
-            assertEquals(null, configurationManager.scoreboardConfiguration.rows)
-            assertTrue(configurationManager.scoreboardConfiguration.showScores)
-
-            assertEquals(15, migratedLines.size)
-            assertEquals("Line 15", migratedLines.last())
-            assertFalse(configurationManager.scoreboardConfiguration.content.contains("Line 16"))
-        } finally {
-            tempDirectory.toFile().deleteRecursively()
-        }
+        val edited = "title: Edited\nrows: [Keep]"
+        folder.resolve("sidebar.yml").writeText(edited)
+        val restarted = ConfigurationManager(classpathResourceProvider(), folder)
+        assertFalse(restarted.warnings.any { "scoreboard.lines" in it })
+        assertEquals(edited, folder.resolve("sidebar.yml").readText())
+        assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
     }
 
     @Test

@@ -65,7 +65,13 @@ class LegacyConfigurationMigrator(
         }
         rejectEnabledUnsupportedFeatures(legacyRoot)
 
-        val migratedFiles = buildMigratedFiles(legacyRoot).filterKeys { it in missingSplitConfigFiles }
+        val warnings = mutableListOf<String>()
+        val migratedFiles = buildMap {
+            putAll(buildMigratedFiles(legacyRoot).filterKeys { it in missingSplitConfigFiles })
+            if (ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME in missingSplitConfigFiles) {
+                put(ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME, buildScoreboardConfiguration(legacyRoot, warnings))
+            }
+        }
         validateMigratedFiles(migratedFiles)
 
         for ((fileName, contents) in migratedFiles) {
@@ -74,7 +80,7 @@ class LegacyConfigurationMigrator(
             writeAtomically(target, comments + contents)
         }
 
-        return LegacyConfigurationMigrationResult.Migrated(backupFile)
+        return LegacyConfigurationMigrationResult.Migrated(backupFile, warnings)
     }
 
     private fun createBackup(legacyConfigFile: Path): Path {
@@ -113,7 +119,6 @@ class LegacyConfigurationMigrator(
         ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME to buildPlaceholderConfiguration(legacyRoot),
         ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME to buildWelcomeTitleConfiguration(legacyRoot),
         ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to buildWelcomeActionbarConfiguration(legacyRoot),
-        ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME to buildScoreboardConfiguration(legacyRoot),
         ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME to readDefaultConfiguration(ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME),
         ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME to buildAnnouncerConfiguration(legacyRoot),
         ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME to buildHooksConfiguration(legacyRoot),
@@ -212,16 +217,31 @@ class LegacyConfigurationMigrator(
         """.trimIndent()
     }
 
-    private fun buildScoreboardConfiguration(legacyRoot: Map<String, Any?>): String {
+    private fun buildScoreboardConfiguration(legacyRoot: Map<String, Any?>, warnings: MutableList<String>): String {
         val section = legacyRoot.map("scoreboard")
         val bandwidthSection = legacyRoot.map("bandwidth")
         val disabledWorlds = section.stringList("disabled-worlds")
+        val lines = when (val input = section["lines"]) {
+            is List<*> -> input
+            null -> emptyList<String>()
+            else -> section.multilineString("lines", "").lines()
+        }
+        if (lines.size > MAX_SCOREBOARD_LINES) {
+            val extra = lines.size - MAX_SCOREBOARD_LINES
+            warnings += "$LEGACY_CONFIGURATION_FILE_NAME: scoreboard.lines has ${lines.size} entries. Imported the first $MAX_SCOREBOARD_LINES and skipped $extra."
+        }
 
         return buildString {
             appendLine("enabled: ${section.boolean("enabled", true)}")
             appendLine("updateInterval: ${bandwidthSection.long("scoreboard-ms-per-tick", 50)}ms")
             appendLine("title: ${quoted(section.string("title", "\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"))}")
-            appendLine("content: ${quoted(section.multilineString("lines", "").limitScoreboardLines())}")
+            appendLine("showScores: true")
+            if (lines.isEmpty()) {
+                appendLine("rows: []")
+            } else {
+                appendLine("rows:")
+                for (line in lines.take(MAX_SCOREBOARD_LINES)) appendLine("  - ${quoted(line?.toString().orEmpty())}")
+            }
             append("worlds: ${disabledWorlds.disabledWorldsMap()}")
         }
     }
@@ -388,8 +408,6 @@ class LegacyConfigurationMigrator(
         else -> value.toString().replace("\\n", "\n")
     }
 
-    private fun String.limitScoreboardLines(): String = lineSequence().take(MAX_SCOREBOARD_LINES).joinToString("\n")
-
     private fun Map<String, Any?>.stringList(key: String): List<String> = when (val value = this[key]) {
         is Iterable<*> -> value.mapNotNull { it?.toString() }.filter { it.isNotBlank() }
         is String -> listOf(value).filter { it.isNotBlank() }
@@ -452,7 +470,7 @@ class LegacyConfigurationMigrator(
 sealed class LegacyConfigurationMigrationResult {
     data object NoMigrationNeeded : LegacyConfigurationMigrationResult()
 
-    data class Migrated(val backupFile: Path) : LegacyConfigurationMigrationResult()
+    data class Migrated(val backupFile: Path, val warnings: List<String>) : LegacyConfigurationMigrationResult()
 }
 
 class ConfigurationMigrationException(cause: Throwable) :

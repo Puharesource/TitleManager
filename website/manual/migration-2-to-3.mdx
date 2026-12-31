@@ -50,7 +50,9 @@ Back up the whole data folder and let the plugin migrate `config.yml` before ins
 
 Migration creates `welcome-title.yml` and `welcome-actionbar.yml` before TitleManager chooses a Welcome source. Keep using those files or [preview a unified Welcome](/manual/configuration/#convert-split-welcomes). A supplied non-empty `welcome.yml` takes precedence.
 
-For the Sidebar, migration keeps up to the first 15 entries from `scoreboard.lines` in bottom-first `content`, including blank lines. It preserves disabled worlds. Check the original order, colours and scores before optionally [previewing structured rows](/manual/scoreboard/#preview-and-convert-a-multiline-sidebar). Formatting and row conversion are separate choices.
+TitleManager imports the first 15 entries from 2.3.6 `scoreboard.lines` into `rows` in the same top-to-bottom order. It keeps blank and repeated rows, visible scores and disabled worlds. It warns if it skips extra entries. You can find them in the backup.
+
+An existing 3.x `content` block still starts at the bottom. Only [converting that block to structured rows](/manual/scoreboard/#preview-and-convert-a-multiline-sidebar) reverses the list. Leave the imported 2.3.6 rows in place.
 
 Migration preserves the Player list and Sidebar update intervals. TitleManager always skips redundant packets, so the old `bandwidth.prevent-duplicate-packets` switch has no effect.
 

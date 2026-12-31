@@ -97,7 +97,7 @@ To test removal, grant Alice `titlemanager.command.sidebar.toggle` and run
 [ReplaySessionTest](src/test/kotlin/ReplaySessionTest.kt) runs the shipped MiniMessage
 defaults, reloads the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/sidebar.yml)
 in the Nether and rejects a bad style without replacing the displayed design.
-It also starts with a 2.x file, migrates it, then compares the result with both
+It also compares bottom-first split content with both
 the offline conversion and HUD Designer's manual Ravenhold conversion. The
 disabled End and the blank separator should survive every step.
 
