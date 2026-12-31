@@ -10,7 +10,8 @@ import kotlin.math.roundToInt
 
 internal val externalPlaceholder = PlayerVariable("papi") { data, context ->
     val token = "%$data%"
-    context.playerSnapshot().external(token) { context.expandExternal(token) }
+    val display = context.expandExternal(token)
+    PlaceholderValue(display, available = display != token)
 }
 
 internal val playerPlaceholders = listOf(
@@ -59,17 +60,13 @@ private val directions = listOf("South", "Southwest", "West", "Northwest", "Nort
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
-    private var balance: PlaceholderValue? = null
-
-    @Synchronized
-    fun balance(resolve: () -> PlaceholderValue): PlaceholderValue = balance ?: resolve().also { balance = it }
-
     private val externalValues by lazy { mutableMapOf<String, PlaceholderValue>() }
 
     @Synchronized
-    fun external(token: String, resolve: () -> String): PlaceholderValue = externalValues.getOrPut(token) {
-        val display = resolve()
-        PlaceholderValue(display, available = display != token)
+    fun external(token: String, resolve: () -> PlaceholderValue): PlaceholderValue {
+        externalValues[token]?.let { return it }
+        if (externalValues.size >= 64) externalValues.remove(externalValues.keys.first())
+        return resolve().also { externalValues[token] = it }
     }
 
     val location by lazy { context.player.location }

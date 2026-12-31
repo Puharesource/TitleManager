@@ -65,7 +65,7 @@ private fun validateArguments(args: Array<String>): ValidationReport {
     if (modes.size != 1 || modes.single() !in listOf("preview", "apply")) {
         return invocationError("Use the same mode for every conversion: --${requested.first().option}=preview or --${requested.first().option}=apply.")
     }
-    if (requested.size > 1 && Conversion.TEXT !in requested) return invocationError("Choose one conversion at a time.")
+    if (requested.size > 1 && (Conversion.TEXT !in requested || Conversion.PLACEHOLDERS in requested)) return invocationError("Choose one conversion at a time.")
     return runOffline(Path(argument), evidence, requested.toSet(), apply = modes.single() == "apply")
 }
 
@@ -73,7 +73,7 @@ private fun ValidationReport.printReadable(args: Array<String>) {
     when (exitCode) {
         0 -> println("Offline checks passed. Loaded configuration with bundled defaults, checked enabled settings and compiled animation files.")
         1 -> System.err.println("Invalid configuration. Correct the reported settings and validate again.")
-        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--text-format=preview|apply] [--sidebar-rows=preview|apply] [--announcements=preview|apply] [--welcome=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
+        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--text-format=preview|apply] [--placeholders=preview|apply] [--sidebar-rows=preview|apply] [--announcements=preview|apply] [--welcome=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
     }
     if (assumptions.isNotEmpty()) println("Server and Vault assumptions: ${assumptions.entries.joinToString()}")
     val printed = mutableSetOf<String>()
@@ -99,6 +99,15 @@ private fun ValidationReport.printReadable(args: Array<String>) {
     }
     if (exitCode == 0 && args.any { it.startsWith("--welcome=") } && welcomeConversion == null) {
         println("No active split Welcome to convert.")
+    }
+    placeholderConversion?.let {
+        for ((file, source) in it.proposed) {
+            println(if (it.applied) "Applied $file" else "Proposed $file (preview only)")
+            println(source)
+        }
+    }
+    if (exitCode == 0 && args.any { it.startsWith("--placeholders=") } && placeholderConversion == null) {
+        println("No legacy PlaceholderAPI requests or refresh intervals to convert.")
     }
     textConversion?.let {
         val action = if (it.applied) "Converted legacy text" else "Proposed legacy text conversion"

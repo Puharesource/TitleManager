@@ -4,7 +4,7 @@ import me.clip.placeholderapi.PlaceholderAPI
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 
-internal val externalTokens = Regex("%[^% ]+%")
+internal val externalTokens = Regex("%[^%_\\s]+_[^%]*%")
 
 class ExternalPlaceholderIntegration @JvmOverloads constructor(
     private val plugin: JavaPlugin,

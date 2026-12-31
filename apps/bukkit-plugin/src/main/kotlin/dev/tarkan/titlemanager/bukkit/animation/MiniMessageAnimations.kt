@@ -140,12 +140,14 @@ internal class MiniMessageAnimations(
                                 return pipeline.frame(PlaceholderValue(it))
                             }
                         }
-                        context.plugin.hudObserver?.lookup()
+                        if (!pipeline.external) context.plugin.hudObserver?.lookup()
                         val value = pipeline.resolve(context, format, hasOuterDefault = requireAvailable)
                         if (requireAvailable) require(value.available)
                         return pipeline.frame(value)
                     }
                     object : VariableAnimation<PlayerContext, HudFrame>(pipeline.variable, line.timing, ::resolve) {
+                        override val refreshWhileVisible = super.refreshWhileVisible || (persistent && pipeline.external)
+
                         override fun flowWithTimings(context: PlayerContext, isInfinite: Boolean) = flow {
                             val inputs = if (isInfinite) currentCoroutineContext()[VariableUpdates] else null
                             if (inputs != null && !pipeline.variable.usesContext) {

@@ -150,7 +150,11 @@ internal class BossBarPlayback(
         }
     }
 
-    private fun update(sample: BossBarSample): BossFrame {
+    private fun update(sample: BossBarSample): BossFrame = context.sampling(requests) {
+        sampleFrame(sample)
+    }
+
+    private fun sampleFrame(sample: BossBarSample): BossFrame {
         val elapsed = sample.elapsed
         val percent = edits.progress ?: if (!initialized || changingProgress) progressAt(sample) else display.progress
         display = display.copy(

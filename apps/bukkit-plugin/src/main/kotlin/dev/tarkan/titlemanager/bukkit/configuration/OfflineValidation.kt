@@ -75,6 +75,7 @@ class ValidationReport internal constructor(
     var announcementConversion: AnnouncementConversion? = null,
     var welcomeConversion: WelcomeConversion? = null,
     var textConversion: TextConversion? = null,
+    var placeholderConversion: TextConversion? = null,
 )
 
 private fun ValidationReport.record(finding: Diagnostic, display: String = finding.message) {
@@ -112,6 +113,7 @@ fun convertTextOffline(candidate: Path, evidence: Map<String, String> = emptyMap
 
 internal enum class Conversion(val option: String) {
     TEXT("text-format"),
+    PLACEHOLDERS("placeholders"),
     WELCOME("welcome"),
     SIDEBAR("sidebar-rows"),
     ANNOUNCEMENTS("announcements"),
@@ -198,13 +200,23 @@ private class StagedConfiguration(
         copy.listDirectoryEntries("*.yml")
             .filter { !it.isEmptyConfiguration() }.map { it.name }.toSet()
     }
+    private val assets = if (Conversion.PLACEHOLDERS in conversions) {
+        val folder = copy.resolve(DefaultAnimationFiles.ANIMATIONS_DIRECTORY_NAME)
+        if (folder.isDirectory()) folder.listDirectoryEntries("*.txt").map { "animations/${it.name}" } else emptyList()
+    } else {
+        emptyList()
+    }
     private val split = if (Conversion.WELCOME in conversions && welcomeFile !in supplied) splitWelcomeSources(copy) else null
     var config = ConfigurationManager(resources, copy)
         private set
     private val boardFile = config.sidebarFile
     private val newsFile = config.announcementsFile
-    private val inputs = if (Conversion.TEXT in conversions) config.featureFormats().keys else setOf(boardFile, newsFile)
-    private val originals = inputs.intersect(supplied).associateWith { copy.resolve(it).readText() }
+    private val inputs = when {
+        Conversion.PLACEHOLDERS in conversions -> config.featureFormats().keys + config.placeholderFile + ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME
+        Conversion.TEXT in conversions -> config.featureFormats().keys
+        else -> setOf(boardFile, newsFile)
+    }
+    private val originals = (inputs.intersect(supplied) + assets).associateWith { copy.resolve(it).readText() }
     private val structural = mutableMapOf<String, String>()
     private val sidebar = if (Conversion.SIDEBAR in conversions) {
         originals[boardFile]?.let { convertSidebar(it, config.scoreboardConfiguration, boardFile) }
@@ -214,6 +226,7 @@ private class StagedConfiguration(
     private val text: Map<String, String>
 
     init {
+        if (Conversion.PLACEHOLDERS in conversions) structural.putAll(convertPlaceholders(originals, config.placeholderFile))
         if (sidebar != null) structural[boardFile] = sidebar.proposed
         if (split != null) {
             structural[welcomeFile] = convertWelcome(config, split)
@@ -260,7 +273,7 @@ private class StagedConfiguration(
                     writeWelcome(candidate, split, value)
                 } else {
                     try {
-                        candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = name == boardFile || name == newsFile || name == welcomeFile)
+                        candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = Conversion.PLACEHOLDERS in conversions || name == boardFile || name == newsFile || name == welcomeFile)
                     } catch (failure: Exception) {
                         throw ConfigurationLoadException(name, failure)
                     }
@@ -269,7 +282,8 @@ private class StagedConfiguration(
         }
         if (split != null) report.welcomeConversion = WelcomeConversion(changes.getValue(welcomeFile), apply)
         if (sidebar != null) report.sidebarConversion = sidebar.copy(proposed = changes.getValue(boardFile), applied = apply)
-        if (newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply, newsFile)
+        if (Conversion.PLACEHOLDERS in conversions && changes.isNotEmpty()) report.placeholderConversion = TextConversion(changes, apply)
+        if (Conversion.ANNOUNCEMENTS in conversions && newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply, newsFile)
         if (text.isNotEmpty()) report.textConversion = TextConversion(text, apply)
     }
 }

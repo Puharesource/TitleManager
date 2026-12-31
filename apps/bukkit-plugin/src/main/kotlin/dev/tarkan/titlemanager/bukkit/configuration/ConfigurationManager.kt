@@ -157,6 +157,9 @@ class ConfigurationManager private constructor(
         placeholderFile = if (selected in inputs.supplied || global != null) selected else PLACEHOLDER_CONFIGURATION_FILE_NAME
         placeholderConfiguration = readConfiguration(placeholderFile, false) {
             val root = settings(it)
+            if ("refreshIntervals" in root.entries && "refreshIntervalsMilliseconds" in root.entries) {
+                root.entries.getValue("refreshIntervals").fail("Use either refreshIntervals or refreshIntervalsMilliseconds.")
+            }
             when {
                 placeholderFile == ConfigurationFiles.PLACEHOLDERS_FILE_NAME -> root.decodeSettings<ReusablePlaceholders>().resolve(global?.formatting ?: FormattingSettings())
                 globals != null -> globals.placeholders(root)

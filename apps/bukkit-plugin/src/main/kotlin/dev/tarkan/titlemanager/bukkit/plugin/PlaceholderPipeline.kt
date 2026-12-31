@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.animation.StaticAnimation
+import dev.tarkan.titlemanager.animation.VariableAnimation
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
@@ -21,6 +22,7 @@ internal fun playerAnimationParser(
     variables: VariablePlaceholderRegistry<PlayerContext>,
     animations: AnimationPlaceholderRegistry<PlayerContext>,
     placeholders: PlaceholderConfiguration,
+    persistent: Boolean = false,
 ) = AnimationParser(animations) { node, timing ->
     val pipeline = try {
         variables.compilePipeline(node, placeholders, recoverInvalidSteps = true)
@@ -31,14 +33,21 @@ internal fun playerAnimationParser(
         PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     } ?: return@AnimationParser null
     // A legacy alias with only raw requests can still use the field's own refresh policy.
-    if (pipeline.direct) {
+    if (pipeline.direct && !(persistent && placeholders.usesTickRefresh)) {
         (pipeline.variable as? ComputedAlias)?.legacyTemplate?.let {
             return@AnimationParser StaticAnimation(TimedItem(timing, it.legacySource()))
         }
     }
     // Defer plain Vault requests, including those in animation files, to the display's refresh policy.
-    if (node.data == null && '|' !in node.id && pipeline.variable.id in setOf("balance", "group")) {
+    if (node.data == null && '|' !in node.id && pipeline.variable.id in setOf("balance", "group") && !(persistent && placeholders.usesTickRefresh)) {
         return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
+    }
+    if (persistent && pipeline.external) {
+        return@AnimationParser object : VariableAnimation<PlayerContext, String>(pipeline.variable, timing, {
+            pipeline.resolve(it, TextFormat.LEGACY).legacyFrame()
+        }) {
+            override val refreshWhileVisible = true
+        }
     }
     // Live shared values are already formatted. A transformed occurrence must run its own pipeline.
     VariablePlaceholderAnimation(pipeline.variable, timing, node.data, useSharedValue = pipeline.direct) { context ->
@@ -66,6 +75,12 @@ internal class PlaceholderPipeline(
 ) {
     val direct get() = operations.isEmpty() && !invalid
     val externalRequest = data?.takeIf { variable === externalPlaceholder }
+    val providerKey = when {
+        externalRequest != null -> "%$externalRequest%"
+        variable is PlayerVariable && (variable.id == "balance" || variable.id == "group") -> "%{${variable.id}}"
+        else -> null
+    }
+    val external: Boolean get() = providerKey != null || (variable as? ComputedAlias)?.external == true
     private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
     val fallback = operations.firstNotNullOfOrNull { it.fallback }
 
@@ -82,7 +97,7 @@ internal class PlaceholderPipeline(
         var original = emptyValue
         var step = "lookup"
         try {
-            original = when (variable) {
+            original = providerKey?.let(context::requestValue) ?: when (variable) {
                 is PlayerVariable -> variable.value(data, context)
                 is CountdownPlaceholder -> variable.value(context)
                 is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)

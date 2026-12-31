@@ -479,7 +479,7 @@ test("PlaceholderAPI and API-only guides link to copyable settings and rendered 
   await expect(page).toHaveURL("/docs/placeholderapi/")
   const yaml = page.locator("#statistic-actionbar")
   await expect(yaml).toContainText("%{name}")
-  await expect(yaml).toContainText("%statistic_mob_kills%")
+  await expect(yaml).toContainText("%{papi:statistic_mob_kills}")
   await expect(page.locator(".mc-action")).toContainText("Steve Mob kills: 42")
   await page.goto("/developers/getting-started/")
   await page.locator("article").getByRole("link", { name: "API-only mode" }).click()
