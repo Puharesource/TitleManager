@@ -94,7 +94,7 @@ jobs:
         run: python3 scripts/contracts/check.py
 
       - name: Package verified outputs
-        run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :testing:hud-simulation:bundleHudViewer
+        run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:bukkit-plugin:bundleConfigurationSchemas
 
       - name: Preview the packaged JAR and stable release notes without publishing
         run: |
@@ -111,9 +111,6 @@ jobs:
 
       - name: Check offline YAML completion against the packaged release
         run: node website/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
-
-      - name: Replay and export from the distributed Viewer
-        run: scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
 
       - name: Capture the five homepage examples for marketplace listings
         run: |
@@ -158,7 +155,7 @@ jobs:
         working-directory: candidate
         run: |
           paths=$(git diff --no-renames --name-only "$BASE" HEAD -- . \
-            ':(exclude)docs/**' ':(exclude)apps/web-viewer/**' ':(exclude)testing/load-test/**' ':(exclude).agents/**' \
+            ':(exclude)docs/**' ':(exclude)testing/load-test/**' ':(exclude).agents/**' \
             ':(exclude,glob)*.md' ':(exclude)animation-gifs/**')
           if [[ -n "$paths" ]]; then
             echo "measure=true" >> "$GITHUB_OUTPUT"

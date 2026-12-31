@@ -64,8 +64,8 @@ internal class BenchmarkWorkload(
         IntegrationResponses()
     }
 
-    fun run(block: Scenario.(Map<String, String>) -> Unit) = withViewerFiles(overrides) { directory ->
-        val files = ViewerFiles(directory)
+    fun run(block: Scenario.(Map<String, String>) -> Unit) = withScenarioFiles(overrides) { directory ->
+        val files = ScenarioFiles(directory)
         val configured = if (name == "shipped") {
             // Populate the shipped files before disabling automatic displays for setup.
             ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, directory.toPath())

@@ -55,7 +55,7 @@ data class Environment(
     val disconnectedAt: Map<String, Int>,
 )
 
-/** Same inputs for Kotlin scenarios and the viewer's timed replay. */
+/** Same inputs for Kotlin scenarios and timed replay. */
 @Serializable
 sealed interface EnvironmentInput {
     fun applyTo(scenario: Scenario)

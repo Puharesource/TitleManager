@@ -60,7 +60,7 @@ class BuiltInRefreshTest {
             "player-list.yml" to "updateIntervalMilliseconds: 3000",
             "scoreboard.yml" to "updateIntervalMilliseconds: 3000",
         )
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 api.playerLists.show(alice, "Welcome", "%{online} online")
@@ -85,7 +85,7 @@ class BuiltInRefreshTest {
     fun `colors gradients and literal aliases stay idle while expanded tokens refresh`() {
         val files = mapOf("placeholder.yml" to "aliases: {label: Welcome, rank: '%hud_rank%'}")
         val initial = IntegrationResponses(ranks = mapOf("Bob" to "Guest"))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
                 val alice = join("Alice")
                 api.playerLists.show(alice, "%{color:#fe5555}%{label}", "%{gradient:[#fe5555,#ffaa00,bold]Go}")
@@ -171,7 +171,7 @@ class BuiltInRefreshTest {
             "placeholder.yml" to "dateFormat: \"$pattern\"\n",
             "advanced.yml" to "usingConfig: false\n",
         )
-        val trace = withViewerFiles(files("HH:mm 'seconds'")) { folder ->
+        val trace = withScenarioFiles(files("HH:mm 'seconds'")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
@@ -241,7 +241,7 @@ class BuiltInRefreshTest {
 
     @Test
     fun `raw world ticks and fractional seconds continue to update at tick frequency`() {
-        val trace = withViewerFiles(mapOf("placeholder.yml" to "dateFormat: 'ss.SSS'\n", "advanced.yml" to "usingConfig: false\n")) { folder ->
+        val trace = withScenarioFiles(mapOf("placeholder.yml" to "dateFormat: 'ss.SSS'\n", "advanced.yml" to "usingConfig: false\n")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 api.sidebars.show(alice, "%{world-time}", listOf("%{server-time}"))
@@ -265,7 +265,7 @@ class BuiltInRefreshTest {
     @Test
     fun `a fast clock cannot starve a slower display interval`() {
         val files = mapOf("scoreboard.yml" to "updateIntervalMilliseconds: 200")
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 api.sidebars.show(join("Alice"), "%{world-time}", emptyList())
                 advanceTo(6)

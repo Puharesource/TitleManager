@@ -58,7 +58,7 @@ The download shrank by 1,805,874 bytes (7.15%). Shipped project artifacts rose f
 
 Five service descriptors were unchanged. The sixth names the 15 repackaged adapter factories. Both SQLite licenses survived. The removed notice identified Apache Commons Imaging. `META-INF/LICENSE.txt` now carries the QOS.ch license. In separate MockBukkit JVMs with the packaged JAR, Java ServiceLoader found all 15 factories, the API registered and SQLite opened. Diagnostics changed from inactive to active for PlaceholderAPI and Vault economy with mock providers present. CombatLogX remained unsupported when present.
 
-The runtime candidate’s `./gradlew check` passed (511 tasks). JUnit XML recorded 1,916 test cases in 268 suites, including 461 Bukkit plugin and 676 HUD simulation cases. Separate macOS ARM64 runs added 24 cases. Neither set reported failures, errors or skips. All three packaged schema tests passed. The [distributed Viewer](../scripts/test-hud-viewer.sh) ran replay and export checks in Chromium.
+The runtime candidate’s `./gradlew check` passed (511 tasks). JUnit XML recorded 1,916 test cases in 268 suites, including 461 Bukkit plugin and 676 HUD simulation cases. Separate macOS ARM64 runs added 24 cases. Neither set reported failures, errors or skips. All three packaged schema tests passed. The [distributed Viewer](https://github.com/Puharesource/TitleManager/blob/32e4cbe950bcb61c219c1ad4948f64eccc4bad4f/scripts/test-hud-viewer.sh) ran replay and export checks in Chromium.
 
 | Candidate archive | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -71,7 +71,7 @@ We unpacked the Maven ZIP into an empty directory outside the checkout. Its 52 c
 
 ## Reproduce the checks
 
-Use a clean checkout, JDK 25, Node 26, Python 3.11 or newer, [Doctor tools](../scripts/doctor/native.md), the [pinned detekt CLI](detekt.md) and Apple silicon with Xcode selected. Keep reports and fixtures outside the checkout. The [runtime report](performance/candidate.md) describes the additional live prerequisites and separate matched control. The [CI workflow](../.github/workflows/ci.yml) supplies the packaged schema and Viewer commands.
+Use a clean checkout, JDK 25, Node 26, Python 3.11 or newer, [Doctor tools](../scripts/doctor/native.md), the [pinned detekt CLI](detekt.md) and Apple silicon with Xcode selected. Keep reports and fixtures outside the checkout. The [runtime report](performance/candidate.md) describes the additional live prerequisites and separate matched control. The [historical CI workflow](https://github.com/Puharesource/TitleManager/blob/32e4cbe950bcb61c219c1ad4948f64eccc4bad4f/.github/workflows/ci.yml) supplies the commands for that revision. See [current Replay checks](../testing/hud-simulation/README.md) for later builds.
 
 ```sh
 (cd website && bun install --frozen-lockfile && bunx playwright install chromium)

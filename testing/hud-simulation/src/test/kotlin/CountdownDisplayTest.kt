@@ -114,7 +114,7 @@ class CountdownDisplayTest {
             join("Bob", returning = true)
             advanceTo(20)
             messages("New")
-            reload(ViewerFiles(folder).read())
+            reload(ScenarioFiles(folder).read())
             timing(lagMillis = 7950)
             advanceTo(21)
             timing(lagMillis = 0)

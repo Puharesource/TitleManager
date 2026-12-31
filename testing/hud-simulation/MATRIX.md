@@ -7,7 +7,7 @@ with those inputs and checks the service-loaded factory inventory. It makes no
 claim that the plugin can start on each server.
 
 [TitleTargets.kt](src/main/kotlin/TitleTargets.kt) lists the matching server
-and client pairs used in the viewer and Kotlin scenarios. The independent
+and client pairs used in the capture command and Kotlin scenarios. The independent
 [required list](src/test/kotlin/MatrixTargetTest.kt) checks all 32 targets,
 their adapter references and coverage of all packaged NMS factories.
 The [mixed scenario](src/test/kotlin/MixedHudTest.kt) exercises all four HUD
@@ -58,18 +58,13 @@ simulation supplies a selector override.
 [PaperHudTest](src/test/kotlin/PaperHudTest.kt) repeats the same scenario
 on both builds and routes. It checks every packet against [independent
 Paper captures](REFERENCES.md#paper-hud-comparison), including order,
-recipient and tick. Run it alongside the viewer checks.
+recipient and tick. Run it alongside Replay checks.
 
 ```sh
-./gradlew --offline :testing:hud-simulation:test --tests PaperHudTest --tests ViewerSessionTest
-./gradlew runViewer '-Ptitle=Hello<nl>One'
+./gradlew --offline :testing:hud-simulation:test --tests PaperHudTest --tests ReplaySessionTest
 ```
 
-Select 1.20.2 or 1.20.4. At tick 22 run
-`/tm actionbar msg Alice &a&lReady`, pause at tick 30 and open **Player list**.
-With a [configured sidebar](SIDEBAR.md#inspect-a-configured-sidebar), check
-that it stays visible while you switch **Adapter** from **Automatic** to the
-matching NMS revision and back. Click the tick 1 **Title** packet each time.
+[ReplaySessionTest](src/test/kotlin/ReplaySessionTest.kt) switches between automatic and forced NMS adapters on 1.20.2 and 1.20.4.
 For plain Hello, the displayed size (including ID) changes from 40 to 18
 bytes on 1.20.2 and from 32 to 9 bytes on 1.20.4. The text, playback time
 and other HUD surfaces stay the same. Automatic restores the original bytes.
@@ -86,15 +81,7 @@ API. The [sidebar cases](SIDEBAR.md) check the conversion separately.
 ./gradlew --offline :testing:hud-simulation:test --tests LegacyHudTest --tests MixedHudTest --tests SidebarReferenceTest
 ```
 
-Enable the [sidebar](SIDEBAR.md#inspect-a-configured-sidebar) and
-[player list](README.md#inspect-the-player-list), then run
-`/tm actionbar msg Alice &a&lReady` at tick 22. Seek back to the title
-fade and switch from 1.8 to 1.9, then to 1.9.4 and 1.11.2. Watch the
-header ID change from `0x47` to `0x48` and back, and the first timing
-byte change from `02` to `03` on 1.11.2. At 1280×720
-with GUI scales 2 and 3, a manual check showed the same centered title
-at tick 7, a green bold actionbar above the hotbar at tick 30 and an
-unchanged player list and sidebar after both messages expired.
+Compare the header ID across 1.8, 1.9, 1.9.4 and 1.11.2. It changes from `0x47` to `0x48` and back, and the first timing byte changes from `02` to `03` on 1.11.2.
 
 Coverage is per revision. Only the listed builds have delivery evidence.
 Other patch releases, unmatched-key fallbacks, skins, live server startup
@@ -113,17 +100,12 @@ Use the [build inventory](SIDEBAR.md#reference-provenance) and
   --tests MixedHudTest --tests FormattingDeliveryTest --tests '*Sidebar*'
 ```
 
-With the same viewer setup as above, switch from 1.12.2 to 1.13 to compare
-sidebar limits. Switch from 1.15.2 through 1.16.1 and 1.16.5 and back at
-tick 7. Manual review at GUI scales 2 and 3 showed the centered title at
-the same fade position. At tick 30 all eight builds showed the green bold
-actionbar, player list and five sidebar rows including the blank row.
-After expiry only the player list and sidebar remained.
+Compare [Sidebar limits](SIDEBAR.md) across the 1.12.2 to 1.13 boundary. Use [local captures](SCENARIOS.md#capture-a-private-scenario) at the same tick to inspect formatting changes across versions.
 
 ## Modern API coverage
 
 See the [modern API matrix and reproduction guide](MODERN.md) for all 16
-representatives and the limits of shared conversion evidence. The viewer
+representatives and the limits of shared conversion evidence. Local captures
 and tests use the same targets, including both sides of roster, score
 display and team layout changes.
 
@@ -251,5 +233,5 @@ list ordering and avatar layout remain unverified.
    actual writer build in [Gradle](build.gradle.kts). Run the focused command,
    then the [full offline checks](README.md#verify-the-simulation). Verify
    automatic selection, compatible overrides and rejection of mismatches.
-   Repeat the [manual HUD checks](README.md#manual-hud-checks) on both sides
+   Repeat the [Replay checks](README.md#check-replay-and-downloads) on both sides
    of the boundary. Record the results and any remaining gaps here.

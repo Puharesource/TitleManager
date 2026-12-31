@@ -113,7 +113,7 @@ class BukkitTitlesTest {
             "animations/shade.txt" to "[2]<shadow:red>Go</shadow>\n[2]<shadow:blue>Go</shadow>",
             "welcome.yml" to "timings: {fadeIn: 0t, stay: 8t, fadeOut: 0t}\nvariants: {start: {title: '\${shade}', subtitle: Now}}",
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             for ((version, packets) in listOf("1.21.3" to 3, "1.21.4" to 6)) {
                 val trace = scenario(version, folder) {
                     join("Alice")
@@ -166,7 +166,7 @@ class BukkitTitlesTest {
             "animations/step.txt" to "[2]One\n[2]Two",
             "welcome.yml" to "timings: {fadeIn: 0t, stay: 8t, fadeOut: 0t}\nvariants: {start: {title: Go, subtitle: '\${step}'}}",
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             for ((version, adapter, count) in listOf(
                 Triple("1.8.8", null, 5),
                 Triple("1.15.2", null, 6),

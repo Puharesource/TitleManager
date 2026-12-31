@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.selection.SelectionEntry
 import dev.tarkan.titlemanager.time.units.ticks
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -33,7 +33,7 @@ class AnnouncementApiTest {
 
     @Test
     fun `named deliveries retain the selected audience with automatic schedules off`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
@@ -57,7 +57,7 @@ class AnnouncementApiTest {
 
     @Test
     fun `cancelling an activation once stops its delayed parts and preserves replacements`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
@@ -93,7 +93,7 @@ class AnnouncementApiTest {
 
     @Test
     fun `two owners advance independent schedules and remove only their own pending work`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val shop = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
@@ -142,7 +142,7 @@ class AnnouncementApiTest {
 
     @Test
     fun `a Java plugin selects weighted whole messages, skipping empty intervals and preserving repeat history`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val owner = MockBukkit.createMockPlugin("Shop")
                 val service = TitleManagerServices.requireFor(owner)
@@ -172,7 +172,7 @@ class AnnouncementApiTest {
 
     @Test
     fun `owner disable retires its handles, delayed messages and displays without touching another owner`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val shop = MockBukkit.createMockPlugin("Shop")
@@ -208,7 +208,7 @@ class AnnouncementApiTest {
 
     @Test
     fun `invalid replacements leave the active registration untouched`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements
                 val event = SelectionEntry("intro", Announcement.named("event"))
@@ -230,7 +230,7 @@ class AnnouncementApiTest {
 
     @Test
     fun `reload preserves a plugin schedule clock and history while updating its next named choice`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val notices = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Shop")).announcements

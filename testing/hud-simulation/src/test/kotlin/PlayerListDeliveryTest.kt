@@ -57,7 +57,7 @@ class PlayerListDeliveryTest {
                 "[0;4;0]${red}Hello\n[0;4;0]${red}He${red}llo\n[0;4;0]%{color:#fd5555}Hello\n",
         )
         for ((version, adapter) in listOf("1.8.8" to null, "1.20.4" to null, "1.20.4" to "nms-v1_20_R3")) {
-            withViewerFiles(inputs) { folder ->
+            withScenarioFiles(inputs) { folder ->
                 scenario(version, folder, adapter = adapter) {
                     api.playerLists.show(join("Alice"), "\${color}", "")
                     fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
@@ -83,7 +83,7 @@ class PlayerListDeliveryTest {
             "1.20.4" to null,
             "1.20.4" to "nms-v1_20_R3",
         )) {
-            fun replay() = withViewerFiles(inputs) { folder ->
+            fun replay() = withScenarioFiles(inputs) { folder ->
                 scenario(version, folder, adapter = adapter) {
                     api.playerLists.show(join("Alice"), "\${equivalent}", "")
                     join("Bob")

@@ -136,7 +136,7 @@ The [Sidebar adapter](../../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlem
 
 ## Link Boss bars to Countdowns
 
-Read both designs before starting a timer or replacing a display. For example, the [linked clocks](../../skills/titlemanager-minecraft-config/examples/linked-clocks) run side by side in the Viewer. With 10 server ticks per second the four-second bar disappears at tick 40. The 80-tick bar disappears at tick 80.
+Read both designs before starting a timer or replacing a display. For example, the [linked clocks](../../skills/titlemanager-minecraft-config/examples/linked-clocks) run side by side in a [Scenario](../../testing/hud-simulation/SCENARIOS.md). With 10 server ticks per second the four-second bar disappears at tick 40. The 80-tick bar disappears at tick 80.
 
 ```kotlin
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource

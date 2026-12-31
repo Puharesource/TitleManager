@@ -134,10 +134,6 @@ class NativeTest(unittest.TestCase):
                     "const x={ a:1 }   \n", (site / name).read_text(), name
                 )
 
-    def test_viewer_deletion_needs_a_build(self):
-        report = self.scan("apps/web-viewer/src/removed.ts", status=2)
-        self.assertIn("gradlew", report)
-
     def test_comparison_tooling_runs_its_tests(self):
         script = self.root / ".github/scripts/compare-hud.py"
         script.parent.mkdir(parents=True)

@@ -16,7 +16,7 @@ class ConfiguredDisplayPreferenceTest {
 
     @Test
     fun `toggles, world changes and reload leave both owners in control`() {
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 advanceTo(3)
@@ -61,7 +61,7 @@ class ConfiguredDisplayPreferenceTest {
             "player-list.yml" to "enabled: false\nheader: Hidden",
             "sidebar.yml" to "enabled: false\ntitle: Hidden\ncontent: Info",
         )
-        val trace = withViewerFiles(apiOnly) { folder ->
+        val trace = withScenarioFiles(apiOnly) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 advanceTo(2)

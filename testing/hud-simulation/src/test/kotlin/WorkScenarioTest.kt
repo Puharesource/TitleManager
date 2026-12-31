@@ -15,7 +15,7 @@ class WorkScenarioTest {
             "actionbar.yml" to $$"enabled: true\nupdateIntervalMilliseconds: 50\ntext: '${spinner:[ticks=32]%{biome};%{coordinates};Facing %{direction};%{dimension}}'",
             "scoreboard.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val colors = Regex("§.")
@@ -48,7 +48,7 @@ class WorkScenarioTest {
             "player-list.yml" to $$"header: '${counter:[ticks=1,hold=0]%{online}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
             "scoreboard.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 fun count() = client("Alice").apply { playerListOpen = true }.playerList!!.header.replace(Regex("§."), "")
                 join("Alice")
@@ -92,7 +92,7 @@ class WorkScenarioTest {
             "player-list.yml" to "header: '\${step}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
             "scoreboard.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -116,7 +116,7 @@ class WorkScenarioTest {
             "player-list.yml" to "header: '%{brand}'\nfooter: '%{name}'",
             "scoreboard.yml" to "title: '%{brand}'\nrows: [{text: '%{name}', value: '%{online}'}]",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 advanceTo(50)
@@ -144,7 +144,7 @@ class WorkScenarioTest {
             "player-list.yml" to "enabled: false",
             "scoreboard.yml" to "title: Stats\nshowScores: false\nrows: [Rules, Rules]",
         )
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -228,7 +228,7 @@ class WorkScenarioTest {
             "advanced.yml" to "usingConfig: false\npreventDuplicatePackets: false\n",
             "animations/repeat.txt" to "[0;2;0]Blue\n[0;2;0]Blue\n",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val frame = $$"${repeat}"

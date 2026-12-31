@@ -18,7 +18,7 @@ All names below share the prefix `dev.tarkan.titlemanager.`. The [packaged Kotli
 
 The four Kotlin aliases already referred to these engine types. The [Core signatures](../minecraft/core/api) lose only the grapheme forwarding method and its JVM file class. `IntermediaryParsedAnimationLine` retains timing and the selected grammar. Keep legacy parsing for unversioned designs. Opt in explicitly to qualified expressions, including in animation files.
 
-`TitleManagerCoreApi` still supplies timeline and gradient operations to the animation Viewer, website and [browser examples](../scripts/contracts/color.mjs). The [plugin](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/context/PlayerContext.kt) and [external animation](../scripts/contracts/consumer/src/commonMain/kotlin/Animation.kt) consume `Animation.flow`. For deterministic playback without coroutines use [Engine Animation](../engine/animation/README.md).
+`TitleManagerCoreApi` still supplies timeline and gradient operations to the website and [browser examples](../scripts/contracts/color.mjs). The [plugin](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/context/PlayerContext.kt) and [external animation](../scripts/contracts/consumer/src/commonMain/kotlin/Animation.kt) consume `Animation.flow`. For deterministic playback without coroutines use [Engine Animation](../engine/animation/README.md).
 
 ## Update build and test paths
 
@@ -27,7 +27,7 @@ The four Kotlin aliases already referred to these engine types. The [Core signat
 | `modules/core` | [Minecraft Core](../minecraft/core) owns Minecraft animations and selection. Use `@titlemanager/core` in browser projects. Scripts reading the generated ES module directly now use `TitleManager-minecraft-core.mjs`. |
 | `modules/bukkit/defaults` | The [plugin resources](../apps/bukkit-plugin/src/main/resources) hold the original four resource trees. Schema tests, load tests, documentation generation and browser fixtures read them there. JAR paths stay the same. |
 | `modules/bukkit` and `modules/nms` | [Bukkit](../platforms/bukkit) owns the API, runtime contracts and adapters. Each legacy NMS factory shares its versioned packet sink package. Service discovery still uses the runtime contract. |
-| `apps/hud-simulation`, `apps/load-test` and `modules/hud-*` | [Testing](../testing) owns the simulator, client and load tests. The Viewer ZIP includes both Paper writer builds because they compile against different server versions. Each writer loads in its own versioned package. |
+| `apps/hud-simulation`, `apps/load-test` and `modules/hud-*` | [Testing](../testing) owns the simulator, client and load tests. Simulation uses both Paper writer builds because they compile against different server versions. Each writer loads in its own versioned package. |
 
 Use `TitleManagerServices.requireFor(plugin)` to acquire the installed service. The standalone application owns display delivery and `bukkit.plugin.diagnostics`. Only the API library defines `bukkit.api`. Runtime contracts retain `bukkit.diagnostics`.
 
@@ -95,4 +95,4 @@ On macOS ARM64 with Temurin 25 and Gradle 9.9.4, build each checkout with `./gra
 
 Longer adapter and service names and extracted display and authoring helpers account for the change in TitleManager code. The only removed third-party coordinate was `javax.inject:javax.inject:1`, which came through Maven tooling on the server classpath. Dagger was already absent. No external coordinate was added. The Commons Logging bridge remains relocated for SLF4J.
 
-The four default and legacy resource trees, SQLite classes and native files, licenses and notices match byte for byte. Of seven service descriptors, only the runtime factory list changed. All 15 provider classes resolve to archive entries in each build. The [staged consumer check](contracts.md#verify-the-staged-libraries) starts the plugin in MockBukkit. The [Viewer test](../scripts/test-hud-viewer.sh) launches the ZIP and checks replay and export in Chromium.
+The four default and legacy resource trees, SQLite classes and native files, licenses and notices match byte for byte. Of seven service descriptors, only the runtime factory list changed. All 15 provider classes resolve to archive entries in each build. The [staged consumer check](contracts.md#verify-the-staged-libraries) starts the plugin in MockBukkit. The [Showcase download test](../website/tests/package.spec.ts) consumes a customised ZIP on two simulated versions.

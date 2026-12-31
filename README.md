@@ -146,8 +146,6 @@ Useful outputs:
 - HUD Designer skill ZIP and chat downloads: `build/release-assets/hud-designer/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
-Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) separately when reviewing assistant behaviour. CI checks the files and release formats without model credentials.
-
 ## Contributing
 
 Commit freely. Immediately before opening a pull request or draft, preview the net changes from your target's merge base with [TitleManager Doctor](scripts/doctor/README.md). Run one scoped fix pass, inspect the changes and verify the final candidate. CI and subsequent updates use read-only verification.
@@ -156,13 +154,12 @@ Use the [scoped Kotlin formatter](scripts/formatting/README.md) to check or fix 
 
 Read the [performance requirements](docs/agents/performance.md) before designing a runtime change. The [PR workflow](docs/agents/performance.md#before-opening-a-pr) covers deterministic checks, CPU and memory comparisons, the 100-player Paper run and evidence for documentation-only changes.
 
-## Preview the HUD locally
+## Preview the HUD
 
-Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
-commands and inspect titles, actionbars, the player list and sidebars on
-[32 matching server and client targets](testing/hud-simulation/MATRIX.md)
-from 1.8 through 26.3. The [HUD simulation guide](testing/hud-simulation/README.md)
-covers the Kotlin DSL, offline checks and reproducing a packet mismatch.
+Try the [Playground](https://titlemanager.tarkan.dev/playground/) or personalise and download a
+[Showcase design](https://titlemanager.tarkan.dev/showcase/). Developers can
+[capture a private Scenario](testing/hud-simulation/SCENARIOS.md#capture-a-private-scenario)
+locally and compare Client state with [independent packet checks](testing/hud-simulation/README.md).
 
 ## Project layout
 
@@ -171,7 +168,6 @@ engine/                     Portable presentation libraries
 minecraft/                  Minecraft behaviour, authoring, platform contracts and Core
 platforms/bukkit/           Public Bukkit API, adapters and version-specific NMS modules
 apps/bukkit-plugin          Bukkit/Paper application and bundled defaults
-apps/web-viewer             Local animation web viewer
 testing/                    Conformance, simulation, packet writers and load tests
 website/                    Astro website, documentation and Playground
 ```

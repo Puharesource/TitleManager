@@ -1,4 +1,4 @@
-// Both runViewer and the released launcher provision matching server classes locally.
+// Resolve matching server classes locally for tests and headless capture.
 repositories {
     mavenCentral()
     // These server snapshots have unpublished parent POMs. Only their jars are needed.
@@ -17,7 +17,7 @@ repositories {
     maven("https://maven.elmakers.com/repository/") {
         content {
             includeModule("org.spigotmc", "spigot")
-            // A standalone Viewer has no cached parent from the legacy adapter builds.
+            // Allow cold resolution of parent metadata for legacy adapters.
             includeModule("org.spigotmc", "spigot-parent")
         }
     }

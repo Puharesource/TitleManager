@@ -199,7 +199,7 @@ Midnight surrounds slightly lighter panels. Headings take the brightest ink, whi
 - **Body and labels** use Manrope Variable. Limit paragraphs and list items to 68ch. Increase weight for labels and use tabular numbers in controls.
 - **Documentation sidebar** groups links under muted uppercase labels aligned with the section icons. Indent links and keep their text in sentence case.
 - **Version pills** pair a feature name with its first supported release. Use compact metadata text and tabular numbers. When a reader selects a Minecraft version, pair color with a check mark or a short explanation of the limitation.
-- **Game messages** use the HUD viewer’s Minecraft regular and bold fonts. The homepage opens with TitleManager above the greeting. Use the fictional name TM Example Server in server examples and lessons. Other previews size their type to the available space.
+- **Game messages** use the bundled Minecraft regular and bold fonts. The homepage opens with TitleManager above the greeting. Use the fictional name TM Example Server in server examples and lessons. Other previews size their type to the available space.
 - **Code** uses JetBrains Mono without ligatures. Preserve indentation and scroll highlighted blocks horizontally. Set inline code at 0.9em on a subtle tinted background that follows wrapped lines.
 
 ## Layout

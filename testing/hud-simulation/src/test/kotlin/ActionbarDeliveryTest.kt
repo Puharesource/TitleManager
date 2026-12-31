@@ -199,7 +199,7 @@ class ActionbarDeliveryTest {
                 command("tm reload")
                 advanceTo(36)
                 assertEquals(0.5, client("Alice").actionbarOpacity)
-                reload(ViewerFiles(folder).read() + ("actionbar.yml" to "enabled: true\ntext: '&a&lHello'"))
+                reload(ScenarioFiles(folder).read() + ("actionbar.yml" to "enabled: true\ntext: '&a&lHello'"))
                 advanceTo(40)
                 assertEquals("Hello", client("Alice").actionbar)
                 advanceTo(41)
@@ -277,7 +277,7 @@ class ActionbarDeliveryTest {
             api.actionbars.send(alice, "Reward", 2.seconds)
             advanceTo(4)
             changeWorld("Alice", "arena")
-            val files = ViewerFiles(folder).read()
+            val files = ScenarioFiles(folder).read()
             val failure = assertFailsWith<ConfigurationException> {
                 reload(files + ("actionbar.yml" to "enabled: true\ntext: '%{balance}'"))
             }
@@ -310,7 +310,7 @@ class ActionbarDeliveryTest {
             val second = TitleManagerServices.requireFor(shop).actionbars.suspendFor(alice)
             val old = original.actionbars.showPersistent(alice, "First")
             advanceTo(4)
-            reload(ViewerFiles(folder).read() + ("actionbar.yml" to "enabled: true\ntext: New"))
+            reload(ScenarioFiles(folder).read() + ("actionbar.yml" to "enabled: true\ntext: New"))
             alice.server.pluginManager.disablePlugin(guide)
             old.text = "Edit"
             val current = original.actionbars.showPersistent(alice, "Replacement")
@@ -336,7 +336,7 @@ class ActionbarDeliveryTest {
         folder.configureBackground("enabled: true\ntext: Lobby")
         folder.resolve("welcome-actionbar.yml").writeText("title: Hello\ndelayMilliseconds: 500\nduration: 10t")
         scenario("1.20.4", folder) {
-            val files = ViewerFiles(folder).read()
+            val files = ScenarioFiles(folder).read()
             join("Alice", returning = true)
             advanceTo(5)
             reload(

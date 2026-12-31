@@ -357,7 +357,7 @@ You can build literal greetings with `titlemanager-core` alone. Outside the serv
 
 The `titlemanager-core` module is the runtime-independent animation library. It has no Bukkit, Spigot, Paper, or NMS dependency, and is the source of truth for animation parsing, deterministic timeline generation, legacy color rendering, gradient formatting, and typed title line splitting.
 
-Minecraft runtime modules and the browser viewer should consume this shared core instead of reimplementing animation behavior. That keeps plugin output and web previews aligned.
+Minecraft runtime modules and the website should consume this shared core instead of reimplementing animation behavior. That keeps plugin output and web previews aligned.
 
 ### JVM usage
 
@@ -408,14 +408,14 @@ val timeline = TitleManagerCoreApi.createAnimationTimelineWithSafetyLimits(
 
 ### JavaScript and web usage
 
-The Gradle build publishes the Kotlin/JS production library into the web viewer's generated package directory. The generated TypeScript declarations are guarded by the build so browser tooling can rely on:
+The Gradle build publishes the Kotlin/JS production library for use in the website. The generated TypeScript declarations are guarded by the build so browser tooling can rely on:
 
 - `createAnimationTimelineWithSafetyLimits(...)`
 - `renderLegacyText(...)`
 - `splitTypedLineBreak(...)`
 - `TitleManagerTimelineFrame`
 
-The web viewer uses these APIs directly for its frame list, live preview, preview scrubber, and timeline JSON export.
+The [Animation Playground](/manual/animation-playground/) uses the Kotlin/JS timeline for playback, scrubbing and JSON export.
 
 ### Safety limits
 

@@ -51,7 +51,6 @@ const topics = [
   "actionbar-messages",
   "player-list",
   "scoreboard",
-  "web-viewer",
   "api-reference",
   "runtime-support",
 ]
@@ -121,24 +120,14 @@ if (release) {
 }
 writeFileSync("src/generated/hud.d.mts", 'export * from "../../vendor/hud-3.0.0-SNAPSHOT.mjs"\n')
 save("bukkit-api", { version: apiVersion, jar, browser, coreVersion })
+// Remove stale generated pages in checkouts that built the old standalone preview.
 rmSync("public/hud-preview", { recursive: true, force: true })
-if (release) {
-  cpSync("../build/docs/hud-preview", "public/hud-preview", { recursive: true })
-} else {
-  mkdirSync("public/hud-preview")
-  const sample = "https://titlemanager.tarkan.dev/hud-preview/"
-  writeFileSync(
-    "public/hud-preview/index.html",
-    `<!doctype html><title>HUD Viewer</title><meta http-equiv="refresh" content="0;url=${sample}"><a href="${sample}">Open the sample Viewer</a>`,
-  )
-}
-// The website and local Viewer use the very same HUD geometry, fonts and license.
-const viewer = "../testing/hud-client/src/jsMain/resources/"
+const layout = "../testing/hud-client/src/jsMain/resources/"
 writeFileSync(
   "src/generated/hud-dom.js",
-  read(viewer + "hud-dom.js") + "\nexport { drawBoard, drawBars, drawList }\n",
+  read(layout + "hud-dom.js") + "\nexport { drawBoard, drawBars, drawList }\n",
 )
-cpSync(viewer + "minecraft-hud.css", "src/generated/minecraft-hud.css")
+cpSync(layout + "minecraft-hud.css", "src/generated/minecraft-hud.css")
 cpSync("public/fonts/minecraft", "src/generated/fonts", { recursive: true })
 cpSync("public/fonts/minecraft/LICENSE", "public/Minecraft-font-LICENSE.txt")
 for (const part of ["javadoc", "core", "bukkit"] as const) {

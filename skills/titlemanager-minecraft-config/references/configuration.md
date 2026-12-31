@@ -152,7 +152,7 @@ In styles.yml use `shadow: {color: '#663300', opacity: 0.8}`, `shadow: false` or
 
 Try a pulsing Sidebar with [settings](../examples/shadows/advanced.yml), [styles](../examples/shadows/styles.yml),
 [rows](../examples/shadows/sidebar.yml) and two files under `animations/`, [warning](../examples/shadows/animations/warning.txt)
-and [recipient](../examples/shadows/animations/recipient.txt). Import the ZIP as Fresh in the Viewer.
+and [recipient](../examples/shadows/animations/recipient.txt). Use these files as the Scenario design directory.
 On 1.21.4 the red shadows pulse every ten ticks while the gradient and dot stay fixed. At tick 44 the
 warning and name lose their shadows. At tick 54 the warning inherits black and the name returns to the client default.
 Replay on 1.21.3 to check the text and colours. Overrides need a compatible adapter and server and client versions
@@ -474,7 +474,7 @@ worlds:
 ```
 
 A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.
-Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.
+Preview an explicit conversion with `--welcome=preview` and compare simulated visits before `--welcome=apply`.
 Both split and unified Welcomes wait for the configured delay before starting animations and native Actionbars.
 A static Title with zero fades loses the split renderer's extra 20 ticks of stay. Check its end time too.
 Use `actionbarTextFormat` to keep a different text format for the inline Actionbar.
@@ -487,7 +487,7 @@ The default `avoidRepeats: true` removes the last choice when another is eligibl
 and trigger a warning. Set `avoidRepeats: false` for proportional draws. One eligible ID can always repeat.
 
 For the variants example include [Boss bars](../examples/welcome/variants/boss-bars.yml) alongside `welcome.yml`.
-A first visit shows the introduction after 1s. Minecraft 1.8 skips the Boss bar. In the Viewer force `greeting`
+A first visit shows the introduction after 1s. Minecraft 1.8 skips the Boss bar. Set `welcomeVariant` to `greeting` in the Scenario
 for the returning player to check the Title at 1s and the Actionbar from 5s to 10s. Clear the ID and replay
 with a fixed seed to compare all visits. An unavailable override suppresses the greeting for that context.
 Disconnecting, changing worlds or reloading cancels pending parts. Only the first delivery advances history,
@@ -651,8 +651,8 @@ Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect
 
 Try the [background and reward](../examples/actionbar/actionbar.yml) with its [animation](../examples/actionbar/animations/status.txt),
 [delayed Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcements.yml).
-In the Viewer, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.
-Try **Environment → Suspend Actionbar output**. Deadlines still advance while output is suspended.
+In the Scenario, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.
+Set `actionbarSuspended` to true on a player step. Deadlines still advance while output is suspended.
 
 ## `boss-bars.yml`
 
@@ -742,10 +742,10 @@ bars: {}
 Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
 Start the animated capacity meter with `/tm bb bc -bar=server-capacity` and the ten-minute event with `/tm bb bc -bar=double-xp`.
 Use `/tm bb remove server-capacity` to end the meter. Verify live counts in game after offline validation.
-For a Viewer replay, zip the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),
+For a Replay, combine the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),
 [schedule](../examples/boss-bars/announcements.yml) and [Welcome](../examples/boss-bars/welcome-title.yml).
-Import as Fresh on 1.20.4. At tick 22 Race has 75% left. Choose **Environment → Show plugin Boss bar**.
-Quest stays at 50% when Race and fog disappear at tick 82. The Viewer indicates active music without playing audio.
+On 1.20.4, Race has 75% left at tick 22. Set `pluginBossBar` to true on a player step.
+Quest stays at 50% when Race and fog disappear at tick 82. Check sound effects in game.
 Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
 By default, timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
 Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.
@@ -1093,7 +1093,7 @@ The validator also checks Countdown milestone, completion and cancellation messa
 Reload keeps the next activation and applies new text then. A changed interval starts over. A new schedule uses its initial delay.
 Removing a schedule drops pending sends and lets visible displays finish. Legacy rotations restart at the first pair after a full interval.
 
-Replay Quest in the Viewer with the [schedule](../examples/announcements/announcements.yml),
+Replay Quest with the [schedule](../examples/announcements/announcements.yml),
 [personal Countdown](../examples/announcements/countdowns.yml), [background](../examples/announcements/actionbar.yml),
 [Boss bar](../examples/announcements/boss-bars.yml) and [settings](../examples/announcements/advanced.yml).
 Include the disabled [Welcome Title](../examples/announcements/welcome-title.yml), [Welcome Actionbar](../examples/announcements/welcome-actionbar.yml),
@@ -1180,7 +1180,7 @@ A disconnect pause resumes on return. A manual pause stays in effect. Continuing
 Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.
 
 Try the [Countdown definitions](../examples/countdowns/countdowns.yml) with the [Player list](../examples/countdowns/player-list.yml).
-At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the Viewer dates before deployment.
+At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the simulation dates before deployment.
 Try [two Countdowns](../examples/linked-clocks/countdowns.yml) and [linked Boss bars](../examples/linked-clocks/boss-bars.yml) at 10 TPS.
 At tick 20 the elapsed bar shows 2s and 50%, while the tick bar shows 3s and 75%. They disappear at ticks 40 and 80 respectively.
 Use `%{countdown:event}` for remaining time. After the name, add `:remaining`, `:elapsed`, `:seconds`, `:percentage`, `:state` or a pattern as in `%{countdown:event:HH:mm:ss}`.

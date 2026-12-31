@@ -49,7 +49,7 @@ dependencies {
     compileOnly(paper.serverJar())
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation(files(legacyPackets))
-    implementation("org.apache.commons:commons-compress:1.28.0")
+    testImplementation("org.apache.commons:commons-compress:1.28.0")
     implementation("io.netty:netty-codec:4.2.22.Final")
     implementation(project(":testing:hud-client"))
     implementation(project(":apps:bukkit-plugin"))
@@ -101,51 +101,6 @@ tasks.test {
         systemProperty("hud.build.1.20.4", paper.serverJar().singleFile.serverBuild())
         systemProperty("hud.build.1.20.2", paperJson.serverJar().singleFile.serverBuild())
     }
-}
-
-val viewer = layout.buildDirectory.dir("viewer")
-
-val prepareViewer = tasks.register<Sync>("prepareViewer") {
-    dependsOn(":testing:hud-client:viewerDistribution")
-    from(project(":testing:hud-client").layout.buildDirectory.dir("viewer"))
-    into(viewer)
-}
-
-fun JavaExec.useViewerRuntime() {
-    classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
-    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
-}
-
-tasks.register<JavaExec>("runViewer") {
-    group = "application"
-    description = "Start the local TitleManager HUD viewer and packet inspector."
-    dependsOn(prepareViewer)
-    useViewerRuntime()
-    mainClass.set("dev.tarkan.titlemanager.simulation.ViewerKt")
-    workingDir = layout.buildDirectory.dir("viewer-server").get().asFile
-    args(
-        viewer.get().asFile.absolutePath,
-        providers.gradleProperty("title").getOrElse("Hello"),
-        providers.gradleProperty("openViewer").getOrElse("true"),
-        providers.gradleProperty("viewerConfig").map { rootProject.file(it).absolutePath }
-            .getOrElse(layout.buildDirectory.dir("viewer-config").get().asFile.absolutePath),
-    )
-}
-
-val sampleReplays = tasks.register<JavaExec>("sampleReplays") {
-    useViewerRuntime()
-    mainClass.set("dev.tarkan.titlemanager.simulation.SamplePreviewKt")
-    workingDir = layout.buildDirectory.dir("sample-server").get().asFile
-    val output = layout.buildDirectory.file("sample/scenario.js").get().asFile
-    outputs.file(output)
-    args(output.absolutePath)
-}
-
-tasks.register<Sync>("prepareHudPreview") {
-    description = "Bundle the Viewer and the version-specific sample replays for the documentation site."
-    from(prepareViewer) { exclude("scenario.js") }
-    from(sampleReplays)
-    into(rootProject.layout.buildDirectory.dir("docs/hud-preview"))
 }
 
 val spigot17 = sourceSets.create("spigot17") {
@@ -211,33 +166,6 @@ tasks.register<JavaExec>("hudBenchmark") {
         args(revision.get().trim() + if (status.get().isBlank()) "" else "-dirty")
     }
 }
-
-// Do not redistribute Minecraft server binaries. The wrapper resolves them on first launch.
-val bundleHudViewer = tasks.register<Zip>("bundleHudViewer") {
-    val release = providers.gradleProperty("titleManagerJvmVersion").get()
-    archiveFileName.set("titlemanager-viewer-$release.zip")
-    destinationDirectory.set(rootProject.layout.buildDirectory.dir("distributions"))
-    into("TitleManager-Viewer-$release") {
-        from("src/launcher")
-        filesMatching("Viewer.command") { permissions { unix("755") } }
-        from("servers.gradle.kts")
-        from(rootProject.projectDir) {
-            include("gradlew", "gradlew.bat", "gradle/wrapper/*", "LICENSE.md")
-            include("testing/hud-paper*/build.gradle.kts", "testing/hud-paper*/src/**/*.kt")
-        }
-        into("viewer") {
-            from(tasks.named("prepareHudPreview"))
-            filesMatching("index.html") { filter { it.replace("<body>", "<body data-packages>") } }
-        }
-        into("bridge") { from(spigot17.output) }
-        into("lib") {
-            from(tasks.jar)
-            from(configurations.runtimeClasspath.get().withStandaloneAdventure() - files(legacyPackets))
-        }
-    }
-}
-
-rootProject.tasks.named("prepareReleaseAssets") { dependsOn(bundleHudViewer) }
 
 tasks.register<JavaExec>("captureHud") {
     description = "Replay a local Scenario for the website's headless screenshot command."

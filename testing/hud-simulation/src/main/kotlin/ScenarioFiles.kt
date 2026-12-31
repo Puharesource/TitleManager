@@ -7,7 +7,7 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import kotlin.io.path.createTempDirectory
 
 /** Only editable plugin inputs cross the boundary. Never run the plugin against the source directory. */
-internal class ViewerFiles(val directory: File) {
+internal class ScenarioFiles(val directory: File) {
     fun read(): Map<String, String> = buildMap {
         fun collect(folder: File, extension: String) {
             require(!Files.isSymbolicLink(folder.toPath())) { "Expected a local directory: $folder" }
@@ -42,10 +42,10 @@ internal class ViewerFiles(val directory: File) {
     }
 }
 
-internal fun <T> withViewerFiles(inputs: Map<String, String>, run: (File) -> T): T {
-    val directory = createTempDirectory("titlemanager-viewer-").toFile()
+internal fun <T> withScenarioFiles(inputs: Map<String, String>, run: (File) -> T): T {
+    val directory = createTempDirectory("titlemanager-scenario-").toFile()
     try {
-        ViewerFiles(directory).initialize(inputs)
+        ScenarioFiles(directory).initialize(inputs)
         return run(directory)
     } finally {
         directory.deleteRecursively()

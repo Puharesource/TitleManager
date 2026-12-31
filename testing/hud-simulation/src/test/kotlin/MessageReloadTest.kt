@@ -16,7 +16,7 @@ class MessageReloadTest {
             "player-list.yml" to "header: '%{brand}'\nfooter: Lobby",
             "welcome.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(settings) { folder ->
+        val trace = withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 advanceTo(5)
@@ -53,7 +53,7 @@ class MessageReloadTest {
                 schedules: {news: {interval: 1h, initialDelay: 8t, messages: [shop]}}
             """.trimIndent(),
         )
-        val trace = withViewerFiles(settings) { folder ->
+        val trace = withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 advanceTo(1)

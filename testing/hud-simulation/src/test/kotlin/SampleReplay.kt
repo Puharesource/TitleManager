@@ -3,7 +3,6 @@ package dev.tarkan.titlemanager.simulation
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.io.File
 
 private val sampleFiles = mapOf(
     "advanced.yml" to "usingConfig: true\nusingBungeeCord: true",
@@ -36,22 +35,22 @@ private val sampleFiles = mapOf(
     """.trimIndent(),
 )
 
-internal val viewerProviders = IntegrationResponses(
+internal val sampleProviders = IntegrationResponses(
     balances = mapOf("Alice" to 81.0, "Bob" to 7.0),
     ranks = mapOf("Alice" to "Guide", "Bob" to "Guest"),
     lobbyCount = 31,
 )
 
-/** Re-run the same joins on each simulated server. Only the resulting Viewer responses leave the build. */
-fun sampleReplays(): JsonObject = withViewerFiles(sampleFiles) { directory ->
-    val session = ViewerSession(
+/** Re-run the same joins on each simulated server. */
+fun sampleReplays(): JsonObject = withScenarioFiles(sampleFiles) { directory ->
+    val session = ReplaySession(
         title = null,
         directory = directory,
         initialEnvironment = listOf(
             EnvironmentInput.Join("Alice", returning = false, world = "Keep"),
             EnvironmentInput.Join("Bob", returning = true, world = "Harbor"),
         ),
-        integrations = viewerProviders,
+        integrations = sampleProviders,
     )
     buildJsonObject {
         for (target in titleTargets) {
@@ -66,8 +65,4 @@ fun sampleReplays(): JsonObject = withViewerFiles(sampleFiles) { directory ->
             put(target.version, result)
         }
     }
-}
-
-fun main(args: Array<String>) {
-    File(args.single()).writeText("const sampleReplays = ${sampleReplays()};\n")
 }

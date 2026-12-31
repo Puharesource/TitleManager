@@ -1,7 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.hud.BossBarEffects
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import org.mockbukkit.mockbukkit.MockBukkit
@@ -31,7 +31,7 @@ class AnnouncementBossBarTest {
                   event: {bossBar: {text: "<font:hud:heading>Prize</font>", duration: 1m}}
                 """.trimIndent()
                 )
-            withViewerFiles(files) { folder ->
+            withScenarioFiles(files) { folder ->
                 scenario("1.20.4", folder) {
                     val alice = join("Alice", returning = true)
                     alice.isOp = true
@@ -45,7 +45,7 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a mandatory operator override hides the scheduled event and preserves plugin effects`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             schedules:
@@ -94,7 +94,7 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a local override shares the scheduled start and deadline without changing the library`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             messages:
@@ -154,7 +154,7 @@ class AnnouncementBossBarTest {
                 bossBar: {text: Clock, progress: {countdown: event, follow: true}}
         """,
         ) + ("countdowns.yml" to "countdowns: {event: {duration: 100t}}")
-        withViewerFiles(config) { folder ->
+        withScenarioFiles(config) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 join("Bob", returning = true)
@@ -199,7 +199,7 @@ class AnnouncementBossBarTest {
                 worlds: {arena: {enabled: false}}
         """,
         )
-        withViewerFiles(config("Double", 2)) { folder ->
+        withScenarioFiles(config("Double", 2)) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 join("Bob", world = "arena", returning = true)
@@ -230,7 +230,7 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a local replacement uses the text format of its source and owns its cancellation`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             textFormat: minimessage
@@ -268,7 +268,7 @@ class AnnouncementBossBarTest {
 
     @Test
     fun `a delayed static inline bar sends just native add and remove while 1_8 keeps the Title`() {
-        withViewerFiles(
+        withScenarioFiles(
             settings(
                 """
             schedules:

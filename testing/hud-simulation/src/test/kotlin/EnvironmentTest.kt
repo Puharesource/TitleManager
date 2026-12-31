@@ -128,7 +128,7 @@ class EnvironmentTest {
     fun `the viewer replays timed edits to player and world settings on a fresh server`() {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
-            val viewer = ViewerSession("Hello", folder)
+            val viewer = ReplaySession("Hello", folder)
             fun send(json: String) = viewer.submit(kotlinx.serialization.json.Json.parseToJsonElement(json).jsonObject)
             send("""{"action":"environment","changes":[{"type":"server","capacity":55,"tps":10,"lagMillis":20,"serverTime":1200}]}""")
             send("""{"action":"environment","changes":[{"type":"player","name":"Alice","health":5,"ping":42,"displayName":"Ace","world":"reef","worldTime":6000,"permissions":["titlemanager.command.title.message"]}]}""")

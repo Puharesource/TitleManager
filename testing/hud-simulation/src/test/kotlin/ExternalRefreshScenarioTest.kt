@@ -16,7 +16,7 @@ class ExternalRefreshScenarioTest {
             "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}",
         )
         fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = values("Guest", 3.0)) {
                 join("Alice")
                 advanceTo(4)
@@ -46,7 +46,7 @@ class ExternalRefreshScenarioTest {
             "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}",
         )
         fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = values("Guest", 3.0)) {
                 join("Alice")
                 advanceTo(4)
@@ -78,7 +78,7 @@ class ExternalRefreshScenarioTest {
     fun `a static Sidebar row and a header with an animated footer refresh only when due`() {
         val files = mapOf("animations/footer.txt" to "[0;4;0]Blue\n[0;4;0]Gold")
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guest", "Bob" to "Staff"))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
                 api.sidebars.show(join("Alice"), "Stats", listOf("Rank %hud_rank%"))
                 api.playerLists.show(join("Bob"), "%hud_rank%", "\${footer}")
@@ -187,7 +187,7 @@ class ExternalRefreshScenarioTest {
             "scoreboard.yml" to "updateIntervalMilliseconds: 200",
         )
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
                 api.sidebars.show(join("Alice"), "%hud_rank%", emptyList())
                 advanceTo(1)
@@ -213,7 +213,7 @@ class ExternalRefreshScenarioTest {
                 files["placeholder.yml"] =
                     "refreshIntervalsMilliseconds:\n  '%hud_rank%': $interval\n  '%{balance}': $interval"
             }
-            val trace = withViewerFiles(files) { folder ->
+            val trace = withScenarioFiles(files) { folder ->
                 scenario("1.20.4", folder, integrations = initial) {
                     api.sidebars.show(join("Alice"), "Stats", listOf("\${status}"))
                     fun row() = client("Alice").sidebar!!.rows.single().text

@@ -296,7 +296,7 @@ welcome().assertMatches(welcome())
 
 ## Replay player placeholders
 
-Use the same inputs as the Viewer. An edit changes only the supplied fields.
+Use the same inputs as local capture. An edit changes only the supplied fields.
 The plugin reads the simulated Bukkit player and derives related values on
 the next display refresh. For example, put
 `header: '%{health-percentage}% %{xp}/%{xp-required} %{total-xp}'`
@@ -395,8 +395,8 @@ provider and packet load, leaving CPU time for formatting unmeasured.
 
 ## Include the player list
 
-Set `roster = true` on a [verified viewer target](MATRIX.md) to include player info packets for
-joins, ping changes and disconnects. The viewer always enables this option.
+Set `roster = true` on a [verified simulation target](MATRIX.md) to include player info packets for
+joins, ping changes and disconnects. Local capture always enables this option.
 The default Kotlin scenario omits those server-generated packets to keep
 plugin-only traces focused. Header and footer packets are captured in either case.
 
