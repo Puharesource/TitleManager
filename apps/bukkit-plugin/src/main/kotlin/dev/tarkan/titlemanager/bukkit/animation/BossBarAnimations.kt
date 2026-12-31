@@ -10,8 +10,10 @@ import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.legacyAnimation
 import dev.tarkan.titlemanager.bukkit.plugin.PlayerVariable
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
+import dev.tarkan.titlemanager.bukkit.plugin.legacyFrame
 import dev.tarkan.titlemanager.engine.placeholder.Literal
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParser
@@ -47,7 +49,7 @@ internal class BossBarAnimations(
             VariablePlaceholderAnimation(pipeline.variable, timing) { context ->
                 val value = pipeline.resolve(context, TextFormat.LEGACY, hasOuterDefault = true)
                 require(value.available)
-                if (numeric) value.number?.toPlainString() ?: value.display else value.display
+                if (numeric) value.number?.toPlainString() ?: value.display else value.legacyFrame()
             }
         }
     }
@@ -70,7 +72,7 @@ internal class BossBarAnimations(
         val animation = if (!numeric && format != TextFormat.LEGACY) {
             rich.parse(line, format, requireAvailable = true, persistent = true)
         } else {
-            parser(numeric).parseAnimation(line).mapFrames(::HudFrame)
+            parser(numeric).legacyAnimation(line).mapFrames(::HudFrame)
         }
         return AnimationTimeline.fromTimedItems(animation.singleIterationRenderers(context, true))
     }

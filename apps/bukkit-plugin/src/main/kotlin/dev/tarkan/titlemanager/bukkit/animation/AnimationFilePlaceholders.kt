@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
+import dev.tarkan.titlemanager.animation.SequenceAnimation
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
+import dev.tarkan.titlemanager.bukkit.integration.legacyAnimation
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.animation.serialization.StringAnimationDataSerializer
@@ -25,7 +27,8 @@ private fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimati
 ): AnimationPlaceholderRegistry.Builder<TContext> {
     for ((name, source) in sources) {
         addSimple(name, dataSerializer = StringAnimationDataSerializer) {
-            animationParser().parseAnimation(intermediaryParser.parseText(source))
+            val parser = animationParser()
+            SequenceAnimation(intermediaryParser.parseText(source).map { parser.legacyAnimation(it) })
         }
     }
 

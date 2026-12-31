@@ -61,6 +61,12 @@ The 2.3.6 plugin implemented `io.puharesource.mc.titlemanager.api.v2.TitleManage
 | `clearTitles`, `clearActionbar`, `removeScoreboard` | Save each returned session. Call `close()` on the one you want to end. |
 | `replaceText`, `addAnimation`, `toTitleAnimation`, `fromJavaScript` | The installed service has no v2 parser, global animation registry or JavaScript runner. Use trusted templates or port custom logic to the [Placeholder](../engine/placeholder/README.md) and [Animation](../engine/animation/README.md) libraries. |
 
+## Put requests in the Player list template
+
+Earlier 3.0 snapshots could run a second PlaceholderAPI lookup when a nickname in a legacy API Player list contained a token. Now `manager.playerLists.show(player, "%{nick}", "")` shows a nickname such as `%hud_rank%` literally, just like a configured field. To request a rank, put `%{papi:hud_rank|default:Guest}` in the header, footer or an authored alias.
+
+Keep formatting and transformations in the template. Values from players and providers cannot add requests, MiniMessage tags, ampersand colours or transformations. This also applies to Vault group names. A preformatted rank such as `§aGuide` keeps its existing colour. Use structured Rich text for explicit styles.
+
 ## Bind installed displays to your plugin
 
 Earlier 3.0 snapshots exposed `TitleManagerApi`, `TitleManagerServices.require(plugin)`, `TitleManagerServices.get(plugin)` and direct Bukkit registration. These entry points have been removed. The Bukkit provider now exposes only owner binding. Replace calls to `TitleManagerProvider.install` or direct service lookup with the installed plugin and its owner-bound API. Recompile after switching to `dev.tarkan.titlemanager.bukkit.api.TitleManagerServices.requireFor(plugin)` or `findFor(plugin)`. Acquire on the server thread in `onEnable`. The handle survives configuration reloads. Reacquire after disable. For transformations needed during startup validation, keep using `TitleManagerServices.transformations(plugin)` in `onLoad`.

@@ -1502,7 +1502,7 @@ class FormattingDeliveryTest {
 
     @Test
     fun `player and integration text cannot supply tags requests actions or animations`(@TempDir folder: File) {
-        val input = "<click:run_command:/bad><red>\${wave}%hud_balance% %{name}</red></click>"
+        val input = "&a<click:run_command:/bad><red>\${wave}%hud_balance% %{name}</red></click>"
         val replies = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to input))
         folder.resolve("player-list.yml").writeText(
             """

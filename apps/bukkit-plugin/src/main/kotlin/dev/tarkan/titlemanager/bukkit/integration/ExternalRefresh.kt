@@ -82,13 +82,13 @@ internal class ExternalRefresh(
             if (!changed) return checkNotNull(previous)
             val first = parts.first()
             val expanded = if (first.start == 0 && first.end == text.length) {
-                checkNotNull(first.previous)
+                checkNotNull(first.previous).legacyInsertion()
             } else {
                 buildString {
                     var cursor = 0
                     for (part in parts) {
                         append(text, cursor, part.start)
-                        append(part.previous)
+                        append(checkNotNull(part.previous).legacyInsertion())
                         cursor = part.end
                     }
                     append(text, cursor, text.length)
