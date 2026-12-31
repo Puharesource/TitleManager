@@ -22,6 +22,9 @@ Sends an actionbar message to all players on the server.
 
 ## Supported Parameters
 
+Use at most one [audience option](/manual/commands/#broadcast-audiences) before the message.
+A console broadcast with a radius now sends nothing. Use a named world from the console.
+
 - `-message=<id>` uses a [named Actionbar](/manual/commands/#named-actionbars) in place of literal text.
 - **`-silent`**: Suppresses any response text from the command.
 - **`-world`, `-world=WorldName`**: Restricts the broadcast to a specific world. `-world` uses the sender's current world when the sender is a player. `-world=world_nether` targets that named world.

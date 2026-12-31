@@ -28,7 +28,7 @@ class ActionbarBroadcastSubCommand(
 
         val message = parameters.resolveActionbar(config, args.joinedMessage())
 
-        for (player in getRecipients(sender, parameters)) {
+        for (player in getRecipients(sender, parameters, args)) {
             message.sendTo(playerContextManager.getContext(player))
         }
 
