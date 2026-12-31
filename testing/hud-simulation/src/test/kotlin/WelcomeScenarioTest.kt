@@ -224,9 +224,9 @@ class WelcomeScenarioTest {
                 changeWorld(player.name, "arena")
             }
             advanceTo(2)
-            command("tm title toggle", alice)
-            command("tm bossbar toggle", alice)
-            command("tm actionbar toggle welcome", bob)
+            command("tm toggle welcome-title", alice)
+            command("tm toggle bossbar", alice)
+            command("tm toggle welcome-actionbar", bob)
             advanceTo(5)
             assertEquals(null, client("Alice").title)
             assertEquals("Ready", client("Alice").actionbar)

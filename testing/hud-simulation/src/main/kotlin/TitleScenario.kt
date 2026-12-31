@@ -332,6 +332,8 @@ fun scenario(
         val plugin = checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
             MockBukkit.loadWith(SimulatedPlugin::class.java, it)
         }
+        // Unlike MockBukkit.load, loadWith leaves permission registration to the caller.
+        server.pluginManager.addPermissions(plugin.pluginMeta.permissions)
         val selected = plugin.adapterId
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"

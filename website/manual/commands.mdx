@@ -12,6 +12,25 @@ All TitleManager commands start with `/tm` or `/titlemanager`.
 - `[argument]`: optional argument.
 - `[parameters]`: optional flags such as `-silent`, `-world`, or timing values.
 
+## Personal preferences
+
+Run `/tm toggle` as a player to see your available choices and their saved states.
+Run one listed command to switch that choice on or off. Your settings follow you when you reconnect.
+
+| Command | What it changes |
+| --- | --- |
+| `/tm toggle sidebar` | Configured Sidebar |
+| `/tm toggle playerlist` | Player list header and footer |
+| `/tm toggle welcome-title` | Welcome Title and subtitle |
+| `/tm toggle welcome-actionbar` | Welcome Actionbar |
+| `/tm toggle background-actionbar` | Background Actionbar |
+| `/tm toggle bossbar` | Optional Boss bars on Minecraft 1.9 or later. Mandatory bars remain eligible. |
+
+An enabled preference allows a display when the server provides it. It cannot start automatic
+displays in API-only mode or replace another plugin’s Sidebar or Player list.
+Older shortcuts still work. For example, `/tm actionbar toggle persistent` changes the background
+and leaves a persistent foreground message alone.
+
 ## Broadcast audiences
 
 Titles, Actionbars, Announcements and Boss bars use the same targeting rules, including their shortcuts.
