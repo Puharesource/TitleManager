@@ -47,7 +47,10 @@ for (const file of linked) {
 // These designs use split settings and Welcomes. Keep their existing filenames and greetings.
 const splitFiles = [...configuration.matchAll(/^## `([\w-]+\.yml)`$/gm)]
   .map((match) => match[1])
-  .filter((file) => !["welcome.yml", "config.yml", "placeholders.yml"].includes(file))
+  .filter(
+    (file) =>
+      !["welcome.yml", "config.yml", "placeholders.yml", "styles.yml", "icons.yml"].includes(file),
+  )
 for (const path of linked) {
   const design = path.match(/^examples\/designs\/[^/]+\//)
   if (design) for (const file of splitFiles) linked.add(design[0] + file)

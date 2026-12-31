@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.plugin.CustomTransformations
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
@@ -53,11 +54,15 @@ class ConfigurationManager private constructor(
     private val dataFolder: Path,
     transformations: CustomTransformations?,
     private val engine: AnimationEngine?,
+    private val defaults: HudDefaults = HudDefaults(),
 ) {
     constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path) : this(resourceProvider, dataFolder, null, null)
     constructor(resourceProvider: ConfigurationResourceProvider, dataFolder: Path, engine: AnimationEngine) : this(resourceProvider, dataFolder, null, engine)
     constructor(plugin: TitleManagerPlugin, dataFolder: Path) :
         this(PluginConfigurationResourceProvider(plugin), dataFolder, plugin.transformations, null)
+
+    internal constructor(plugin: TitleManagerPlugin, module: RuntimeVersionModule) :
+        this(PluginConfigurationResourceProvider(plugin), plugin.dataFolder.toPath(), plugin.transformations, null, HudDefaults(module))
 
     internal companion object {
         const val ADVANCED_CONFIGURATION_FILE_NAME = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME
@@ -168,10 +173,18 @@ class ConfigurationManager private constructor(
         }
         placeholderConfiguration.sourceFile = placeholderFile
         placeholderConfiguration.transformations = transformations
+        if (global?.mode == InstalledMode.STANDARD) {
+            for (file in listOf(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME, ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME)) {
+                val target = dataFolder.resolve(file)
+                if (!target.exists()) resourceProvider.copyDefaultConfiguration(file, target.createFile(), false)
+            }
+        }
         namedStyles = NamedStyles(dataFolder, advanced) { settings(document(it)) }
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
         val mode = TextMode.valueOf(advancedConfiguration.textFormat.name)
+        gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
+        defaults.glacierAvailable = gradientsConfiguration.findGradient("glacier") != null
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy) { file ->
             PlayerListConfiguration(PlayerListSource(readSource(file)).resolve(mode, inheritWorlds = global != null))
         }
@@ -221,7 +234,6 @@ class ConfigurationManager private constructor(
             }
         }
         sidebarLimit = limit
-        gradientsConfiguration = readConfiguration(GRADIENTS_CONFIGURATION_FILE_NAME)
         announcerConfiguration = readConfiguration(announcementsFile, legacy) {
             AnnouncerConfiguration(AnnouncementSource(readSource(it)).resolve(library))
         }
@@ -244,6 +256,7 @@ class ConfigurationManager private constructor(
         warnings = buildList {
             legacyScriptWarning(dataFolder)?.let(::add)
             if (migration is LegacyConfigurationMigrationResult.Migrated) addAll(migration.warnings)
+            addAll(defaults.notices)
             addAll(formattingWarnings(dataFolder))
             addAll(announcements.warnings)
             if (welcomes != null) {
@@ -358,7 +371,7 @@ class ConfigurationManager private constructor(
             }
 
             if (path !in inputs.supplied && configurationFile.isEmptyConfiguration()) {
-                resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy)
+                resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy, defaults.takeUnless { legacy })
             }
 
             return decode(document(configurationFile))

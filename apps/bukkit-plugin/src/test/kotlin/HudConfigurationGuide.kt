@@ -15,6 +15,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListFile
 import dev.tarkan.titlemanager.bukkit.configuration.ReusablePlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
+import dev.tarkan.titlemanager.bukkit.configuration.ShadowSettings
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.StylesConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TimeUnit
@@ -120,7 +121,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("### Named styles")
     appendLine()
-    appendLine("Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.")
+    appendLine("New standard installations include `styles.yml` and `icons.yml`. In MiniMessage or mixed mode use the same style in several displays.")
     appendLine("For example, set `title: '<style:heading>Online</style>'` in sidebar.yml and `header: '<style:heading>Hi <green>%{name}</green>!</style>'` in player-list.yml.")
     appendLine("Change the heading color and run `/tm reload` to update both displays. Legacy fields stay unchanged.")
     appendLine("Use case-sensitive names with letters, digits, dots, underscores or hyphens. Omitted properties inherit.")
@@ -266,6 +267,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Keep `dispatch:map` and its comments intact. Only its provider knows how to interpret the marker.")
     appendLine("Removing `animations/route.txt` causes an `animation.missing` error because a Sidebar row uses it.")
     section(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
+    section(files.STYLES_CONFIGURATION_FILE_NAME, resources)
+    section(files.ICONS_CONFIGURATION_FILE_NAME, resources)
     section(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Enable `schedules` with top-level `enabled: true` for automatic Titles, Actionbars and Boss bars. Disable individual schedules with `enabled: false`.")
@@ -396,6 +399,11 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
         val field = model.getElementDescriptor(index)
         val unit = model.getElementAnnotations(index).filterIsInstance<TimeUnit>().singleOrNull()?.name ?: "—"
         val required = if (model.isElementOptional(index)) "no" else "yes"
+        if (key == "styles.*.shadow") {
+            appendLine("| `$key` | false or object | $unit | $required |")
+            fields(serializer<ShadowSettings>().descriptor, "$key.")
+            continue
+        }
         if (key == "bars.*.progress" || key == "bars.*.worlds.*.progress") {
             appendLine("| `$key` | percentage, source or object | $unit | $required |")
             fields(serializer<BossBarProgress>().descriptor, "$key.")

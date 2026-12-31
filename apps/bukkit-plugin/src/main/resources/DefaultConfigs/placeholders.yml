@@ -1,3 +1,7 @@
-aliases: {}
-formats: {}
+# Use %{server-label} in any message. Formats apply to numbers.
+aliases:
+  server-label: Skyhaven
+formats:
+  whole: {pattern: "#,##0"}
+# Example override for a provider you use: {'%{balance}': 2000}
 refreshIntervalsMilliseconds: {}

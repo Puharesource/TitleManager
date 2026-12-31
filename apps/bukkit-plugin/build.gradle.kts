@@ -1,4 +1,3 @@
-import io.papermc.hangarpublishplugin.model.Platforms
 import org.gradle.api.file.DuplicatesStrategy
 import java.util.zip.ZipFile
 
@@ -8,7 +7,6 @@ plugins {
 
     id("com.gradleup.shadow") version "9.6.1"
     id("de.comahe.i18n4k") version "0.11.2"
-    id("io.papermc.hangar-publish-plugin") version "0.1.4"
 }
 
 group = "dev.tarkan.titlemanager"
@@ -347,36 +345,6 @@ tasks {
     }
 }
 
-hangarPublish {
-    publications.register("plugin") {
-        version.set(System.getenv("HANGAR_VERSION") ?: project.version.toString())
-        channel.set(System.getenv("HANGAR_CHANNEL") ?: "Snapshot")
-        id.set(System.getenv("HANGAR_PROJECT_ID") ?: "TitleManager")
-        apiKey.set(System.getenv("HANGAR_API_TOKEN") ?: "")
-        changelog.set(System.getenv("HANGAR_CHANGELOG") ?: "")
-        val hangarDownloadUrl = System.getenv("HANGAR_DOWNLOAD_URL")?.takeIf { it.isNotBlank() }
-
-        platforms {
-            register(Platforms.PAPER) {
-                if (hangarDownloadUrl == null) {
-                    jar.set(tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar").flatMap { it.archiveFile })
-                } else {
-                    url.set(hangarDownloadUrl)
-                }
-                platformVersions.set(supportedMinecraftVersions.get().split(',').map { it.trim() })
-
-                dependencies {
-                    url("PlaceholderAPI", "https://www.spigotmc.org/resources/placeholderapi.6245/") {
-                        required.set(false)
-                    }
-                    url("Vault", "https://www.spigotmc.org/resources/vault.34315/") {
-                        required.set(false)
-                    }
-                }
-            }
-        }
-    }
-}
 repositories {
     mavenCentral()
 

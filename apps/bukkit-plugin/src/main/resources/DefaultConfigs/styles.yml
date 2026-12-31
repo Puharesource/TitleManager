@@ -1,0 +1,4 @@
+# Reuse a style in MiniMessage with <style:accent>News</style>.
+styles:
+  accent: {color: aqua, bold: true}
+  label: {color: gray}

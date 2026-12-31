@@ -18,6 +18,8 @@ const files = [
   "DefaultConfigs/welcome-actionbar.yml",
   "DefaultConfigs/sidebar.yml",
   "DefaultConfigs/gradients.yml",
+  "DefaultConfigs/styles.yml",
+  "DefaultConfigs/icons.yml",
   "DefaultConfigs/announcements.yml",
   "DefaultConfigs/countdowns.yml",
   "DefaultAnimations/left-to-right.txt",

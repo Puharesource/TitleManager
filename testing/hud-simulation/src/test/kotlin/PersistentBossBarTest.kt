@@ -56,7 +56,7 @@ class PersistentBossBarTest {
             advanceTo(10)
             for (name in listOf("Alice", "Bob")) {
                 val bar = client(name).bossBars.single()
-                assertEquals("§bWelcome to My Server,§r §f$name", bar.text)
+                assertEquals("§bWelcome to Skyhaven,§r §f$name", bar.text)
                 assertEquals("BLUE", bar.color)
                 assertEquals("SOLID", bar.style)
                 assertEquals(1f, bar.progress)
@@ -97,6 +97,11 @@ class PersistentBossBarTest {
                 assertEquals(0.5f, bars.last().progress)
                 assertContains(bars.last().text, "2/4")
             }
+            visibility("Alice", "Bob", false)
+            advanceTo(312)
+            assertContains(client("Alice").bossBars.last().text, "1/4")
+            assertEquals(0.25f, client("Alice").bossBars.last().progress)
+            assertEquals(0.5f, client("Bob").bossBars.last().progress)
             advanceTo(609)
             assertEquals(2, client("Alice").bossBars.size)
             command("tm bb remove server-capacity")
