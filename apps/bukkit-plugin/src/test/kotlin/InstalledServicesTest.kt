@@ -3,6 +3,8 @@ import dev.tarkan.titlemanager.bukkit.api.testing.TitleRecorder
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.engine.text.richText
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
+import dev.tarkan.titlemanager.text.toMinecraft
+import dev.tarkan.titlemanager.time.Timing
 import org.mockbukkit.mockbukkit.MockBukkit
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import kotlin.test.Test
@@ -117,7 +119,16 @@ class InstalledServicesTest : TitleManagerPluginMockBukkitTestSupport() {
             old.close()
             assertEquals("Combat", recorder.current(alice)?.text?.plainText())
             assertNull(alice.nextTitle())
-            current.close()
+            val formatted = recorder.titles.show(alice, "Hello %{name}", "Guide", Timing.createStatic(500u))
+            assertTrue(current.isClosed)
+            assertEquals("Hello %{name}", recorder.current(alice)?.text?.plainText())
+            assertEquals("Guide", recorder.current(alice)?.subtitle?.plainText())
+            assertEquals(10, recorder.current(alice)?.stay)
+            recorder.titles.show(alice, richText("Literal").toMinecraft()).use {
+                assertTrue(formatted.isClosed)
+                assertEquals("Literal", recorder.current(alice)?.text?.plainText())
+                assertNull(recorder.current(alice)?.subtitle)
+            }
             assertNull(recorder.current(alice))
         } finally {
             MockBukkit.unmock()

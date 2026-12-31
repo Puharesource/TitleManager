@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import dev.tarkan.titlemanager.bukkit.api.sidebar
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.animation.typewriter
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
@@ -31,6 +32,38 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InstalledSidebarTest {
+    @Test
+    fun `string lines stay bottom first and a structured replacement reads top first`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val first = TitleManagerServices.requireFor(guide).sidebars
+            val second = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Arena")).sidebars
+            val old = first.show(alice, "Guide", listOf("Bottom", "", "Top"))
+            advanceTo(2)
+            val rows = listOf(SidebarRow("Top", 2), SidebarRow("", 1), SidebarRow("Bottom", 0))
+            assertEquals(Sidebar("Guide", rows), client("Alice").sidebar)
+            val current = second.show(
+                alice,
+                sidebar {
+                    title("Arena")
+                    row("First")
+                    emptyRow()
+                    row("Last")
+                },
+            )
+            assertTrue(old.isClosed)
+            old.close()
+            alice.server.pluginManager.disablePlugin(guide)
+            advanceTo(200)
+            assertEquals(Sidebar("Arena", listOf(SidebarRow("First", null), SidebarRow("", null), SidebarRow("Last", null))), client("Alice").sidebar)
+            disconnect("Alice")
+            assertTrue(current.isClosed)
+        }
+        assertEquals(HudWork(), trace.work(5L..199))
+        assertTrue(trace.packets.none { it.tick in 5L..199 })
+    }
+
     @Test
     fun `pack failure and a fallback edit refresh only affected fields on the current timeline`() {
         val pack = UUID.randomUUID()

@@ -17,7 +17,11 @@ class TitleManager internal constructor(
     val transformations = Transformations(this)
     val actionbars = Actionbars(this)
     val playerLists = PlayerLists(this)
-    val titles = Titles { player, title -> track(player, api.showTitle(player, title)) }
+    val titles = Titles(
+        deliver = { player, title -> track(player, api.showTitle(player, title)) },
+        formatted = { player, title, subtitle, timing -> track(player, api.showTitle(player, title, subtitle, timing)) },
+        literal = { player, title, timing -> track(player, api.showTitle(player, title, timing)) },
+    )
 
     /** Run once on the main thread after this many server ticks. Close the handle to cancel early. */
     fun after(ticks: Long, task: Runnable): AutoCloseable {
@@ -37,6 +41,8 @@ class TitleManager internal constructor(
     }
 
     internal fun <T : TitleManagerSession> track(player: Player, session: T): T = slots.track(scope, player, session)
+
+    internal fun trackBar(player: Player, session: BossBarSession) = slots.trackBar(scope, player, session)
 
     internal val scope = DisplayOwner()
 
