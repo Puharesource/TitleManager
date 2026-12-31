@@ -432,14 +432,14 @@ export function render(d: Draft & { layout?: string }) {
   const configs = {
     sidebar: {
       ...common,
-      updateIntervalMilliseconds: Math.min(100, d.ticks * 50),
+      updateInterval: Math.min(100, d.ticks * 50) + "ms",
       showScores: false,
       title: text,
       rows: sidebarRows(),
     },
     hint: {
       ...common,
-      updateIntervalMilliseconds: 50,
+      updateInterval: "50ms",
       text: feature
         ? main + (reading ? "  &7|  &f" + reading : "")
         : "<sprite:item/compass_16> " + withShadow(main + "  &7|  &f" + reading),
@@ -450,7 +450,7 @@ export function render(d: Draft & { layout?: string }) {
     },
     list: {
       ...common,
-      updateIntervalMilliseconds: Math.min(100, d.ticks * 50),
+      updateInterval: Math.min(100, d.ticks * 50) + "ms",
       // Gem bookends and dividers keep the header wider than the rotating news.
       header: feature
         ? [text, feature.line].filter(Boolean).join("\n")

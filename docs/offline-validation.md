@@ -4,7 +4,7 @@ Use **Java 25 or later** and the plugin JAR from the [GitHub release](https://gi
 
 ```sh
 mkdir candidate
-echo 'updateIntervalMilliseconds: 50' > candidate/player-list.yml
+echo 'updateInterval: 50ms' > candidate/player-list.yml
 java -jar TitleManager.jar ./candidate
 ```
 

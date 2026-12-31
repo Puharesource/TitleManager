@@ -1,7 +1,7 @@
 # The animation changes the value, keeping the label in place.
 schemaVersion: 1
 title: Dispatch
-updateIntervalMilliseconds: 100
+updateInterval: 100ms
 rows:
   - {text: Courier, value: '%{name}'}
   - {text: Route, value: '${route}', fallback: 'Route ${route}'}

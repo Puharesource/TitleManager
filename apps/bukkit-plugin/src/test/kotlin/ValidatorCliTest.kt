@@ -761,6 +761,28 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `offline previews retain chosen clocks and reject conflicting spellings without rewriting`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        val bar = candidate.resolve("welcome-actionbar.yml")
+        val board = candidate.resolve("sidebar.yml")
+        title.writeText("delay: 20\nfirstJoin: {delay: 1s, delayMilliseconds: 1000}")
+        val error = report(candidate, 1).getValue("errors").toString()
+        assertContains(error, "firstJoin.delay")
+        assertContains(error, "delayMilliseconds")
+        title.writeText("delay: 20\nworlds: {}")
+        bar.writeText("delay: 3t\nworlds: {}")
+        board.writeText("content: Lobby\nworlds: {shop: {content: Shop, updateInterval: 5t}}")
+        val before = contents(candidate)
+        val welcome = report(candidate, 0, "--welcome=preview").getValue("welcomeConversion").jsonObject
+        assertContains(welcome.getValue("proposed").jsonPrimitive.content, "delay: 20t")
+        assertContains(welcome.getValue("proposed").jsonPrimitive.content, "delay: 3t")
+        val sidebar = report(candidate, 0, "--sidebar-rows=preview").getValue("sidebarConversion").jsonObject
+        assertContains(sidebar.getValue("proposed").jsonPrimitive.content, "updateInterval: 5t")
+        assertEquals(before, contents(candidate))
+    }
+
+    @Test
     fun `Welcome preview preserves declared units and apply only creates the proposed greeting once`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val title = candidate.resolve("welcome-title.yml")

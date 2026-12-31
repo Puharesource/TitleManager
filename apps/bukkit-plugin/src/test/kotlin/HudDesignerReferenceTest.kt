@@ -171,7 +171,7 @@ class HudDesignerReferenceTest {
         assertContains(reference, "configVersion: 0")
         assertContains(reference, "nether-world")
         assertContains(reference, "`delayMilliseconds` | Long | milliseconds")
-        assertContains(reference, "`firstJoin.stay` | Int | ticks")
+        assertContains(reference, "`firstJoin.stay` | String | client ticks")
         assertContains(reference, "`announcements.*.interval` | Long | seconds")
     }
 }

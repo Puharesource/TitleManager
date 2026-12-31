@@ -64,7 +64,9 @@ internal class ConfiguredDisplaysListener(
                 title.title,
                 title.subtitle,
                 timing,
-                delay = title.delayMilliseconds,
+                delay = title.delay,
+                exactTiming = false,
+                delivered = null,
                 format = titles.textFormat,
             )
         }

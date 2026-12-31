@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonElement
 class BossBarsConfigurationFile(
     val textFormat: TextFormat? = null,
     val enabled: Boolean = false,
+    @TimeUnit("ticks or elapsed") val updateInterval: String? = null,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
     val maxVisibleBars: Int? = null,
     val bars: Map<String, BossBarDefinitionFile> = emptyMap(),

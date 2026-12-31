@@ -8,8 +8,9 @@ import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarLine
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.literal
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 
-private val commonFields = setOf("enabled", "updateIntervalMilliseconds", "title", "content", "rows", "showScores", "scoreStyle")
+private val commonFields = setOf("enabled", "updateInterval", "updateIntervalMilliseconds", "title", "content", "rows", "showScores", "scoreStyle")
 private val mainFields = commonFields + setOf("schemaVersion", "configVersion", "textFormat", "worlds", "extensions")
 private val worldFields = commonFields + "inheritScoreStyle"
 private val rowFields = setOf("text", "value", "showScore", "scoreStyle", "fallback")
@@ -58,7 +59,8 @@ class SidebarSource(val source: SourceValue) {
 
 class SidebarSettings internal constructor(private val fields: Map<String, SourceValue>) {
     val enabled = fields["enabled"]?.boolean()
-    val updateIntervalMilliseconds = fields["updateIntervalMilliseconds"]?.long()
+    val updateInterval = fields.updateInterval()
+    val updateIntervalMilliseconds get() = updateInterval?.toElapsed(50)?.quantity
     val title = fields["title"]?.text()
     val content = fields["content"]?.text()
     val rows = fields["rows"]?.sequence()?.map(::SidebarRowSource)
@@ -71,9 +73,6 @@ class SidebarSettings internal constructor(private val fields: Map<String, Sourc
 
     init {
         if (content != null && rows != null) fields.getValue("content").fail("settings.conflict", "Choose either content or rows", "Choose either content or rows")
-        if (updateIntervalMilliseconds != null && updateIntervalMilliseconds <= 0) {
-            fields.getValue("updateIntervalMilliseconds").fail("duration.invalid", "Expected a positive interval in milliseconds", "Use a whole number above zero")
-        }
         val count = rows?.size ?: content?.lines()?.size ?: 0
         if (count > SidebarDefinition.MAX_ROWS) {
             val field = if (rows == null) "content" else "rows"
@@ -103,7 +102,8 @@ class ResolvedSidebars internal constructor(val main: ResolvedSidebar, val world
 
 class ResolvedSidebar internal constructor(settings: SidebarSettings, parent: ResolvedSidebar?, val mode: TextMode, compiler: ContentCompiler, parser: ScoreStyleParser) {
     val enabled: Boolean = settings.enabled ?: parent?.enabled ?: true
-    val updateIntervalMilliseconds: Long = settings.updateIntervalMilliseconds ?: parent?.updateIntervalMilliseconds ?: 50L
+    val updateInterval: TitleManagerDuration = settings.updateInterval ?: parent?.updateInterval ?: defaultInterval
+    val updateIntervalMilliseconds get() = updateInterval.toElapsed(50).quantity
     val title: String = settings.title ?: parent?.title ?: "\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
     val rows: List<SidebarRowSource>? = settings.rows ?: parent?.rows?.takeIf { settings.content == null }
     val showScores: Boolean = settings.showScores ?: parent?.showScores ?: (rows == null)

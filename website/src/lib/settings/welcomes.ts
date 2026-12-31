@@ -154,23 +154,34 @@ const unified: Settings = {
 const split = {
   textFormat,
   enabled: "Enable this display for the selected greeting.",
+  delay: "Wait in server ticks or elapsed time. Use 20t or 1s and omit delayMilliseconds.",
   delayMilliseconds:
     "Wait this many milliseconds before showing the message. A value of 1000 waits one second.",
   firstJoin: "Set a separate greeting for a player’s first connection.",
   worlds: "Set the greeting for each world using its exact name.",
 }
+const legacyDelay = example(
+  "legacy-delay",
+  "Existing millisecond delays",
+  "A delayMilliseconds value of 1000 means the same as delay: 1s. Use one spelling in each greeting.",
+  {
+    delayMilliseconds: 1000,
+    firstJoin: { delayMilliseconds: 1500 },
+    worlds: { lobby: { delayMilliseconds: 0 } },
+  },
+)
 const splitTitle = {
   enabled: true,
-  delayMilliseconds: 500,
+  delay: "500ms",
   title: "Welcome back",
   subtitle: "%{name}",
-  fadeIn: 10,
-  stay: 60,
-  fadeOut: 10,
+  fadeIn: "10t",
+  stay: "60t",
+  fadeOut: "10t",
 }
 const splitHint = {
   enabled: true,
-  delayMilliseconds: 1000,
+  delay: "1s",
   title: "Players online %{online}",
   duration: "4s",
 }
@@ -190,7 +201,7 @@ export const welcomes: Record<string, Settings> = {
       example(
         "greetings",
         "Separate Welcome Titles",
-        "Use this file only for split Welcomes. A non-empty welcome.yml takes precedence. In this file the delay uses milliseconds and the Title phases use ticks.",
+        "Use this file only for split Welcomes. A non-empty welcome.yml takes precedence. The delay can use either clock. The Title phases use client ticks.",
         {
           textFormat: "minimessage",
           ...splitTitle,
@@ -198,6 +209,7 @@ export const welcomes: Record<string, Settings> = {
           worlds: { world_nether: { ...splitTitle, title: "The Nether", subtitle: "%{biome}" } },
         },
       ),
+      legacyDelay,
     ],
   },
   "welcome-actionbar.yml": {
@@ -220,6 +232,7 @@ export const welcomes: Record<string, Settings> = {
           worlds: { world_nether: { ...splitHint, title: "%{biome}" } },
         },
       ),
+      legacyDelay,
     ],
   },
 }

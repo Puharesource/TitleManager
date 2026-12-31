@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 title: "&8${text_write:Ravenhold}"
 content: |-
   &7Online: &f%{online}

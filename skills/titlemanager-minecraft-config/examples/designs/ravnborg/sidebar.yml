@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 1000
+updateInterval: 1s
 title: "&6Ravnborg"
 content: |-
   &7I riget: &f%{online}

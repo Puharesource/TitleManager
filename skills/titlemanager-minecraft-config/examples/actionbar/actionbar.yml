@@ -1,6 +1,6 @@
 enabled: true
 text: '${status}'
-updateIntervalMilliseconds: 100
+updateInterval: 100ms
 worlds:
   arena:
     text: 'Arena · %{ping} ms'

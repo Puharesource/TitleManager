@@ -7,8 +7,8 @@
 # Toggles this feature.
 enabled: true
 
-# Minimum delay between animated player-list updates in milliseconds.
-updateIntervalMilliseconds: 50
+# Minimum delay between animated player-list updates. Use 1t to follow server ticks.
+updateInterval: 50ms
 
 # Sets the header of the player list.
 header: |-
@@ -37,7 +37,7 @@ footer: |-
 worlds:
   "world_nether":
     enabled: true
-    updateIntervalMilliseconds: 50
+    updateInterval: 50ms
     header: |-
       
       ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}

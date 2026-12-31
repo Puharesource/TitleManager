@@ -21,6 +21,8 @@ export function example(
 }
 export const textFormat =
   "Choose `minimessage` for tags, `legacy` for ampersand codes or `mixed` for both. Omit this key to use the server default."
+export const updateInterval =
+  "Use 50ms for elapsed time or 1t for a server tick. A bare whole number counts ticks. Omit updateIntervalMilliseconds in this layout."
 export const updateIntervalMilliseconds =
   "Set the time between updates in milliseconds. Use 50 for one update per tick at 20 TPS, or 1000 for one per second."
 export const selection =

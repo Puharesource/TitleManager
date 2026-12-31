@@ -13,7 +13,8 @@ class SplitTitles internal constructor(private val design: SplitWelcomes<SplitTi
     val fadeIn = main.fadeIn
     val fadeOut = main.fadeOut
     val stay = main.stay
-    val delayMilliseconds = main.delayMilliseconds
+    val delay = main.delay
+    val delayMilliseconds get() = main.delayMilliseconds
     val firstJoin = design.firstJoin
     val worlds = design.worlds
     fun onJoin(world: String) = design.onJoin(world)
@@ -24,7 +25,8 @@ class SplitActionbars internal constructor(private val design: SplitWelcomes<Spl
     val main = design.main
     val enabled = main.enabled
     val title = main.title
-    val delayMilliseconds = main.delayMilliseconds
+    val delay = main.delay
+    val delayMilliseconds get() = main.delayMilliseconds
     val duration = main.duration
     val firstJoin = design.firstJoin
     val worlds = design.worlds

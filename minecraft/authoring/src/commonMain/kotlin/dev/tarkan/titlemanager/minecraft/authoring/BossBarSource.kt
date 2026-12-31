@@ -2,8 +2,9 @@ package dev.tarkan.titlemanager.minecraft.authoring
 
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 
-private val rootFields = setOf("extensions", "textFormat", "enabled", "updateIntervalMilliseconds", "maxVisibleBars", "bars")
+private val rootFields = setOf("extensions", "textFormat", "enabled", "updateInterval", "updateIntervalMilliseconds", "maxVisibleBars", "bars")
 private val worldFields = setOf("enabled", "order", "mandatory", "text", "color", "style", "progress", "effects")
 private val barFields = worldFields + setOf("type", "duration", "worlds")
 private val effectFields = setOf("darkenSky", "playMusic", "fog")
@@ -16,7 +17,7 @@ class BossBarSource(val source: SourceValue) {
     fun resolve(countdowns: ResolvedCountdowns): ResolvedBossBars {
         val active = mutableSetOf<SourceValue.Scalar>()
         val enabled = fields["enabled"]?.boolean() ?: false
-        val interval = fields["updateIntervalMilliseconds"]?.interval() ?: 50L
+        val interval = fields.updateInterval() ?: defaultInterval
         val limit = fields["maxVisibleBars"]?.optional()?.let {
             val value = it.integer()
             if (value < 0) it.fail("maxVisibleBars must be non-negative")
@@ -64,12 +65,14 @@ class BossBarSource(val source: SourceValue) {
 
 class ResolvedBossBars internal constructor(
     val enabled: Boolean,
-    val updateIntervalMilliseconds: Long,
+    val updateInterval: TitleManagerDuration,
     val maxVisibleBars: Int?,
     val bars: Map<String, BossBarDefinition>,
     val activeFields: List<SourceValue.Scalar>,
     private val location: SourceLocation,
 ) {
+    val updateIntervalMilliseconds get() = updateInterval.toElapsed(50).quantity
+
     /** Unsupported servers skip optional bars and continue to deliver other displays. */
     fun delivery(support: Support): Diagnostic? {
         if (!enabled) return null
