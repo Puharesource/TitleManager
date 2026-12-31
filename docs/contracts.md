@@ -115,7 +115,7 @@ The first **stable 3.0.0** release establishes the compatibility baseline under 
 
 ## Rehearse a JVM upgrade
 
-Run `python3 scripts/contracts/check.py` from a Git checkout. Add `--offline` with warm caches. The [compatibility check](../scripts/contracts/compatibility.py) keeps seven JARs from the external builds, including two test launchers. It copies tracked working files into a temporary build, adds overloads of `AnimationEngine.define` and `BukkitTitles.show`, and stages a new Maven repository and plugin. It checks both overloads in the release JAR with `javap`.
+Run `python3 scripts/contracts/check.py` from a Git checkout. Add `--offline` with warm caches. The [compatibility check](../scripts/contracts/compatibility.py) keeps seven JARs from the external builds, including two test launchers, alongside the original Java, Kotlin and TypeScript sources and expected frames. It copies tracked working files into a temporary build, adds overloads of `AnimationEngine.define` and `BukkitTitles.show`, and stages a new Maven repository, browser ZIP and plugin. It checks both overloads in the release JAR with `javap`.
 
 The [replay build](../scripts/contracts/replay/build.gradle.kts) verifies file hashes and runs five separate JVMs before recompilation. Each resolves TitleManager only from the candidate or the explicitly embedded copy.
 
@@ -127,9 +127,19 @@ The [replay build](../scripts/contracts/replay/build.gradle.kts) verifies file h
 | `runEmbedded` | Unshaded [Arena](../scripts/contracts/embedded) bytecode delivers and clears Titles through the candidate library with no installed TitleManager. |
 | `runCoexistence` | The original shaded Arena with its own relocated libraries coexists with the new installed plugin without replacing its provider. |
 
-The check recompiles and runs the original sources in fresh builds with Gradle's build cache disabled. It then changes the JVM name of the two-argument `show` and renames the provider method `AnimationEffect.create`. The incompatible build must still package successfully. Expect `AbstractMethodError` on the provider call and `NoSuchMethodError` for the installed and embedded consumers. A generic build failure fails CI.
+After binary replay the check recompiles and runs the original JVM sources in fresh builds with Gradle's build cache disabled. It also [replays the archived TypeScript consumers](#replay-archived-typescript). It then changes the JVM name of the two-argument `show` and renames the provider method `AnimationEffect.create`. The incompatible build must still package successfully. Expect `AbstractMethodError` on the provider call and `NoSuchMethodError` for the installed and embedded consumers. A generic build failure fails CI.
 
 On macOS ARM64 with Temurin 25, the rehearsal against the #814 layout passed all five runs and both source builds. The incompatible build failed in all three expected tasks. The console records each version, task and detected failure. The temporary builds are discarded. These probes cover selected JVM calls and MockBukkit service loading. Keep the ABI, browser, native and actual server packet checks separate.
+
+## Replay archived TypeScript
+
+For the [#839 rehearsal](https://github.com/Puharesource/TitleManager/issues/839), run `python3 scripts/contracts/check.py --offline` with warm caches. Save the commit from `git rev-parse HEAD` and the complete log. Look for both the initial run and the replay against `3.0.0-compat-additive`. Each unpacks its own staged ZIP into an empty project, checks all nine package identities, versions, entry points, declarations and runtime dependency lists, then compiles these consumers with strict TypeScript and NodeNext resolution.
+
+- [Engine](../scripts/contracts/engine.mts) imports the aggregate and expects `Key 88440` with 27 ms remaining.
+- [Presentation](../scripts/contracts/presentation.ts) imports Animation and Color. Its extension and four effects must reproduce all 20 archived frames in Node.
+- [Sidebar](../scripts/contracts/sidebar.ts) imports Sidebar. Its two players, updates and layout replacement must reproduce six archived frames.
+
+The rehearsal removes the Color exports from a disposable declaration file and expects TypeScript error `TS2305` for `Gradient`. It also changes the aggregate gradient result in that scratch installation. The previously compiled consumer must report `Unexpected frame`. Keep the [Chromium and native comparison](#compare-playback-on-macos-arm64-jvm-and-chromium) as a separate check of the same examples. For pre-release comparisons across commits, use the commands below with a fresh disposable directory and each checkout's snapshot version. Earlier JVM-only rehearsal archives lack the required TypeScript sources and frames. Keep them intact and record a new rehearsal fixture.
 
 ## Compare against a released JVM fixture
 
@@ -139,7 +149,7 @@ At stable release, use a clean checkout of the reviewed tag and a new archive di
 python3 scripts/contracts/compatibility.py --version 3.0.0 --record ../fixtures-3.0.0
 ```
 
-Store the directory immutably with the release commit, repository ZIP and plugin. It contains original sources and builds, binaries, JVM and JS API dumps and a SHA-256 manifest. Retain the manifest digest separately with the release evidence. Only replay trusted archives since they contain executable code and Gradle scripts. Recording refuses an existing directory.
+Store the directory immutably with the release commit, Maven and browser ZIPs and plugin. It contains original sources and builds, TypeScript expectations, binaries, JVM and JS API dumps and a SHA-256 manifest. Retain the manifest digest separately with the release evidence. Only replay trusted archives since they contain executable code and Gradle scripts. Recording refuses an existing directory.
 
 From each candidate checkout, run the following against each retained release. The version defaults to the checkout's JVM version. Pass `--version` for a release build.
 
@@ -149,7 +159,7 @@ python3 scripts/contracts/compatibility.py --against ../fixtures-3.0.0
 
 Run both commands from a Git checkout. The collector reads tracked `api/*.api` files from the worktree using the Git index. A missing tracked signature or an empty signature list stops the check. Generated Dokka package directories are excluded. See the [candidate rehearsal](candidate.md#fixture-provenance-and-recovery) for the recorded evidence.
 
-Both commands run `checkKotlinAbi` and stage the Maven repository and release JAR. A comparison verifies archive contents, runs the binaries, recompiles the archived source, then prints a signature diff and exits nonzero for any differences, including additions. Review these separately against each release and retain the output. Neither command changes a reference or accepts an API difference.
+Both commands run `checkKotlinAbi` and stage the Maven repository, browser ZIP and release JAR. A comparison verifies archive contents, runs the binaries, recompiles and executes the archived JVM and TypeScript consumers against the candidate, then prints a signature diff and exits nonzero for any differences, including additions. Review these separately against each release and retain the output. Neither command changes a reference or accepts an API difference.
 
 ## Adding a module
 
