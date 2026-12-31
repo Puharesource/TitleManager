@@ -31,7 +31,7 @@ Run the [public contract checks](contracts.md) when changing module dependencies
 
 ## Follow a Sidebar from author to player
 
-1. An author writes YAML, supplies JSON or uses a language API. The Minecraft library resolves the same immutable Sidebar Definition from equivalent inputs. Validation reports missing references separately from checks that require a live server.
+1. An author writes YAML or uses a language API. The Minecraft library resolves the same immutable Sidebar Definition from equivalent inputs. Validation reports missing references separately from checks that require a live server.
 2. The engine can share preparation across players. Each active Instance has its own inputs and lifetime. A change to Alice's balance updates the affected content without disturbing Bob's session.
 3. Minecraft determines the visible rows, order and values. A preview draws that state from sample data. On a server, the adapter chooses a supported delivery path and checks the current connection and Display session before writing.
 4. The backend server owns the HUD. A proxy can supply network information. Plugins using the installed service share coordination. An embedded runtime can operate independently, with coordination limited to its own requests.

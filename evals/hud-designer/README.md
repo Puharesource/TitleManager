@@ -35,7 +35,7 @@ java -jar build/release-assets/TitleManager-*.jar "$candidate" --json \
   --server-version=1.20.4 --vault-economy=unavailable
 ```
 
-Expect a one-line difference for this case. Check exit status and JSON `exitCode` are both zero, review warnings and keep `runtimeChecks` open. The [validator options](../../README.md#validate-a-configuration-offline) cover other cases.
+Expect a one-line difference for this case. Check exit status and JSON `exitCode` are both zero, review warnings and keep `runtimeChecks` open. The [validator options](../../docs/offline-validation.md) cover other cases.
 
 ## Calibrate and reproduce
 

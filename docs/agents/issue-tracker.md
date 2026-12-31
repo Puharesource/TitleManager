@@ -7,16 +7,24 @@ Use `gh` from this clone. Before the first issue creation each session, run `gh 
 ## Issues and specs
 
 - Publish with `gh issue create --title "..." --body-file -` and supply the body on stdin.
-- Fetch with `gh issue view <n> --json number,title,body,labels,comments,author,createdAt,updatedAt`.
-- List with `gh issue list --state open`. Filter with `--label` as needed.
+- Fetch with `gh issue view <n> --json number,title,body,milestone,labels,comments,author,createdAt,updatedAt`.
+- List with `gh issue list --state open`. Combine `--milestone` and `--label` to find work by target and readiness.
 - Change labels with `gh issue edit <n> --add-label` or `--remove-label` followed by the label.
 - Explain the resolution with `gh issue comment <n> --body "..."` before running `gh issue close <n>`.
 
+## Milestones and triage
+
+Use a milestone for the planned release or area of work. Use a [triage label](triage-labels.md) for readiness. A proposal can have a release target while it still needs review. Moving it to another milestone leaves its triage status unchanged.
+
+- Use a plugin version such as `3.2.0` or an independent editor milestone such as `Editor Support 1.0`. Use `Testing & Infrastructure` for testing, simulation and developer tooling across releases.
+- Set the target with `--milestone "<name>"` on `gh issue create` or `gh issue edit <n>`. Leave work unscheduled until a target is agreed. Find it with `gh issue list --state open --search 'no:milestone'`.
+- Start proposals with `needs-triage`. When the spec is ready, create implementation tickets with the same milestone unless they target a different release. Choose each ticket's triage label independently.
+
 ## HUD feature planning
 
-Group work by area and give each independently deliverable spec its own issue. Use `Now` for current design work and `Later` for proposals. Track release targets and triage separately. A Later proposal records the motivation, capabilities, an example and known dependencies. Add implementation tickets when the spec is ready.
+Group work by area and give each independently deliverable spec its own issue. Describe the motivation, proposed capabilities, an example and known dependencies.
 
-For each HUD feature, cover the applicable parts of the simulated client and Viewer, independent packet verification, offline configuration validation, HUD Designer guidance, documentation and examples, and performance regression checks. Specify how existing configurations keep their behaviour and how unsupported features are handled under [ADR 0003](../adr/0003-group-minecraft-versions-by-behavior.md).
+For each HUD feature, cover the applicable parts of the simulated client, independent packet verification, [website previews and automated rendering](../adr/0029-use-the-website-for-hud-previews-and-automate-verification.md), offline configuration validation, HUD Designer guidance, documentation and examples, and performance regression checks. Specify how existing configurations keep their behaviour and how unsupported features are handled under [ADR 0003](../adr/0003-group-minecraft-versions-by-behavior.md).
 
 ## Relationships
 

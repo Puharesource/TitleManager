@@ -36,7 +36,7 @@ Use `code`, `stage`, `severity` and `context` to decide how to present each find
 | PLATFORM | `platform.unavailable`, `platform.degraded`, `platform.unknown` | The requested display is unsupported, has a fallback or needs evidence. |
 | LIVE | `provider.unavailable`, `provider.degraded`, `provider.unknown` | A reachable provider is absent, limited or unverified. |
 
-An `ERROR` blocks acceptance. A `WARNING` explains a fallback or another issue to review. An `UNCHECKED` result needs evidence. Successful checks add no finding. The [CLI](../../README.md#validate-a-configuration-offline) includes these fields in `diagnostics` and can emit additional codes for plugin-specific checks.
+An `ERROR` blocks acceptance. A `WARNING` explains a fallback or another issue to review. An `UNCHECKED` result needs evidence. Successful checks add no finding. The [CLI](../../docs/offline-validation.md) includes these fields in `diagnostics` and can emit additional codes for plugin-specific checks.
 
 ## Adapting a reader
 

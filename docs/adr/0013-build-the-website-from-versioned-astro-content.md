@@ -11,3 +11,13 @@ Use Bun to install dependencies, run the development server, test and build the 
 Default downloads to GitHub's latest stable release, even when the website demonstrates features from a newer development build. Let administrators pick a version from the stable, beta, alpha and snapshot channels. Explain when the selected version differs from the 3.x examples, match technical references and [AI configuration guidance](0005-share-titlemanager-configuration-guidance-across-ai-clients.md) to the installed build and give administrators upgrading from 2.x a separate migration path.
 
 The project has no budget for paid services or commissioned artwork. Keep AI assistance in the visitor's own client. The website can supply versioned guidance and examples without running a model or sending a visitor's configuration to an AI service.
+
+## Release index
+
+Generate one static index from published GitHub Releases during publishing. Host it alongside the existing release assets for the website and [plugin update checker](0022-support-installed-and-embedded-minecraft-runtimes.md#release-tracks). Both consumers need to find stable releases even when snapshots fill the first page of GitHub results.
+
+Include the version, release track, publication date, download URL and release notes URL. Give each snapshot a build sequence that can also be identified from the installed build. Keep GitHub Releases authoritative and verify the index against public artifacts.
+
+## Public statistics
+
+Use the existing bStats data source for community trends, compatibility breakdowns and [feature adoption](0022-support-installed-and-embedded-minecraft-runtimes.md#feature-adoption). Show reporting servers and concurrent players over time. Group compatibility by Minecraft, Java, server software and TitleManager versions. Label configuration flags as enabled or configured and identify the reporting population for each chart. Keep the website independent of a separate analytics backend.

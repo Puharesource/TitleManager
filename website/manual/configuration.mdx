@@ -55,7 +55,7 @@ writes to `apps/bukkit-plugin/build/schemas/`.
 The schemas check keys, types and choices. They accept custom names, including icons with
 either a Sprite or a Player head. Only Sprites can set `atlas`. Use `fallback: ""` to hide a missing icon.
 
-Run the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+Run the [offline validator](https://github.com/Puharesource/TitleManager/blob/main/docs/offline-validation.md)
 on the whole folder to check references between files, durations and placeholder expressions.
 Confirm live providers and resource pack availability on the server.
 
@@ -97,7 +97,7 @@ Interactive chat actions are unavailable in these fields. String API calls and c
 Close spans from the inside out. Shorthand that continues to the end of a string and `<reset>`
 are accepted. A reset ends all active formatting. Escape a literal tag with a backslash,
 for example `title: '\<gold>'` in single-quoted YAML. Use `|-` for multiline Player list text.
-The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+The [offline validator](https://github.com/Puharesource/TitleManager/blob/main/docs/offline-validation.md)
 and server log identify malformed arguments and warn when a span appears to be missing its closing tag.
 
 ## Convert legacy text
@@ -701,7 +701,7 @@ Turning off Welcomes cancels a pending or visible greeting. Both settings leave 
 
 ### Check a duration offline
 
-Use the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline) to check these same fields before reloading.
+Use the [offline validator](https://github.com/Puharesource/TitleManager/blob/main/docs/offline-validation.md) to check these same fields before reloading.
 
 - `20t`, `20` and `"20"` mean 20 server ticks. At 10 ticks per second they take two seconds. Existing `delayMilliseconds: 20` still means 20 milliseconds.
 - For elapsed time, use each unit once in descending order, from weeks to milliseconds (`w`, `d`, `h`, `m`, `s`, `ms`). Case and spaces between components are optional.

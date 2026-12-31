@@ -6,6 +6,9 @@ TitleManager lets authors create text and animations that change with time and d
 
 ### Reusable content
 
+**Presentation engine**:
+The part of TitleManager that turns text, data and time into animation frames. An application can use it independently of Minecraft and decide how to display each frame.
+
 **Definition**:
 The reusable description of what to show and how it should change. A **Definition** stays the same as individual **Instances** start and finish.
 
@@ -17,6 +20,12 @@ One use of a **Definition** with its own lifetime and playback state. Two player
 **Configuration format version**:
 The rules used to interpret a configuration file. Several TitleManager releases can share a format version, even as they add optional settings.
 
+**API-only mode**:
+An operating mode of the installed plugin in which commands and integrations can request displays while automatic displays, announcements and countdowns stay off.
+
+**Release track**:
+The least stable kind of release an administrator wants to hear about. For example, the beta track includes both beta and stable releases.
+
 **Diagnostic**:
 A finding about a design or its environment, such as a missing animation, a formatting fallback or a check that requires a live server.
 
@@ -24,6 +33,9 @@ A finding about a design or its environment, such as a missing animation, a form
 
 **Player identity**:
 The identity of a player across visits. Preferences can follow the same player when they reconnect.
+
+**Player preference**:
+A player's saved choice to show or hide an optional part of their **HUD**. It follows their **Player identity** across visits.
 
 **Connection identity**:
 The identity of one player's current connection to a server. Reconnecting gives the same **Player identity** a new **Connection identity**.
@@ -208,6 +220,9 @@ A reference that resolves to a value when content is evaluated. A Minecraft **HU
 **Placeholder value**:
 The result of resolving a **Placeholder** before formatting it for display. A balance of 1250.75 can appear as $1,250.75 and still be used in a calculation.
 
+**External placeholder**:
+A **Placeholder** whose value comes from another plugin, such as a rank supplied by a PlaceholderAPI expansion or a balance supplied through Vault.
+
 **Built-in placeholder**:
 A **Placeholder** supplied by TitleManager. A player placeholder uses the state of the player receiving the display.
 
@@ -237,6 +252,9 @@ A span measured in real time. It continues to pass at the same rate when the ser
 **Countdown**:
 A timer that tracks the time remaining until an event. Several parts of the **HUD** can follow the same Countdown.
 
+**Countdown animation**:
+A visual effect that displays decreasing numbers as it plays. Each playback follows its own **Timeline** and does not start a shared **Countdown** or trigger **Milestones**.
+
 **Countdown definition**:
 The reusable settings for a named **Countdown**, including its duration or deadline, display format and **Milestones**.
 
@@ -262,6 +280,12 @@ A threshold of time remaining in a **Countdown**, such as one minute before the 
 
 **Capability**:
 A specific behaviour a Minecraft platform or an individual player's connection can support. Displaying a **Sidebar** and showing a custom **Sidebar value** are separate capabilities.
+
+**Full support**:
+A server can run the complete default **HUD design** with all its intended displays.
+
+**Partial support**:
+A server can run TitleManager with documented limits on which displays are available. For example, it might support the **Sidebar** but lack the **Player list**.
 
 **Server version**:
 The Minecraft release running TitleManager. It helps determine which **Capabilities** are available to send an update.
@@ -290,10 +314,10 @@ The initial configuration, players and world conditions together with the timed 
 A fresh run of a **Scenario** up to a chosen point in simulated time. The selected **Server version** generates its own **Packet stream** as the actions repeat.
 
 **Viewer**:
-The local tool for running a **Scenario**, inspecting the **Packet stream** and seeing how the **HUD** changes for a simulated player.
+The pre-release tool for inspecting a **Scenario**, its **Packet stream** and the resulting **HUD** for a simulated player.
 
 **HUD preview**:
-An interactive demonstration of a **HUD design** from a player's point of view. A visitor can change an example and see the effect before using it on a server.
+An interactive demonstration of a **HUD design** on the TitleManager website. It shows a player's view using sample data or a recorded **Scenario**.
 
 **Playground**:
 The website's workspace for trying animations, colors and gradients in a **HUD preview** and copying the result for use on a server.

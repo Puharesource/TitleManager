@@ -1,10 +1,14 @@
 # Separate reusable presentation features from Minecraft displays
 
-Web and native applications should be able to use TitleManager's text, animations, placeholders and timing independently of Minecraft. Organize these features as independently usable libraries. Build Minecraft HUD behaviour on those libraries so a server plugin and a browser preview can share the same rules.
+Minecraft is TitleManager's primary product. Independent use of the presentation engine is a supported requirement. A game or website must be able to install the engine, supply its own content and time, and play an animation without a Minecraft dependency. Build Minecraft HUD behaviour on those libraries so a server plugin and a browser preview can share the same rules.
 
 ## Applications define their own displays
 
 The presentation engine has no Minecraft dependencies or conventions. Another game can animate a message in its top-right corner without adopting Minecraft players, worlds, Sidebar scores or the 15-row limit. The game defines its own display and decides how to draw it. It need not implement a universal display interface. A developer who needs only gradient interpolation can use it without starting a runtime or loading configuration.
+
+Put reusable effects such as shine, marquee, typewriter and gradient animation in the presentation engine. Both Minecraft and independent applications should call the same algorithms. The Minecraft libraries interpret animation files, tick timings, player placeholders and Minecraft formatting before supplying content and time to the engine.
+
+Verify this boundary from [an external application](../../engine/animation/README.md#run-the-standalone-game) consuming staged artifacts. Check both the resolved dependencies and the frames it produces. A test inside the plugin can pass even when an external application would need server classes.
 
 ## Minecraft behaviour travels with the design
 

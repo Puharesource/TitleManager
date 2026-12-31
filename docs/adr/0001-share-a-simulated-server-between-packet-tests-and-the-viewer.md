@@ -1,5 +1,7 @@
 # Share a simulated server between packet tests and the viewer
 
+> [ADR 0029](0029-use-the-website-for-hud-previews-and-automate-verification.md) replaces the local Viewer and manual visual checks for 3.0.0. The simulation and Replay rules below still apply to automated rendering.
+
 Starting a Minecraft server for each target would make routine compatibility checks too slow. Run TitleManager against a simulated server and feed the same serialized packet stream to automated checks and the local viewer. This lets both observe packet order, timing and resulting client state, but the simulation needs independent verification wherever it reproduces server behavior.
 
 ## Consequences
