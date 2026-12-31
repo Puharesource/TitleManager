@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationMigrationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
+import dev.tarkan.titlemanager.bukkit.configuration.configString
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
@@ -135,7 +136,7 @@ class ConfigurationManagerTest {
             val config = ConfigurationManager(classpathResourceProvider(), folder)
             assertEquals(migrate, config.scoreboardConfiguration.title == "Legacy Board")
             assertEquals(!migrate, config.hooksConfiguration.combatLogX)
-            assertEquals(!migrate, folder.resolve("welcome.yml").exists())
+            assertTrue(folder.resolve("welcome.yml").exists())
             assertTrue(folder.resolve("sidebar.yml").readText().startsWith("# My Sidebar"))
             assertTrue(folder.resolve("announcements.yml").fileSize() > 0)
             assertEquals("", folder.resolve("scoreboard.yml").readText())
@@ -180,7 +181,7 @@ class ConfigurationManagerTest {
                 assertFalse(folder.resolve("sidebar.yml").exists())
                 assertEquals("", folder.resolve("announcements.yml").readText())
                 assertEquals("", folder.resolve("hooks.yml").readText())
-                assertFalse(folder.resolve("welcome.yml").exists())
+                assertEquals(migrate, folder.resolve("welcome.yml").exists())
                 assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
             }
         }
@@ -490,17 +491,16 @@ class ConfigurationManagerTest {
             assertEquals("\n${'$'}{shine:[0;2;0][&3;&b]Legacy Server}\n", configurationManager.playerListConfiguration.header)
             assertEquals("&7Online: &b%{online}", configurationManager.playerListConfiguration.footer)
             assertTrue("updateInterval: 125ms" in tempDirectory.resolve("player-list.yml").readText())
-            assertTrue("delay: 400ms" in tempDirectory.resolve("welcome-title.yml").readText())
+            assertFalse(tempDirectory.resolve("welcome-title.yml").exists())
             assertTrue("updateInterval: 250ms" in tempDirectory.resolve("sidebar.yml").readText())
             assertEquals(125L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals("da-DK", configurationManager.placeholderConfiguration.locale)
             assertEquals(false, configurationManager.placeholderConfiguration.numberFormat.enabled)
             assertEquals("HH:mm:ss", configurationManager.placeholderConfiguration.dateFormat)
-            assertEquals(false, configurationManager.welcomeTitleConfiguration.enabled)
-            assertEquals(400L, configurationManager.welcomeTitleConfiguration.delayMilliseconds)
-            assertEquals("Legacy first title", configurationManager.welcomeTitleConfiguration.firstJoin.title)
-            assertEquals("Legacy actionbar", configurationManager.welcomeActionbarConfiguration.title)
-            assertEquals("First legacy actionbar", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
+            val greetings = checkNotNull(configurationManager.welcomes)
+            assertEquals(listOf(null, null), greetings.enabledMessages.map { it.title })
+            assertEquals(listOf("Legacy actionbar", "First legacy actionbar"), greetings.enabledMessages.map { it.actionbar?.text })
+            assertTrue(greetings.enabledMessages.all { it.actionbarDelay.configString() == "3t" })
             assertEquals("Legacy Board", configurationManager.scoreboardConfiguration.title)
             assertEquals(listOf("&aLine 1", "&bLine 2"), configurationManager.scoreboardConfiguration.rows?.map { it.text })
             assertEquals(250L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
@@ -509,7 +509,7 @@ class ConfigurationManagerTest {
             assertFalse(configurationManager.announcerConfiguration.enabled)
             assertFalse(configurationManager.hooksConfiguration.combatLogX)
 
-            for (fileName in DEFAULT_CONFIG_FILES) {
+            for (fileName in DEFAULT_CONFIG_FILES - "welcome-title.yml" - "welcome-actionbar.yml" + "welcome.yml") {
                 assertTrue(tempDirectory.resolve(fileName).exists(), "$fileName should be created by migration")
             }
         } finally {
@@ -526,7 +526,7 @@ class ConfigurationManagerTest {
         Files.delete(folder.resolve("actionbar.yml"))
         Files.delete(folder.resolve("countdowns.yml"))
         Files.delete(folder.resolve("boss-bars.yml"))
-        val welcome = folder.resolve("welcome-actionbar.yml")
+        val welcome = folder.resolve("welcome.yml")
         val original = Files.readString(welcome)
         val upgraded = ConfigurationManager(classpathResourceProvider(), folder)
         assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
@@ -558,12 +558,10 @@ class ConfigurationManagerTest {
             assertEquals(false, configurationManager.placeholderConfiguration.numberFormat.enabled)
             assertEquals("0.000", configurationManager.placeholderConfiguration.numberFormat.format)
             assertEquals("HH:mm", configurationManager.placeholderConfiguration.dateFormat)
-            assertEquals("Old Welcome Title", configurationManager.welcomeTitleConfiguration.title)
-            assertEquals("Old First Title", configurationManager.welcomeTitleConfiguration.firstJoin.title)
-            assertEquals(3, configurationManager.welcomeTitleConfiguration.fadeIn)
-            assertEquals(5, configurationManager.welcomeTitleConfiguration.fadeOut)
-            assertEquals("Old Actionbar", configurationManager.welcomeActionbarConfiguration.title)
-            assertEquals("Old First Actionbar", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
+            val greetings = checkNotNull(configurationManager.welcomes)
+            assertEquals(listOf("Old Welcome Title", "Old First Title"), greetings.enabledMessages.map { it.title })
+            assertEquals(listOf("Old Actionbar", "Old First Actionbar"), greetings.enabledMessages.map { it.actionbar?.text })
+            assertTrue(greetings.enabledMessages.all { it.timings.fadeIn.quantity == 3L && it.timings.fadeOut.quantity == 5L })
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
@@ -694,7 +692,7 @@ class ConfigurationManagerTest {
     }
 
     @Test
-    fun `migrates enabled legacy announcer into split announcer configuration`() {
+    fun `migrates enabled legacy announcer into named messages and schedules`() {
         val tempDirectory = Files.createTempDirectory("titlemanager-config")
 
         try {
@@ -721,13 +719,16 @@ class ConfigurationManagerTest {
 
             assertTrue(tempDirectory.resolve("config.yml.legacy-backup").exists())
             assertTrue(configurationManager.announcerConfiguration.enabled)
-            val announcement = configurationManager.announcerConfiguration.announcements.getValue("legacy")
-            assertEquals(5, announcement.interval)
-            assertEquals(1, announcement.timings.fadeIn)
-            assertEquals(2, announcement.timings.stay)
-            assertEquals(3, announcement.timings.fadeOut)
-            assertEquals(listOf("Legacy title<nl>Legacy subtitle"), announcement.titles)
-            assertEquals(listOf("Legacy actionbar"), announcement.actionbar)
+            val schedule = configurationManager.announcements.schedules.getValue("legacy")
+            assertEquals("5000ms", schedule.interval.configString())
+            assertEquals("legacy-1", schedule.messages.single().id)
+            val message = configurationManager.announcements.messages.getValue("legacy-1").message
+            assertEquals("1t", message.timings.fadeIn.configString())
+            assertEquals("2t", message.timings.stay.configString())
+            assertEquals("3t", message.timings.fadeOut.configString())
+            assertEquals("Legacy title", message.title)
+            assertEquals("Legacy subtitle", message.subtitle)
+            assertEquals("Legacy actionbar", message.actionbar?.text)
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }

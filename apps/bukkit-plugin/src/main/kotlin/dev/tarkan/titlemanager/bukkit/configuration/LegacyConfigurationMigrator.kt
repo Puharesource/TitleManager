@@ -5,18 +5,18 @@ import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
 import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
 import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
 import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
+import dev.tarkan.titlemanager.minecraft.authoring.WelcomeSource
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
-import java.nio.file.AtomicMoveNotSupportedException
+import dev.tarkan.titlemanager.minecraft.yaml.internal.readSettingsYaml
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import kotlin.io.path.createDirectories
-import kotlin.io.path.createTempFile
-import kotlin.io.path.deleteExisting
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
-import kotlin.io.path.inputStream
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.isSymbolicLink
 import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -44,42 +44,66 @@ class LegacyConfigurationMigrator(
             return LegacyConfigurationMigrationResult.NoMigrationNeeded
         }
 
-        val missingSplitConfigFiles = ConfigurationManager.CONFIGURATION_FILE_NAMES.filter { fileName ->
-            // Files without a 2.x source must not trigger a second migration.
-            if (fileName == ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME ||
-                fileName == ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME ||
-                fileName == ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME
-            ) {
-                return@filter false
+        val targets = buildList {
+            add(ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME)
+            add(ConfigurationFiles.PLACEHOLDERS_FILE_NAME)
+            add(ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME)
+            add(ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME)
+            add(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME)
+            add(ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME)
+            val split = listOf(ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME, ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME)
+            val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
+            if (!welcome.exists() || welcome.fileSize() == 0L) {
+                if (split.any { it in inputs.supplied }) addAll(split) else add(welcome.name)
             }
-            inputs[fileName] !in inputs.supplied
-        }.map { if (it == ConfigurationFiles.PLACEHOLDERS_FILE_NAME) ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME else it }
-
-        if (missingSplitConfigFiles.isEmpty()) {
-            return LegacyConfigurationMigrationResult.NoMigrationNeeded
         }
+        val missing = targets.filter { inputs[it] !in inputs.supplied }
+        if (missing.isEmpty()) return LegacyConfigurationMigrationResult.NoMigrationNeeded
 
         val backupFile = createBackup(legacyConfigFile)
-        val legacyRoot = legacyConfigFile.inputStream().use { inputStream ->
-            loadYaml(inputStream.reader(Charsets.UTF_8).readText())
-        }
+        val original = backupFile.readText()
+        val legacyRoot = loadYaml(original)
+        val modern = canVersionGlobal(inputs, legacyRoot)
         rejectEnabledUnsupportedFeatures(legacyRoot)
 
         val warnings = mutableListOf<String>()
+        for (key in legacyRoot.keys - knownSettings) {
+            warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x setting '$key' was skipped. The original remains in the backup."
+        }
         val migratedFiles = buildMap {
-            putAll(buildMigratedFiles(legacyRoot).filterKeys { it in missingSplitConfigFiles })
-            if (ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME in missingSplitConfigFiles) {
-                put(ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME, buildScoreboardConfiguration(legacyRoot, warnings))
+            val gradients = ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME
+            if (gradients !in inputs.supplied) put(gradients, resourceProvider.readDefaultConfiguration(gradients))
+            for (file in missing) {
+                when (file) {
+                    ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME -> if (!modern) put(file, buildAdvancedConfiguration(legacyRoot))
+                    ConfigurationFiles.PLACEHOLDERS_FILE_NAME -> if (modern) {
+                        put(file, "aliases: {}")
+                    } else {
+                        put(ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME, formatting(legacyRoot) + "\naliases: {}")
+                    }
+                    ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> put(file, buildWelcome(legacyRoot))
+                    ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeTitleConfiguration(legacyRoot))
+                    ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeActionbarConfiguration(legacyRoot))
+                    ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME -> put(file, buildPlayerListConfiguration(legacyRoot))
+                    ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME -> put(file, buildScoreboardConfiguration(legacyRoot, warnings))
+                    ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME -> put(file, buildAnnouncerConfiguration(legacyRoot))
+                    ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME -> put(file, buildHooksConfiguration(legacyRoot))
+                }
             }
+        }
+        val global = if (modern) buildGlobalConfiguration(legacyRoot) else null
+        if (global != null) {
+            GlobalSettings(readSettingsYaml(legacyConfigFile.name, global))
         }
         validateMigratedFiles(migratedFiles)
 
         for ((fileName, contents) in migratedFiles) {
             val target = dataFolder.resolve(fileName)
-            val comments = if (target.exists() && target.fileSize() > 0) target.readText() + "\n" else ""
-            writeAtomically(target, comments + contents)
+            installMissing(target, contents)
         }
 
+        // Commit the version marker last. A failed import can still resume from the unmarked source.
+        if (global != null) legacyConfigFile.replaceValidated(original, global)
         return LegacyConfigurationMigrationResult.Migrated(backupFile, warnings)
     }
 
@@ -88,6 +112,7 @@ class LegacyConfigurationMigrator(
         var index = 1
 
         while (backupFile.exists()) {
+            if (!backupFile.isSymbolicLink() && backupFile.isRegularFile() && Files.mismatch(legacyConfigFile, backupFile) == -1L) return backupFile
             backupFile = dataFolder.resolve(ConfigurationFiles.legacyBackupFileName(index))
             index++
         }
@@ -113,16 +138,40 @@ class LegacyConfigurationMigrator(
         }
     }
 
-    private fun buildMigratedFiles(legacyRoot: Map<String, Any?>): Map<String, String> = mapOf(
-        ConfigurationManager.ADVANCED_CONFIGURATION_FILE_NAME to buildAdvancedConfiguration(legacyRoot),
-        ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME to buildPlayerListConfiguration(legacyRoot),
-        ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME to buildPlaceholderConfiguration(legacyRoot),
-        ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME to buildWelcomeTitleConfiguration(legacyRoot),
-        ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME to buildWelcomeActionbarConfiguration(legacyRoot),
-        ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME to readDefaultConfiguration(ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME),
-        ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME to buildAnnouncerConfiguration(legacyRoot),
-        ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME to buildHooksConfiguration(legacyRoot),
-    )
+    private fun canVersionGlobal(inputs: ConfigurationInputs, root: Map<String, Any?>): Boolean {
+        // Existing switch and world semantics require an explicit conversion.
+        if (!root.booleanAny(listOf("using-config", "usingConfig"), true)) return false
+        if (ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME in inputs.supplied ||
+            ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME in inputs.supplied ||
+            ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME in inputs.supplied
+        ) return false
+
+        // An interrupted import may already have written these targets. Explicit empty worlds
+        // and structured rows work identically in both layouts. Omitted worlds need split mode.
+        val list = ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME
+        if (list in inputs.supplied) {
+            val worlds = loadYaml(dataFolder.resolve(list).readText())["worlds"]
+            if (worlds !is Map<*, *> || worlds.isNotEmpty()) return false
+        }
+        val sidebar = inputs[ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME]
+        return sidebar !in inputs.supplied || "rows" in loadYaml(dataFolder.resolve(sidebar).readText())
+    }
+
+    private fun buildGlobalConfiguration(root: Map<String, Any?>): String {
+        val updates = root.boolean("check-for-updates", root.map("updater").boolean("check-automatically", false))
+        return """
+            schemaVersion: $GLOBAL_SCHEMA_VERSION
+            configVersion: ${root.int("config-version", 0)}
+            mode: standard
+            general:
+              debug: ${root.boolean("debug", false)}
+              checkForUpdates: $updates
+            integrations:
+              bungeeCord: ${root.boolean("using-bungeecord", false)}
+            formatting:
+              textFormat: legacy
+        """.trimIndent() + "\n" + formatting(root).prependIndent("  ")
+    }
 
     private fun buildAdvancedConfiguration(legacyRoot: Map<String, Any?>): String {
         val updaterSection = legacyRoot.map("updater")
@@ -142,7 +191,8 @@ class LegacyConfigurationMigrator(
         val bandwidthSection = legacyRoot.map("bandwidth")
 
         return """
-            enabled: ${section.boolean("enabled", true)}
+            textFormat: legacy
+            enabled: ${section.boolean("enabled", section.isNotEmpty())}
             updateInterval: ${bandwidthSection.long("player-list-ms-per-tick", 50)}ms
             header: ${quoted(section.multilineString("header", ""))}
             footer: ${quoted(section.multilineString("footer", ""))}
@@ -150,7 +200,7 @@ class LegacyConfigurationMigrator(
         """.trimIndent()
     }
 
-    private fun buildPlaceholderConfiguration(legacyRoot: Map<String, Any?>): String {
+    private fun formatting(legacyRoot: Map<String, Any?>): String {
         val section = legacyRoot.map("placeholders")
         val numberFormatSection = section.mapAny("number-format").ifEmpty { legacyRoot.map("number-format") }
         val legacyDateFormatSection = legacyRoot.map("date-format")
@@ -161,8 +211,14 @@ class LegacyConfigurationMigrator(
               enabled: ${numberFormatSection.boolean("enabled", true)}
               format: ${quoted(numberFormatSection.string("format", "#,###.##"))}
             dateFormat: ${quoted(section.string("date-format", legacyDateFormatSection.string("format", "EEE, dd MMM yyyy HH:mm:ss z")))}
-            aliases: {}
         """.trimIndent()
+    }
+
+    private fun buildWelcome(root: Map<String, Any?>): String {
+        val title = SplitWelcomeSource(YamlReader.read(LEGACY_CONFIGURATION_FILE_NAME, buildWelcomeTitleConfiguration(root))).titles()
+        val bar = SplitWelcomeSource(YamlReader.read(LEGACY_CONFIGURATION_FILE_NAME, buildWelcomeActionbarConfiguration(root))).actionbars()
+        if (!title.main.enabled && !bar.main.enabled) return "enabled: false"
+        return convertWelcome(SplitTitles(title), SplitActionbars(bar), TextFormat.LEGACY, emptyMap())
     }
 
     private fun buildWelcomeTitleConfiguration(legacyRoot: Map<String, Any?>): String {
@@ -172,18 +228,19 @@ class LegacyConfigurationMigrator(
         val fadeOut = section.intAny(listOf("fade-out", "fadeOut"), 20)
 
         return """
-            enabled: ${section.boolean("enabled", true)}
-            delay: ${section.ticksAsMilliseconds("delay", 20)}ms
-            title: ${quoted(section.string("title", "Welcome to My Server"))}
-            subtitle: ${quoted(section.string("subtitle", "Hope you enjoy your stay"))}
+            textFormat: legacy
+            enabled: ${section.boolean("enabled", section.isNotEmpty())}
+            delay: ${section.long("delay", 20)}t
+            title: ${quoted(section.string("title", ""))}
+            subtitle: ${quoted(section.string("subtitle", ""))}
             fadeIn: ${fadeIn}t
             stay: ${section.int("stay", 40)}t
             fadeOut: ${fadeOut}t
             firstJoin:
-              enabled: true
-              delay: ${section.ticksAsMilliseconds("delay", 20)}ms
-              title: ${quoted(firstJoinSection.string("title", section.string("title", "Welcome to My Server")))}
-              subtitle: ${quoted(firstJoinSection.string("subtitle", section.string("subtitle", "Hope you enjoy your stay")))}
+              enabled: ${section.boolean("enabled", section.isNotEmpty())}
+              delay: ${section.long("delay", 20)}t
+              title: ${quoted(firstJoinSection.string("title", section.string("title", "")))}
+              subtitle: ${quoted(firstJoinSection.string("subtitle", section.string("subtitle", "")))}
               fadeIn: ${fadeIn}t
               stay: ${section.int("stay", 40)}t
               fadeOut: ${fadeOut}t
@@ -193,7 +250,7 @@ class LegacyConfigurationMigrator(
 
     private fun buildWelcomeActionbarConfiguration(legacyRoot: Map<String, Any?>): String {
         val section = legacyRoot.mapAny("welcome-actionbar", "actionbar-welcome")
-        val title = section.stringAny(listOf("title", "message"), "Welcome to My Server")
+        val title = section.stringAny(listOf("title", "message"), "")
         val firstJoinTitle = when (val firstJoinValue = section["first-join"]) {
             is Map<*, *> ->
                 firstJoinValue.entries
@@ -206,12 +263,13 @@ class LegacyConfigurationMigrator(
         }
 
         return """
-            enabled: ${section.boolean("enabled", true)}
-            delay: ${section.ticksAsMilliseconds("delay", 20)}ms
+            textFormat: legacy
+            enabled: ${section.boolean("enabled", section.isNotEmpty())}
+            delay: ${section.long("delay", 20)}t
             title: ${quoted(title)}
             firstJoin:
-              enabled: true
-              delay: ${section.ticksAsMilliseconds("delay", 20)}ms
+              enabled: ${section.boolean("enabled", section.isNotEmpty())}
+              delay: ${section.long("delay", 20)}t
               title: ${quoted(firstJoinTitle)}
             worlds: {}
         """.trimIndent()
@@ -220,7 +278,7 @@ class LegacyConfigurationMigrator(
     private fun buildScoreboardConfiguration(legacyRoot: Map<String, Any?>, warnings: MutableList<String>): String {
         val section = legacyRoot.map("scoreboard")
         val bandwidthSection = legacyRoot.map("bandwidth")
-        val disabledWorlds = section.stringList("disabled-worlds")
+        val disabledWorlds = section.stringList("disabled-worlds").filter(String::isNotBlank)
         val lines = when (val input = section["lines"]) {
             is List<*> -> input
             null -> emptyList<String>()
@@ -232,9 +290,10 @@ class LegacyConfigurationMigrator(
         }
 
         return buildString {
-            appendLine("enabled: ${section.boolean("enabled", true)}")
+            appendLine("textFormat: legacy")
+            appendLine("enabled: ${section.boolean("enabled", section.isNotEmpty())}")
             appendLine("updateInterval: ${bandwidthSection.long("scoreboard-ms-per-tick", 50)}ms")
-            appendLine("title: ${quoted(section.string("title", "\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"))}")
+            appendLine("title: ${quoted(section.string("title", ""))}")
             appendLine("showScores: true")
             if (lines.isEmpty()) {
                 appendLine("rows: []")
@@ -250,27 +309,54 @@ class LegacyConfigurationMigrator(
         val section = legacyRoot.map("announcer")
         val announcements = section.map("announcements")
 
+        val messages = StringBuilder()
+        val schedules = StringBuilder()
+        for ((name, value) in announcements) {
+            val announcement = value.asStringMap()
+            val timings = announcement.map("timings")
+            val titles = announcement.stringList("titles")
+            val bars = announcement.stringList("actionbar")
+            val count = maxOf(titles.size, bars.size)
+            if (count == 0) continue
+            schedules.appendLine("  ${quoted(name)}:")
+            schedules.appendLine("    interval: ${announcement.int("interval", 60)}s")
+            schedules.appendLine("    messages:")
+            // 2.3.6 advances one shared index, even for empty or unmatched slots.
+            for (index in 0 until count) {
+                val parts = titles.getOrNull(index)?.replace("\\n", "\n")?.split('\n', limit = 2)
+                val title = parts?.first()
+                val subtitle = parts?.getOrNull(1)
+                val bar = bars.getOrNull(index)
+                // Only rotation entries allow empty content. Keep those slots inline.
+                val inline = (title.isNullOrBlank() && subtitle.isNullOrBlank() && bar.isNullOrBlank()) || bar?.isBlank() == true
+                val output = if (inline) schedules else messages
+                val indent = if (inline) "        " else "    "
+                if (inline) {
+                    schedules.appendLine("      - title: ${quoted(title.orEmpty())}")
+                } else {
+                    val id = quoted("$name-${index + 1}")
+                    schedules.appendLine("      - $id")
+                    messages.appendLine("  $id:")
+                    if (!title.isNullOrEmpty()) messages.appendLine("    title: ${quoted(title)}")
+                }
+                if (!subtitle.isNullOrEmpty()) output.appendLine("${indent}subtitle: ${quoted(subtitle)}")
+                if (bar != null) output.appendLine("${indent}actionbar: ${quoted(bar)}")
+                if (!title.isNullOrEmpty() || !subtitle.isNullOrEmpty()) {
+                    output.appendLine("${indent}timings:")
+                    output.appendLine("$indent  fadeIn: ${timings.intAny(listOf("fade-in", "fadeIn"), 20)}t")
+                    output.appendLine("$indent  stay: ${timings.int("stay", 40)}t")
+                    output.appendLine("$indent  fadeOut: ${timings.intAny(listOf("fade-out", "fadeOut"), 20)}t")
+                }
+            }
+        }
         return buildString {
+            appendLine("textFormat: legacy")
             appendLine("enabled: ${section.boolean("enabled", false)}")
-            if (announcements.isEmpty()) {
-                append("announcements: {}")
-                return@buildString
-            }
-
-            appendLine("announcements:")
-            announcements.forEach { (name, rawAnnouncement) ->
-                val announcement = rawAnnouncement.asStringMap()
-                val timings = announcement.map("timings")
-                appendLine("  ${quoted(name)}:")
-                appendLine("    interval: ${announcement.int("interval", 60)}")
-                appendLine("    timings:")
-                appendLine("      fadeIn: ${timings.intAny(listOf("fade-in", "fadeIn"), 20)}")
-                appendLine("      stay: ${timings.int("stay", 40)}")
-                appendLine("      fadeOut: ${timings.intAny(listOf("fade-out", "fadeOut"), 20)}")
-                appendStringList("    titles", announcement.stringList("titles").map { it.toTypedLineBreak() })
-                appendStringList("    actionbar", announcement.stringList("actionbar"))
-            }
-        }.trimEnd()
+            appendLine("messages:${if (messages.isEmpty()) " {}" else ""}")
+            append(messages)
+            appendLine("schedules:${if (schedules.isEmpty()) " {}" else ""}")
+            append(schedules)
+        }
     }
 
     private fun buildHooksConfiguration(legacyRoot: Map<String, Any?>): String {
@@ -280,8 +366,6 @@ class LegacyConfigurationMigrator(
             combatLogX: ${section.boolean("combatlogx", true)}
         """.trimIndent()
     }
-
-    private fun readDefaultConfiguration(fileName: String): String = resourceProvider.readDefaultConfiguration(fileName)
 
     private fun validateMigratedFiles(files: Map<String, String>) {
         for ((fileName, contents) in files) {
@@ -293,38 +377,34 @@ class LegacyConfigurationMigrator(
                 ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(source).titles()
                 ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(source).actionbars()
                 ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> SidebarSource(source).resolve()
-                ConfigurationManager.GRADIENTS_CONFIGURATION_FILE_NAME -> source.decodeSettings<GradientsConfiguration>()
+                ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME -> source.decodeSettings<GradientsConfiguration>()
+                ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> WelcomeSource(source).resolve(MessageLibrary())
                 ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> AnnouncementSource(source).resolve(MessageLibrary())
                 ConfigurationManager.HOOKS_CONFIGURATION_FILE_NAME -> source.decodeSettings<HooksConfiguration>()
             }
         }
     }
 
-    private fun writeAtomically(targetFile: Path, contents: String) {
-        if (!dataFolder.exists()) {
-            dataFolder.createDirectories()
+    private fun installMissing(target: Path, contents: String) {
+        if (target.exists()) {
+            require(target.isRegularFile() && target.isEmptyConfiguration()) { "Cannot fill ${target.name}. Check the target file and retry." }
+            val comments = target.readText()
+            target.replaceValidated(comments, if (comments.isEmpty()) contents else "$comments\n$contents")
+            return
         }
-
-        val tempFile = Files.createTempFile(dataFolder, "${targetFile.name}.", ".tmp")
-
+        val staged = Files.createTempFile(dataFolder, ".${target.name}-", ".tmp")
         try {
-            tempFile.writeText(contents)
-
-            try {
-                Files.move(tempFile, targetFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(tempFile, targetFile, StandardCopyOption.REPLACE_EXISTING)
-            }
+            staged.writeText(contents)
+            Files.move(staged, target)
         } finally {
-            if (tempFile.exists()) {
-                tempFile.deleteExisting()
-            }
+            staged.deleteIfExists()
         }
     }
 
     private fun Map<String, Any?>.map(key: String): Map<String, Any?> {
+        if (key !in this) return emptyMap()
         val value = this[key]
-
+        require(value is Map<*, *>) { "Expected a mapping for '$key'." }
         return value.asStringMap()
     }
 
@@ -362,10 +442,9 @@ class LegacyConfigurationMigrator(
         return default
     }
 
-    private fun Map<String, Any?>.boolean(key: String, default: Boolean): Boolean = when (val value = this[key]) {
-        is Boolean -> value
-        is String -> value.toBooleanStrictOrNull() ?: default
-        else -> default
+    private fun Map<String, Any?>.boolean(key: String, default: Boolean): Boolean {
+        if (key !in this) return default
+        return this[key].toString().lowercase().toBooleanStrictOrNull() ?: error("Expected true or false for '$key'.")
     }
 
     private fun Map<String, Any?>.booleanAny(keys: List<String>, default: Boolean): Boolean {
@@ -378,16 +457,14 @@ class LegacyConfigurationMigrator(
         return default
     }
 
-    private fun Map<String, Any?>.int(key: String, default: Int): Int = when (val value = this[key]) {
-        is Number -> value.toInt()
-        is String -> value.toIntOrNull() ?: default
-        else -> default
+    private fun Map<String, Any?>.int(key: String, default: Int): Int {
+        if (key !in this) return default
+        return this[key].toString().toIntOrNull() ?: error("Expected a whole number for '$key'.")
     }
 
-    private fun Map<String, Any?>.long(key: String, default: Long): Long = when (val value = this[key]) {
-        is Number -> value.toLong()
-        is String -> value.toLongOrNull() ?: default
-        else -> default
+    private fun Map<String, Any?>.long(key: String, default: Long): Long {
+        if (key !in this) return default
+        return this[key].toString().toLongOrNull() ?: error("Expected a whole number for '$key'.")
     }
 
     private fun Map<String, Any?>.intAny(keys: List<String>, default: Int): Int {
@@ -400,8 +477,6 @@ class LegacyConfigurationMigrator(
         return default
     }
 
-    private fun Map<String, Any?>.ticksAsMilliseconds(key: String, defaultTicks: Int): Long = int(key, defaultTicks) * 50L
-
     private fun Map<String, Any?>.multilineString(key: String, default: String): String = when (val value = this[key]) {
         is Iterable<*> -> value.joinToString("\n") { it?.toString().orEmpty() }
         null -> default
@@ -409,7 +484,7 @@ class LegacyConfigurationMigrator(
     }
 
     private fun Map<String, Any?>.stringList(key: String): List<String> = when (val value = this[key]) {
-        is Iterable<*> -> value.mapNotNull { it?.toString() }.filter { it.isNotBlank() }
+        is Iterable<*> -> value.map { it?.toString().orEmpty() }
         is String -> listOf(value).filter { it.isNotBlank() }
         else -> emptyList()
     }
@@ -429,20 +504,6 @@ class LegacyConfigurationMigrator(
             }
         }.trimEnd()
     }
-
-    private fun StringBuilder.appendStringList(label: String, values: List<String>) {
-        if (values.isEmpty()) {
-            appendLine("$label: []")
-            return
-        }
-
-        appendLine("$label:")
-        values.forEach { value ->
-            appendLine("      - ${quoted(value)}")
-        }
-    }
-
-    private fun String.toTypedLineBreak(): String = replace("\\n", "<nl>").replace("\n", "<nl>")
 
     private fun quoted(value: String): String = buildString {
         append('"')
@@ -464,6 +525,12 @@ class LegacyConfigurationMigrator(
     private companion object {
         const val LEGACY_CONFIGURATION_FILE_NAME = ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME
         const val MAX_SCOREBOARD_LINES = ConfigurationFiles.MAX_LEGACY_SCOREBOARD_LINES
+        val knownSettings = setOf(
+            "config-version", "debug", "using-config", "usingConfig", "using-bungeecord", "legacy-client-support",
+            "check-for-updates", "updater", "locale", "placeholders", "number-format", "date-format", "bandwidth",
+            "player-list", "tabmenu", "welcome-title", "welcome_message", "welcome-actionbar", "actionbar-welcome",
+            "scoreboard", "announcer", "hooks", "messages",
+        )
     }
 }
 

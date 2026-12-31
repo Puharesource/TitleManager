@@ -1356,7 +1356,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             assertTrue(plugin.isEnabled)
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
-            assertTrue(dataFolder.resolve("advanced.yml").toFile().isFile)
+            assertTrue(dataFolder.resolve("welcome.yml").toFile().isFile)
             assertEquals(7, plugin.runtime.settings.advancedConfiguration.configVersion)
             assertEquals("da-DK", plugin.runtime.settings.placeholders.locale)
             assertEquals("\n\${shine:[0;2;0][&3;&b]Legacy Server}\n", plugin.runtime.settings.configuration.playerListConfiguration.header)
