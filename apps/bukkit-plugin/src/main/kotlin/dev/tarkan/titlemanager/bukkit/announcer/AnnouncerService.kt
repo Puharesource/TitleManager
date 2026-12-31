@@ -135,20 +135,25 @@ class AnnouncerService internal constructor(
                 active.values.forEach { it.update(now) }
                 registrations.forEach { it.schedule.update(now) }
                 direct.removeAll { it.update(now) }
-                if (active.isEmpty() && registrations.isEmpty() && direct.isEmpty()) {
-                    updateTask?.cancel()
-                    updateTask = null
-                }
+                stopIfIdle()
             },
             1L,
             1L,
         )
     }
 
+    private fun stopIfIdle() {
+        if (active.isEmpty() && registrations.isEmpty() && direct.isEmpty()) {
+            updateTask?.cancel()
+            updateTask = null
+        }
+    }
+
     // A schedule's update may run later in the same server tick as a Milestone.
     // Measure delays on the triggering clock so that tick never counts twice.
     internal inner class CountdownDelivery(private val clock: CountdownClock) {
         private val pending = mutableListOf<Activation>()
+        val hasPending get() = pending.isNotEmpty()
         private fun moment() = AnnouncementTime(clock.serverTicks, clock.elapsedMillis)
 
         fun send(entry: AnnouncementEntry, playerId: UUID?, format: TextFormat) {
@@ -527,7 +532,12 @@ class AnnouncerService internal constructor(
     }
 
     internal fun attach(manager: ConfigurationManager, contexts: PlayerContextManager, displays: AnnouncementDisplays) {
-        if (!manager.advancedConfiguration.usingConfig) active.clear()
+        if (!manager.advancedConfiguration.usingConfig) {
+            active.clear()
+            store?.close()
+            store = null
+            stopIfIdle()
+        }
         catalog = manager.announcements
         configuration = manager.announcerConfiguration
         playerContextManager = contexts

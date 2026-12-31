@@ -201,6 +201,26 @@ An existing installation can keep `advanced.yml` and `placeholder.yml` in place.
 When a versioned `config.yml` supplies the same setting as either file, the values must agree.
 Resolve a conflict by keeping the setting in one file. A rejected reload leaves the running design active.
 
+### API-only mode
+
+If another plugin controls the HUD, create `plugins/TitleManager/config.yml` before first startup with these two lines.
+
+```yaml
+schemaVersion: 1
+mode: api-only
+```
+
+TitleManager skips example files, automatic displays, Announcement schedules and automatic Countdowns.
+Commands and plugins can still request displays, use named messages and bars, and render animations and placeholders.
+Keep any existing definition files in place. Saved player preferences apply from the first request.
+
+Use `/tm cd start race` to run a Countdown defined as `race` in `countdowns.yml`. API-only runs leave standard
+mode's persistent Countdown checkpoints untouched. Switching modes ends configured runs. A plugin's own
+timers and displays survive a reload. Switch to `mode: standard` to resume automatic behaviour and fill missing examples.
+
+An older `advanced.yml` with `usingConfig: false` keeps its previous behaviour, including disabled Countdown
+commands and named Boss bar requests. To opt in, set `mode: api-only` in a versioned `config.yml`.
+
 ## `placeholders.yml`
 
 Keep aliases, named formats and refresh intervals together. For example, use `%{brand}` in a display after adding this alias.
@@ -1170,7 +1190,7 @@ countdowns:
     timezone: Europe/Copenhagen
 ```
 
-With `usingConfig: true`, each `scope: global` Countdown has one server-wide timeline. This is the default scope. A Countdown tracks time and never executes a server command.
+Each `scope: global` Countdown has one server-wide timeline. This is the default scope. A Countdown tracks time and never executes a server command.
 
 - Choose a positive `duration` for a relative Countdown. Durations default to `start: manual`. Set `start: automatic` to begin at server startup for global timers or on join for personal timers. Both `40` and `40t` mean 40 server ticks. Use `2s` for two elapsed seconds even under lag.
 - Choose a `deadline` for an absolute Countdown. Deadlines start automatically unless set to `manual`. The Copenhagen deadline above equals `2027-12-24T18:00:00+01:00` on any host. Give each timestamp an offset or set a named `timezone`. If a local time occurs twice when clocks go back, specify its offset. Skipped local times are invalid.

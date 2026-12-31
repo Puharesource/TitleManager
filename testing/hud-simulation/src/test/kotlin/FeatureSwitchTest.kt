@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -25,6 +26,114 @@ class FeatureSwitchTest {
               blocked: {type: controlled, enabled: false, text: Blocked}
         """.trimIndent(),
     )
+
+    @Test
+    fun `API-only reload stops automatic work without interrupting an owner or a named animation`(@TempDir folder: File) {
+        val standard = files(true) + mapOf(
+            "announcements.yml" to "enabled: true\nmessages: {info: {title: News}}\nschedules: {news: {interval: 10t, messages: [info]}}",
+            "countdowns.yml" to "countdowns: {news: {duration: 12t, start: automatic, onComplete: info}}",
+            "placeholders.yml" to "aliases: {team: Arena}",
+            "animations/round.txt" to "[5]%{team} %{name}",
+        )
+        val manual = standard + ("config.yml" to "schemaVersion: 1\nmode: api-only")
+        standard.forEach { (name, yaml) -> folder.resolve(name).apply { parentFile.mkdirs() }.writeText(yaml) }
+        val trace = scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val manager = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Arena"))
+            val bar = manager.bossBars.show(alice, "quest")
+            val board = manager.sidebars.show(alice, SidebarDefinition.builder().heading("Match").build())
+            advanceTo(4)
+            assertEquals(listOf("Automatic", "Quest"), client("Alice").bossBars.map { it.text })
+            repeat(3) { reload(manual) }
+            assertEquals(0, pendingPluginTasks())
+            advanceTo(22)
+            assertEquals(null, client("Alice").title)
+            assertEquals("Match", client("Alice").sidebar?.title)
+            assertTrue(bar.isVisible(alice))
+            assertEquals(listOf("Quest"), client("Alice").bossBars.map { it.text })
+            assertEquals(0, pendingPluginTasks())
+            command("tm msg Alice \${round}")
+            advanceTo(25)
+            assertEquals("Arena Alice", client("Alice").title)
+            bar.close()
+            board.close()
+        }
+        assertEquals(HudWork(), trace.work(6L..21))
+    }
+
+    @Test
+    fun `API-only starts Countdowns on demand and returns to idle after the last delivery`(@TempDir folder: File) {
+        val settings = files(true) + mapOf(
+            "config.yml" to "schemaVersion: 1\nmode: api-only",
+            "welcome.yml" to "enabled: true\ntitle: Hello",
+            "announcements.yml" to """
+                enabled: true
+                messages: {finish: {title: Finish, delay: 3t}}
+                schedules: {news: {interval: 4t, messages: [finish]}}
+            """.trimIndent(),
+            "countdowns.yml" to """
+                countdowns:
+                  race: {duration: 10t, start: automatic, onComplete: finish}
+                  personal: {scope: player, duration: 10t, start: automatic}
+            """.trimIndent(),
+        )
+        settings.forEach { (name, yaml) -> folder.resolve(name).writeText(yaml) }
+        val trace = scenario("1.20.4", folder) {
+            val alice = join("Alice").apply { isOp = true }
+            val bars = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Arena")).bossBars
+            fun checkTimer(request: String, expected: String) {
+                command("tm cd $request", alice)
+                assertContains(checkNotNull(alice.nextMessage()), expected)
+            }
+            advanceTo(15)
+            checkTimer("status race", "idle")
+            checkTimer("status -player=Alice personal", "idle")
+            assertEquals(0, pendingPluginTasks())
+            val owned = bars.show(alice, "quest")
+            checkTimer("start race", "running")
+            advanceTo(20)
+            repeat(3) { reload(settings + ("welcome.yml" to "title: Hello $it")) }
+            checkTimer("status race", "5t")
+            assertTrue(owned.isVisible(alice))
+            advanceTo(27)
+            assertEquals(null, client("Alice").title)
+            advanceTo(30)
+            checkTimer("status race", "completed")
+            assertEquals("Finish", client("Alice").title)
+            owned.close()
+            advanceTo(45)
+            assertEquals(0, pendingPluginTasks())
+        }
+        assertEquals(HudWork(), trace.work(0L..14))
+        assertEquals(HudWork(), trace.work(31L..45))
+    }
+
+    @Test
+    fun `API-only validates requestable expressions before replacing a live design`(@TempDir folder: File) {
+        val settings = files(true) + mapOf(
+            "config.yml" to "schemaVersion: 1\nmode: api-only",
+            "sidebar.yml" to "enabled: true\ntitle: '%{balance}'\nrows: [Info]",
+            "actionbar.yml" to "enabled: true\ntext: '%{group}'",
+        )
+        settings.forEach { (name, yaml) -> folder.resolve(name).writeText(yaml) }
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val bars = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Arena")).bossBars
+            val owned = bars.show(alice, "quest")
+            val invalid = mapOf(
+                "boss-bars.yml" to "bars: {quest: {type: controlled, text: '\${missing}'}}",
+                "actionbar.yml" to "messages: {warning: {text: '%{balance|format:missing}'}}",
+                "announcements.yml" to "messages: {notice: {title: '\${missing}'}}",
+                "countdowns.yml" to "countdowns: {race: {duration: 5t, onComplete: {title: '\${missing}'}}}",
+            )
+            for ((file, yaml) in invalid) {
+                val error = assertFailsWith<ConfigurationException>(file) { reload(settings + (file to yaml)) }
+                assertTrue(file in error.message.orEmpty(), error.message)
+                assertTrue(owned.isVisible(alice))
+                assertEquals("Quest", client("Alice").bossBars.single().text)
+            }
+        }
+    }
 
     @Test
     fun `switching automatic bars preserves named requests until their owners close them`(@TempDir folder: File) {

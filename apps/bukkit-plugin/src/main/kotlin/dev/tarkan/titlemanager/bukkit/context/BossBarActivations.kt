@@ -60,13 +60,13 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
 
     private class Link(val timer: Countdown, var run: Long? = null)
     private var links = mutableMapOf<Key, Link>()
-    private var countdowns: CountdownService? = null
+    private val countdowns get() = plugin.activeCountdowns
 
     internal fun discardUnseenWelcomes() {
         unseenWelcomes.values.toList().forEach { it.stop() }
     }
 
-    internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager, countdowns: CountdownService?) {
+    internal fun configure(config: BossBarsConfiguration?, contexts: PlayerContextManager) {
         this.config = config
         this.contexts = contexts
         val automatic = config?.takeIf { it.automatic }
@@ -104,7 +104,6 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
     }
 
     private fun configureFollowers(config: BossBarsConfiguration?, countdowns: CountdownService?) {
-        this.countdowns = countdowns
         val previous = links
         links = mutableMapOf()
         val followers = mutableMapOf<String, MutableList<String>>()
@@ -394,7 +393,6 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
         active.values.toList().forEach { it.stop() }
         visible.keys.toList().forEach(::leave)
         links.clear()
-        countdowns = null
         config = null
     }
 

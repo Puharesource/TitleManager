@@ -347,7 +347,7 @@ private fun ValidationReport.validateAnimations(
 ) {
     val design = DesignValidator().providers { validator.inspectPlaceholders(config, it) }
     for (file in files) design.animation("animations/${file.name}", file.readText())
-    val active = if (config.advancedConfiguration.usingConfig) validator.configuredTextValues(config) else emptyList()
+    val active = validator.configuredTextValues(config)
     val findings = design.expressions(active.map { it.source() })
     for (finding in findings) {
         val location = finding.location

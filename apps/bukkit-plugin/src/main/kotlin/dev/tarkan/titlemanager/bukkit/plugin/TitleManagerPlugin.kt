@@ -126,7 +126,9 @@ open class TitleManagerPlugin : JavaPlugin() {
         private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
     }
 
-    internal val ownedCountdowns by lazy { OwnedCountdowns(this, serverClock()) }
+    private val ownedTimers = lazy { OwnedCountdowns(this, serverClock()) }
+    internal val ownedCountdowns by ownedTimers
+    internal val activeOwnedCountdowns get() = ownedTimers.takeIf { it.isInitialized() }?.value
     val bossBars = BossBarActivations(this)
 
     private var active: InstalledRuntime? = null
@@ -148,7 +150,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         }
         val scope = lazy { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
         val workers by scope
-        val updates by lazy { UpdateService(this@TitleManagerPlugin, settings.advancedConfiguration, workers, createUpdateClient()) }
+        val updates by lazy { UpdateService(this@TitleManagerPlugin, settings.advancedConfiguration, workers, lazy(::createUpdateClient)) }
         val reporting = lazy { MetricsService(this@TitleManagerPlugin, settings.configuration) }
         val metrics by reporting
         val external = lazy { createExternalPlaceholderIntegration() }
@@ -177,7 +179,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private var bossBarListener: BossBarFeatureListener? = null
     private var configuredCountdowns: Lazy<CountdownService>? = null
     val countdowns: CountdownService get() = checkNotNull(configuredCountdowns) { "Configured Countdowns are disabled" }.value
-    private val activeCountdowns get() = configuredCountdowns?.takeIf { it.isInitialized() }?.value
+    internal val activeCountdowns get() = configuredCountdowns?.takeIf { it.isInitialized() }?.value
     private var actionbarScope: CoroutineScopeManager? = null
     internal val actionbarJobs: CoroutineScopeManager
         get() = actionbarScope ?: CoroutineScopeManager(this, createAsyncDispatcher(), coroutineExceptionHandler())
@@ -309,17 +311,17 @@ open class TitleManagerPlugin : JavaPlugin() {
     }
 
     private fun loadAnimations(configurationManager: ConfigurationManager, validator: RuntimeConfigurationValidator): Map<String, String> {
-        val animationsFolder = DefaultAnimationFiles.copyMissingTo(
-            dataFolder.toPath(),
-            ::getResource,
-            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY,
-        )
-
-        val paths = animationsFolder
-            .listDirectoryEntries("*.txt")
-            .filter { !it.isDirectory() }
-
-        val animationFiles = configurationManager.sources.assets(paths)
+        val folder = dataFolder.toPath()
+        val legacy = configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY
+        val bundled = if (configurationManager.apiOnly) {
+            DefaultAnimationFiles.bundled(::getResource, legacy)
+        } else {
+            DefaultAnimationFiles.copyMissingTo(folder, ::getResource, legacy)
+            emptyMap()
+        }
+        val assets = folder.resolve(DefaultAnimationFiles.ANIMATIONS_DIRECTORY_NAME)
+        val paths = if (assets.isDirectory()) assets.listDirectoryEntries("*.txt").filter { !it.isDirectory() } else emptyList()
+        val animationFiles = configurationManager.sources.assets(paths, bundled)
         configurationManager.validateReferences(animationFiles, validator)
         configurationManager.validatePlayback(animationFiles)
         return animationFiles
@@ -385,7 +387,11 @@ open class TitleManagerPlugin : JavaPlugin() {
                 runtime.network.value.close()
             }
         }
-        if (changes.updates) runtime.updates.configure(advancedConfiguration)
+        if (changes.updates) {
+            runtime.updates.configure(advancedConfiguration)
+            runtime.notifications?.close()
+            runtime.notifications = if (advancedConfiguration.checkForUpdates) UpdateNotificationListener(this, runtime.workers, runtime.updates) else null
+        }
         runtime.metrics.configure(configurationManager)
     }
 
@@ -414,7 +420,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         configureWelcomes(configurationManager, playerContextManager, playerStorage, changes.welcome)
         if (starting) {
             bossBarListener = BossBarFeatureListener(this, runtime.workers, playerContextManager, playerStorage)
-            runtime.notifications = UpdateNotificationListener(this, runtime.workers, runtime.updates)
         }
 
         if (changes.bossBars) configureBossBars(configurationManager, runtimeCapabilities, playerContextManager)
@@ -484,25 +489,26 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (configuredBars.automatic && !supported) {
             logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
         }
-        bossBars.configure(configuredBars.takeIf { supported && it.acceptsRequests }, playerContextManager, activeCountdowns)
+        bossBars.configure(configuredBars.takeIf { supported && it.acceptsRequests }, playerContextManager)
     }
 
     private fun configureTimers(configurationManager: ConfigurationManager, clock: Clock) {
-        val timers = activeCountdowns
-        if (!configurationManager.advancedConfiguration.usingConfig) {
-            timers?.save()
-            timers?.close()
-            configuredCountdowns = null
-        } else {
-            timers?.detach(configurationManager.countdownsConfiguration)
-            fun startTimers() = CountdownService(this, configurationManager, announcer, clock, timers)
-            val definitions = configurationManager.countdownsConfiguration.definitions
-            val needed = definitions.isNotEmpty() || timers != null || dataFolder.resolve("countdown-state.json").isFile
-            configuredCountdowns = if (needed) lazyOf(startTimers()) else lazy(::startTimers)
+        // A mode change retires configured timers only. Other plugins own independent timelines.
+        val current = activeCountdowns
+        val timers = current?.takeIf { configurationManager.requestsEnabled && it.apiOnly == configurationManager.apiOnly }
+        if (timers == null) current?.use { it.save() }
+        configuredCountdowns = null
+        if (!configurationManager.requestsEnabled) return
+
+        timers?.detach(configurationManager.countdownsConfiguration)
+        val definitions = configurationManager.countdownsConfiguration.definitions
+        fun startTimers() = CountdownService(this, configurationManager, announcer, clock, timers).also { service ->
             if (definitions.values.any { it.scope == CountdownScope.PLAYER }) {
-                server.pluginManager.registerEvents(countdowns, this)
+                server.pluginManager.registerEvents(service, this)
             }
         }
+        val automatic = !configurationManager.apiOnly && (definitions.isNotEmpty() || dataFolder.resolve("countdown-state.json").isFile)
+        configuredCountdowns = if (automatic || timers != null) lazyOf(startTimers()) else lazy(::startTimers)
     }
 
     private fun enterSafeMode(exception: ConfigurationException) {
@@ -539,7 +545,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 installedServices?.close()
                 installedServices = null
                 bossBars.shutdown()
-                ownedCountdowns.shutdown()
+                activeOwnedCountdowns?.shutdown()
             } finally {
                 stopRuntime()
             }

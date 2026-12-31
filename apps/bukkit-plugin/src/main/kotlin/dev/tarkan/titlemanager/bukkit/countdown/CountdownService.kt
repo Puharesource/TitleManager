@@ -37,6 +37,7 @@ class CountdownService(
         override val epochMillis get() = wallClock.millis()
     }
 
+    internal val apiOnly = manager.apiOnly
     private val configuration = manager.countdownsConfiguration
     private val messages = manager.countdownMessages
 
@@ -45,10 +46,15 @@ class CountdownService(
     private val running = mutableSetOf<Countdown>()
     private var ticking: Array<Countdown>? = null
     private val subscriptions = mutableMapOf<Countdown, AutoCloseable>()
+    private val ticker: Ticker = previous?.ticker ?: Ticker()
     private val clock: ServerClock = previous?.clock ?: ServerClock(plugin, wallClock)
     private val format = configuration.textFormat ?: manager.advancedConfiguration.textFormat
     private val delivery: AnnouncerService.CountdownDelivery = previous?.delivery ?: announcer.CountdownDelivery(clock)
-    private val store: CountdownStore? = previous?.store ?: if (configuration.definitions.values.any { it.persistent } || plugin.dataFolder.resolve("countdown-state.json").isFile) {
+
+    // Manual runs in API-only mode never restore or overwrite the standard mode checkpoints.
+    private val store: CountdownStore? = previous?.store ?: if (!apiOnly &&
+        (configuration.definitions.values.any { it.persistent } || plugin.dataFolder.resolve("countdown-state.json").isFile)
+    ) {
         CountdownStore(plugin.dataFolder.toPath(), plugin.logger)
     } else {
         null
@@ -64,7 +70,7 @@ class CountdownService(
     private val globals = mutableMapOf<String, Countdown>()
     private val server = plugin.server
     private val personalDefinitions = configuration.definitions.filterValues { it.scope == CountdownScope.PLAYER }
-    private val automatic = personalDefinitions.filterValues { it.automatic }
+    private val automatic = personalDefinitions.filterValues { !apiOnly && it.automatic }
     private val players: MutableMap<UUID, MutableMap<String, Countdown>> = previous?.players ?: mutableMapOf()
 
     init {
@@ -84,7 +90,7 @@ class CountdownService(
             val timer = existing ?: definition.timing.create(clock)
             globals[id] = timer
             bind(id, timer)
-            if (existing == null && definition.automatic) timer.start()
+            if (!apiOnly && existing == null && definition.automatic) timer.start()
         }
         // Reload transfers the timers and their clock. Online players have not rejoined.
         players.entries.removeAll { (playerId, timelines) ->
@@ -111,7 +117,7 @@ class CountdownService(
         val entries = messages.getValue(id)
         timer.milestones = entries.thresholds
         val definition = configuration.definitions.getValue(id)
-        if (definition.persistent) {
+        if (!apiOnly && definition.persistent) {
             checkpoints[timer] = Checkpoint(id, playerId, definition.onDisconnect)
         }
         fun track(state: CountdownState) {
@@ -129,6 +135,7 @@ class CountdownService(
                 else -> null
             }
             if (entry != null) delivery.send(entry, playerId, format)
+            if (apiOnly && needsTicks) startTicking()
             if (definition.persistent && event !is CountdownNotification.Milestone) checkpoints[timer]?.save(timer)
         }
         track(timer.snapshot().state)
@@ -174,7 +181,7 @@ class CountdownService(
         }
     }
 
-    private val needsTicks = configuration.definitions.isNotEmpty()
+    private val needsTicks get() = if (apiOnly) running.isNotEmpty() || delivery.hasPending else configuration.definitions.isNotEmpty()
 
     // Keep the original scheduler position. Existing Player list and Sidebar jobs
     // must sample this tick's readings even when only the Countdown design changed.
@@ -198,8 +205,6 @@ class CountdownService(
         }
     }
 
-    private val ticker: Ticker = previous?.ticker ?: Ticker()
-
     init {
         if (needsTicks || adHoc.isNotEmpty()) startTicking() else ticker.stop()
     }
@@ -221,7 +226,10 @@ class CountdownService(
             }
         }
         onTick?.invoke()
-        if (adHoc.isEmpty()) return
+        if (adHoc.isEmpty()) {
+            if (!needsTicks) ticker.stop()
+            return
+        }
         // A completion listener can create a timer or replace this one as it ends.
         val checks = retentionBatch ?: adHoc.toMap().also { retentionBatch = it }
         for ((key, timer) in checks) {
@@ -253,8 +261,6 @@ class CountdownService(
             timer.start()
         }
     }
-
-    internal fun definition(id: String) = configuration.definitions[id]
 
     /** Server-thread display reading. Observing a manual Countdown never activates it. */
     fun snapshot(id: String, playerId: UUID): CountdownSnapshot? {

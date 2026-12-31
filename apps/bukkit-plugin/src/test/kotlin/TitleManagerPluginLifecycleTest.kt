@@ -86,6 +86,31 @@ import dev.tarkan.titlemanager.time.units.seconds as elapsedSeconds
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
+    fun `API-only startup and reload leave missing examples absent until standard mode is selected`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val folder = plugin.dataFolder
+            plugin.updateClientFactory = { error("Disabled update client unavailable") }
+            val settings = folder.resolve("config.yml")
+            settings.writeText("schemaVersion: 1\nmode: api-only")
+            server.pluginManager.enablePlugin(plugin)
+            repeat(2) {
+                assertNotNull(TitleManagerServices.findFor(plugin))
+                assertEquals(listOf("config.yml"), folder.listFiles().orEmpty().filter { it.extension == "yml" }.map { it.name })
+                assertFalse(folder.resolve("animations").exists())
+                plugin.reload()
+            }
+            settings.writeText("schemaVersion: 1\nmode: standard")
+            plugin.reload()
+            assertTrue(folder.resolve("sidebar.yml").isFile)
+            assertTrue(folder.resolve("animations/left-to-right.txt").isFile)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `one configured display subscription handles a world change before and after reload`() {
         MockBukkit.mock()
         try {

@@ -54,7 +54,7 @@ class RuntimeConfigurationValidator(
                 it.status(name) ?: DiagnosticsStatus(name, RuntimeCapabilityStatus.UNAVAILABLE, "missing")
             }
         }
-        val values = if (configurationManager.advancedConfiguration.usingConfig) configuredTextValues(configurationManager) else emptyList()
+        val values = configuredTextValues(configurationManager)
         val errors = (platform + inspectPlaceholders(configurationManager, values.map { it.source() }))
             .filter { it.severity == Severity.ERROR }.map { it.message }
         if (errors.isNotEmpty()) {
@@ -245,19 +245,22 @@ class RuntimeConfigurationValidator(
     }
 
     internal fun configuredTextValues(configurationManager: ConfigurationManager): List<ConfiguredText> {
+        if (!configurationManager.requestsEnabled) return emptyList()
         val values = mutableListOf<ConfiguredText>()
-
-        values += welcomeFields(configurationManager)
-        for (field in configurationManager.actionbarConfiguration.design.activeFields) {
+        val actionbars = configurationManager.actionbarConfiguration.design
+        val actions = if (configurationManager.apiOnly) actionbars.messages.values.map { it.text } else actionbars.activeFields
+        if (!configurationManager.apiOnly) values += welcomeFields(configurationManager)
+        for (field in actions) {
             values += ConfiguredText(field.location.name, field.location.path, field.value, location = field.location)
         }
 
         values += bossBarFields(configurationManager)
-        for (field in configurationManager.playerListConfiguration.design.activeFields) {
-            values += ConfiguredText(field.location.name, "player-list ${field.location.path}", field.value, location = field.location)
+        if (!configurationManager.apiOnly) {
+            for (field in configurationManager.playerListConfiguration.design.activeFields) {
+                values += ConfiguredText(field.location.name, "player-list ${field.location.path}", field.value, location = field.location)
+            }
+            values += configurationManager.loadedSidebar?.text.orEmpty()
         }
-
-        values += configurationManager.loadedSidebar?.text.orEmpty()
 
         values += announcementFields(configurationManager)
 
@@ -315,7 +318,7 @@ class RuntimeConfigurationValidator(
         }
 
         val announcer = configurationManager.announcerConfiguration
-        if (announcer.enabled) {
+        if (!configurationManager.apiOnly && announcer.enabled) {
             announcer.announcements.forEach { (name, announcement) ->
                 announcement.titles.forEachIndexed { index, title ->
                     this += ConfiguredText(ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME, "announcer '$name' title ${index + 1}", title)

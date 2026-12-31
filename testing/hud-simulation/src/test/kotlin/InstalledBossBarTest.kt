@@ -29,6 +29,7 @@ class InstalledBossBarTest {
             val alice = join("Alice").apply { isOp = true }
             command("tm bossbar toggle", alice)
             disconnect("Alice")
+            reload(mapOf("config.yml" to "schemaVersion: 1\nmode: api-only"))
             val owner = MockBukkit.createMockPlugin("Arena")
             val bars = TitleManagerServices.requireFor(owner).bossBars
             val visibleAtRequest = mutableListOf<String>()

@@ -30,7 +30,7 @@ internal class CountdownPlaceholder(data: String) : StringDataVariablePlaceholde
         val reading = service?.snapshot(name, context.player.uniqueId)
         val state = reading?.state ?: CountdownState.IDLE
         if (field == "state") return PlaceholderValue(state.name.lowercase())
-        val definition = service?.definition(name)
+        val definition = context.countdownDefinition(name)
         val formatter = pattern ?: definition?.formatter ?: defaultClock
         if (reading == null || !reading.active) {
             if (field == "seconds" || field == "percentage") return PlaceholderValue("0", BigDecimal.ZERO)
