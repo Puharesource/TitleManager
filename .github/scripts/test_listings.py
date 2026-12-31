@@ -90,6 +90,23 @@ class ListingTest(unittest.TestCase):
                 f'src="media/{name}"', (self.output / "index.html").read_text()
             )
 
+    def test_shipped_capture_and_packet_evidence_stay_in_the_local_preview(self):
+        capture = self.output / "skyhaven/marketplace"
+        capture.mkdir(parents=True)
+        for name in ("frame.png", "packets.json", "evidence.txt"):
+            (capture / name).touch()
+        listings.render(self.output)
+        for file in self.output.iterdir():
+            if not file.is_file():
+                continue
+            text = file.read_text()
+            if file.name == "index.html":
+                self.assertIn("Simulated", text)
+                for name in ("frame.png", "packets.json", "evidence.txt"):
+                    self.assertIn("skyhaven/marketplace/" + name, text)
+            else:
+                self.assertNotIn("skyhaven/marketplace/", text)
+
     def test_missing_metadata_and_unreviewed_template_fields_stop_rendering(self):
         for file, value in (
             ("LICENSE.md", "Unknown"),

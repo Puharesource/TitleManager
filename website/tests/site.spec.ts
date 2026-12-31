@@ -100,6 +100,57 @@ test("retired lesson bookmarks open the corresponding Playground controls", asyn
     if (lesson === "animate") await expect(page.locator("#yaml")).toContainText("${decode:")
   }
 })
+test("the Showcase download and HUD Designer share the shipped YAML", async ({ page }) => {
+  await page.goto("/showcase/")
+  await expect(page.locator("#name")).toHaveValue("Skyhaven")
+  const pending = page.waitForEvent("download")
+  await page.locator("#zip").click()
+  const files = unzipSync(readFileSync(await (await pending).path()))
+  const guide = await (await page.request.get("/ai/showcase.md")).text()
+  expect(await (await page.request.get("/ai/docs.md")).text()).toContain("/ai/showcase.md")
+  for (const name of ["config", "welcome", "sidebar", "player-list", "gradients", "placeholders"]) {
+    const file = name + ".yml"
+    const shipped = readFileSync(
+      "../apps/bukkit-plugin/src/main/resources/DefaultConfigs/" + file,
+      "utf8",
+    )
+    expect(strFromU8(files[file])).toBe(shipped)
+    expect(guide).toContain(shipped.trimEnd())
+  }
+  expect(files["welcome-title.yml"]).toBeUndefined()
+})
+
+test("the sample replays the greeting and Tab tip and edits the server locally", async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.goto("/showcase/")
+  await expect(page.getByText(/Sample data ·/)).toBeVisible()
+  const hud = page.locator("#showcase")
+  await expect(hud).toHaveAttribute("data-frame", "34")
+  await expect(hud.locator(".mc-title")).toHaveText("Skyhaven")
+  await expect(hud.locator(".mc-subtitle")).toHaveText("Welcome, Alice!")
+  await expect(hud.locator(".mc-sidebar .score")).toHaveText(["Alice", "2", "12:34"])
+  await expect(hud.locator(".mc-list .mc-head")).toHaveCount(2)
+  await page.getByRole("button", { name: "Play preview" }).click()
+  await page.clock.runFor(2050)
+  await expect(hud.locator(".mc-action")).toHaveText("Press Tab for the player list")
+  await expect(hud.locator(".mc-title")).toHaveCount(0)
+  await page.getByRole("button", { name: "Pause preview" }).click()
+  await page.context().setOffline(true)
+  const name = 'North "Star": SMP'
+  await page.locator("#name").fill(name)
+  await expect(hud.locator(".mc-title")).toHaveText(name)
+  await expect(hud.locator(".mc-list>div:first-child")).toHaveText(name)
+  const pending = page.waitForEvent("download")
+  await page.locator("#zip").click()
+  const files = unzipSync(readFileSync(await (await pending).path()))
+  const { parse } = await import("yaml")
+  expect(parse(strFromU8(files["welcome.yml"])).variants.greeting.title).toContain(name)
+  expect(parse(strFromU8(files["player-list.yml"])).header).toContain(name)
+  expect(parse(strFromU8(files["placeholders.yml"])).aliases["server-label"]).toBe(name)
+})
+
 test("Showcase links use familiar server types and previous bookmarks still work", async ({
   page,
 }) => {
@@ -108,7 +159,7 @@ test("Showcase links use familiar server types and previous bookmarks still work
   await expect(page.locator(".worlds a")).toHaveText(names)
   await page.locator(".worlds").getByRole("link", { name: "KitPvP" }).click()
   await expect(page).toHaveURL(/showcase\/\?design=KitPvP$/)
-  await expect(page.locator("[data-design]")).toHaveText(names)
+  await expect(page.locator("[data-design]")).toHaveText(["Skyhaven", ...names])
   await expect(page.locator("#name")).toHaveValue("KitPvP")
   await page.goto("/showcase/?design=Orbit")
   await expect(page.locator("#name")).toHaveValue("Minigames")
@@ -786,7 +837,8 @@ test("Showcase keeps the Player list clear of titles and active Boss bars", asyn
       const hud = page.locator("#showcase")
       await expect(hud).not.toContainText(/%\{|\$\{|<sprite:|<shadow:/)
       await expect(hud.locator(".mc-hotbar")).toBeVisible()
-      await expect(hud.locator(".mc-list .mc-head")).toHaveCount(10)
+      const shipped = (await choice.getAttribute("data-design")) === "Skyhaven"
+      await expect(hud.locator(".mc-list .mc-head")).toHaveCount(shipped ? 2 : 10)
       // The HUD's ResizeObserver fits the new Sidebar before its first paint.
       await expect(hud.locator(".mc-sidebar")).not.toHaveCSS("scale", "none")
       const bounds = await hud.evaluate((root) => {
@@ -801,12 +853,13 @@ test("Showcase keeps the Player list clear of titles and active Boss bars", asyn
               ? rect("[role=progressbar]").bottom
               : root.getBoundingClientRect().top),
           below: rect(".mc-title").top - list.bottom,
-          action: rect(".mc-action").width <= root.clientWidth,
+          action: !root.querySelector(".mc-action") || rect(".mc-action").width <= root.clientWidth,
         }
       })
       expect(bounds.above).toBeGreaterThan(0)
       expect(bounds.sidebar).toBeGreaterThan(0)
       expect(bounds.below).toBeGreaterThan(0)
+      await expect(hud.locator(".mc-action")).toHaveCount(shipped ? 0 : 1)
       expect(bounds.action).toBe(true)
     }
   }

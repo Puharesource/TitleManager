@@ -178,3 +178,14 @@ tasks.register<JavaExec>("captureHud") {
     }
     doFirst { args(request.map { it.get() }) }
 }
+
+tasks.register<JavaExec>("recordShowcase") {
+    description = "Record fresh plugin defaults with only the public Showcase sample."
+    classpath = sourceSets.main.get().runtimeClasspath.withStandaloneAdventure()
+    mainClass.set("dev.tarkan.titlemanager.simulation.RecordShowcaseKt")
+    workingDir = layout.buildDirectory.dir("capture-server").get().asFile
+    systemProperty("java.awt.headless", "true")
+    args(file("capture/skyhaven.json").absolutePath)
+    val output = providers.gradleProperty("showcaseOutput")
+    doFirst { args(output.get()) }
+}

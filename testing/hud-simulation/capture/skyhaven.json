@@ -1,0 +1,8 @@
+{
+  "playerListOpen": true,
+  "steps": [
+    {"tick": 0, "change": {"type": "server", "capacity": 40, "tps": 20, "lagMillis": 0, "serverTime": 45240000}},
+    {"tick": 0, "change": {"type": "join", "name": "Alice"}},
+    {"tick": 0, "change": {"type": "join", "name": "Bob", "returning": true}}
+  ]
+}

@@ -7,6 +7,21 @@ run `bun website/capture.ts` from the repository root with the documented inputs
 This optional simulation command uses Java 25 and reuses the website’s
 renderer and bundled assets in headless Chromium.
 
+## Shipped Showcase
+
+The default design replays six seconds of [sample data](../testing/hud-simulation/capture/skyhaven.json). The browser starts on the greeting at tick 34. The ZIP and HUD Designer’s `/ai/showcase.md` use the files from the plugin resources, selected by the [shipped benchmark](../testing/hud-simulation/BENCHMARKS.md). Renaming the server reuses the recorded colours for the edited text. The downloaded YAML lets the plugin animate the new name. Edits stay local.
+
+After installing website dependencies and Chromium, use Java 25 with the HUD simulation dependencies cached. From the repository root, run the following with a new output directory.
+
+```sh
+bun website/verify-hud-assets.ts
+bun website/verify-showcase.ts build/showcase
+```
+
+The check compares the recording, Scenario, benchmark inputs and Packet stream with a fresh installation. It verifies all 120 ticks and replays the download through tick 34. Compare `marketplace/website.png` and `marketplace/frame.png` alongside `packets.json`, `diagnostics.json` and `evidence.txt`. CI includes these files in **listing-preview**. No live server or marketplace credentials are needed.
+
+For intentional changes, review the new output, then run `bun website/verify-showcase.ts build/new-showcase --write` and commit `website/vendor/skyhaven.json`. This command always records the public Scenario. Keep private designs in the separate local capture command above.
+
 ## Documentation and releases
 
 Astro builds the main guides, the [plugin manual](manual/introduction.mdx) and the [Animation Playground](manual/animation-playground.mdx). Add a manual topic under `manual/` and register its ID in `prepare.ts`. Preserve existing heading IDs for bookmarks. The animation examples use the Kotlin/JS HUD bundle. The default configuration reference and HUD Designer downloads are generated during preparation.

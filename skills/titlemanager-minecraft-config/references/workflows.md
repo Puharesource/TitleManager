@@ -71,6 +71,8 @@ Confirm a fresh install. Ask one or two questions at a time about theme, priorit
 - Discuss announcement wording and cadence before enabling broadcasts. Each legacy schedule uses a positive interval in seconds from startup or reload. Titles and Actionbars pair by index. Warn when they could replace welcomes. Use `messages` and `schedules` for automatic Titles and Actionbars. Preview Titles privately before enabling schedules. Choose `initialDelay` for the first start and `interval` for the time between starts. Invite revisions, explain trade-offs in contrast, density, motion and refresh cost, then update the mockup. Honour supported creative overrides. Explain limits and offer the nearest alternative.
 - See [Ravnborg, a revised medieval survival design](../examples/ravnborg.md).
 
+For the default [Showcase](https://titlemanager.tarkan.dev/showcase/), use the [shipped files](https://titlemanager.tarkan.dev/ai/showcase.md) for the documented build. Skyhaven uses a single `welcome.yml`. Keep the player name, visible count and clock as placeholders. The sample players and clock illustrate the design only. Never upload private settings to preview them.
+
 Offer [six working designs](../examples/designs.md) for medieval survival, modern Skyblock, competitive PvP, minimalist vanilla, colourful minigames and retro Minecraft. Borrow a technique or adapt one complete folder to the admin’s brief.
 
 ## Announcement rotations
