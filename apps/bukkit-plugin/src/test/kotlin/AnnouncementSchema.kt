@@ -26,16 +26,10 @@ data class AnnouncerEntryConfiguration(
 
 @Serializable
 data class AnnouncerTimingConfiguration(
-    @TimeUnit("ticks") val fadeIn: Int = 20,
-    @TimeUnit("ticks") val stay: Int = 40,
-    @TimeUnit("ticks") val fadeOut: Int = 20,
-) {
-    init {
-        require(fadeIn >= 0) { "Announcer fade-in must not be negative" }
-        require(stay >= 0) { "Announcer stay must not be negative" }
-        require(fadeOut >= 0) { "Announcer fade-out must not be negative" }
-    }
-}
+    @TimeUnit("client ticks") val fadeIn: String = "20t",
+    @TimeUnit("client ticks") val stay: String = "40t",
+    @TimeUnit("client ticks") val fadeOut: String = "20t",
+)
 
 @Serializable
 open class AnnouncementMessage(val chat: List<JsonElement>? = null) : MessageFields()

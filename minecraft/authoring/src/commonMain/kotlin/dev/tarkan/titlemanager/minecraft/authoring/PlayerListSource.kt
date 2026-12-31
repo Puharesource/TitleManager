@@ -1,8 +1,9 @@
 package dev.tarkan.titlemanager.minecraft.authoring
 
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 
-private val listFields = setOf("enabled", "updateIntervalMilliseconds", "header", "footer")
+private val listFields = setOf("enabled", "updateInterval", "updateIntervalMilliseconds", "header", "footer")
 private val rootFields = listFields + setOf("worlds", "textFormat", "extensions")
 
 class PlayerListSource(val source: SourceValue) {
@@ -44,7 +45,8 @@ class ResolvedPlayerList internal constructor(
     modernText: Boolean = false,
 ) {
     val enabled: Boolean = fields["enabled"]?.boolean() ?: parent?.enabled ?: true
-    val updateIntervalMilliseconds: Long = fields["updateIntervalMilliseconds"]?.interval() ?: parent?.updateIntervalMilliseconds ?: 50L
+    val updateInterval: TitleManagerDuration = fields.updateInterval() ?: parent?.updateInterval ?: defaultInterval
+    val updateIntervalMilliseconds get() = updateInterval.toElapsed(50).quantity
     val header: SourceValue.Scalar = fields["header"]?.textField() ?: parent?.header ?: at.defaultField("header", "\n\${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n")
     val footer: SourceValue.Scalar = fields["footer"]?.textField() ?: parent?.footer ?: at.defaultField("footer", if (modernText) MODERN_FOOTER else LEGACY_FOOTER)
 }
@@ -62,7 +64,3 @@ internal fun SourceValue.textField(): SourceValue.Scalar {
 }
 
 internal fun SourceValue.textMode() = TextMode.entries.find { it.name.lowercase() == text() } ?: fail("Expected legacy, mixed or minimessage")
-
-internal fun SourceValue.interval() = long().also {
-    if (it <= 0) fail("duration.invalid", "Update interval must be greater than zero milliseconds", "Use a whole number above zero")
-}

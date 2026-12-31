@@ -55,7 +55,7 @@ export function designFiles(index: number, name: string) {
   const shadow = (text: string) => (classic ? text : "<shadow:#040613ff>" + text + "</shadow>")
   const common = {
     enabled: true,
-    updateIntervalMilliseconds: 100,
+    updateInterval: "100ms",
     textFormat: classic ? "legacy" : "mixed",
   }
   function track(id: string, lines: string) {
@@ -327,12 +327,12 @@ export function designFiles(index: number, name: string) {
 
   welcome.firstJoin = {
     enabled: true,
-    delayMilliseconds: welcome.firstJoin.delayMilliseconds ?? 500,
+    delay: welcome.firstJoin.delay ?? "500ms",
     title: shadow(title),
     subtitle: shadow(subtitle),
-    fadeIn: 5,
-    stay: 100,
-    fadeOut: 10,
+    fadeIn: "5t",
+    stay: "100t",
+    fadeOut: "10t",
   }
   if (welcome.enabled) {
     welcome.title = shadow(title)

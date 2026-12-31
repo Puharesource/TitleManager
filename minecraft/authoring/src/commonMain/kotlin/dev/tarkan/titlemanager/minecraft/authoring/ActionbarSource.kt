@@ -3,7 +3,7 @@ package dev.tarkan.titlemanager.minecraft.authoring
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 
-private val backgroundFields = setOf("enabled", "updateIntervalMilliseconds", "text", "animationMode")
+private val backgroundFields = setOf("enabled", "updateInterval", "updateIntervalMilliseconds", "text", "animationMode")
 private val rootFields = backgroundFields + setOf("worlds", "messages", "textFormat", "extensions")
 private val messageFields = setOf("text", "duration", "persistent", "expiration", "animationMode")
 
@@ -14,7 +14,9 @@ class ActionbarSource(val source: SourceValue) {
     fun resolve(global: TextMode): ResolvedActionbars {
         val main = ResolvedBackground(source.location, fields, null)
         val worlds = fields["worlds"]?.mapping().orEmpty().mapValues { (_, world) ->
-            ResolvedBackground(world.location, world.mapping(backgroundFields).filterValues { it !is SourceValue.Null }, main)
+            val layout = world.mapping(backgroundFields)
+            layout.checkDurationKeys("updateInterval")
+            ResolvedBackground(world.location, layout.filterValues { it !is SourceValue.Null }, main)
         }
         val messages = fields["messages"]?.mapping().orEmpty().mapValues { (id, value) ->
             if (id.isBlank() || id.any(Char::isWhitespace)) value.fail("Use a message name without spaces")
@@ -39,7 +41,8 @@ enum class ActionbarExpiration { CLEAR, FADE }
 
 class ResolvedBackground internal constructor(at: SourceLocation, fields: Map<String, SourceValue>, parent: ResolvedBackground?) {
     val enabled: Boolean = fields["enabled"]?.boolean() ?: parent?.enabled ?: false
-    val updateIntervalMilliseconds: Long = fields["updateIntervalMilliseconds"]?.interval() ?: parent?.updateIntervalMilliseconds ?: 50L
+    val updateInterval: TitleManagerDuration = fields.updateInterval() ?: parent?.updateInterval ?: defaultInterval
+    val updateIntervalMilliseconds get() = updateInterval.toElapsed(50).quantity
     val text: SourceValue.Scalar = fields["text"]?.textField() ?: parent?.text ?: at.defaultField("text", "%{name} | %{ping}ms")
     val animationMode: ActionbarMode = fields["animationMode"]?.mode() ?: parent?.animationMode ?: ActionbarMode.LOOP
 

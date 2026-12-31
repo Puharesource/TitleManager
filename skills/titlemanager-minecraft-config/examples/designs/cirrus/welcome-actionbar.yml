@@ -1,8 +1,8 @@
 enabled: true
-delayMilliseconds: 0
+delay: 0ms
 title: "&fWelcome back, %{name}"
 firstJoin:
   enabled: true
-  delayMilliseconds: 0
+  delay: 0ms
   title: "&bSkyblock &f/ Watch the edge"
 worlds: {}

@@ -94,6 +94,13 @@ for (const [i, name] of designs.entries())
   test(name, () => {
     const files = designFiles(i, "Steve's SMP")
     expect(files["advanced.yml"]).toContain("textFormat: legacy")
+    for (const file of ["player-list.yml", "actionbar.yml", "sidebar.yml"]) {
+      expect(parse(files[file]).updateInterval).toBe("100ms")
+      expect(files[file]).not.toContain("updateIntervalMilliseconds")
+    }
+    const greeting = parse(files["welcome-title.yml"]).firstJoin
+    expect(greeting.delay).toMatch(/s$/)
+    expect(greeting.stay).toBe("100t")
     const world = core.createAnimationTimelineWithTimingScale(
       files["animations/world-name.txt"],
       50,

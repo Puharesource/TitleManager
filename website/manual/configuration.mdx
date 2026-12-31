@@ -218,7 +218,7 @@ The older `placeholder.yml` also accepts `locale`, `dateFormat` and `numberForma
 ```yaml
 enabled: true
 
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 
 header: |-
 
@@ -246,7 +246,9 @@ In older installations each world replaces the whole Player list. Omitting `worl
 default Nether layout. Use `worlds: {}` to remove it. Before switching to versioned global settings,
 write out each layout’s own header, footer, enabled state and interval, including the Nether if used.
 
-The interval is in milliseconds. A static header can stay unchanged while the footer animates.
+Use a positive `updateInterval`. The default is `50ms`. The same setting works on the Sidebar, background Actionbar and Boss bars. Choose either `updateInterval` or `updateIntervalMilliseconds` in each layout. A world can use a different spelling from the main layout. Similarly, split Welcome files accept either `delay` or `delayMilliseconds` at the root, under `firstJoin` or in each world.
+
+Bare numbers on the new keys count server ticks. At 10 TPS, `updateInterval: 20` takes two seconds while `updateInterval: 1s` takes one. Existing `updateIntervalMilliseconds: 20` still means 20 ms. Reloading leaves the files intact. Animation markers such as `[20]` keep their existing meaning. A static header can stay unchanged while the footer animates.
 If an enabled Player list or Actionbar or a named Actionbar message references a missing animation, reload keeps the previous design.
 Check the reported field, restore the named file under `animations/` and reload again.
 
@@ -395,7 +397,7 @@ java -jar TitleManager.jar ./candidate --welcome=preview
 ```
 
 Compare first visits, returning joins and world changes in the Viewer. The converter
-keeps separate delays in milliseconds, Title phases in ticks and the Actionbar
+keeps separate delays on their original clocks, Title phases in ticks and the Actionbar
 lifetime. It writes `actionbarTextFormat` when the Actionbar used a different format
 from the Title. It resolves missing settings the same way as the split loader.
 Omitting `worlds` can include the model's `nether-world` entry. Use `worlds: {}`
@@ -421,41 +423,42 @@ are expected. Remove the new file and reload to return to the split settings.
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
-fadeIn: 20
-stay: 40
-fadeOut: 20
+fadeIn: 20t
+stay: 40t
+fadeOut: 20t
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: 20t
+  stay: 40t
+  fadeOut: 20t
 worlds:
   "world_nether":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
     subtitle: "<red>Hope you enjoy your stay</red>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "<dark_purple>Welcome to the End!</dark_purple>"
     subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 ```
 
-Timings are in ticks. `delayMilliseconds` controls how long TitleManager waits after the triggering event before sending the message.
+The Title phases use client ticks. Write `20t`, `40t` and `20t` for the defaults. Whole numbers still count client ticks. Elapsed phases must be a whole number of 50 ms client ticks.
+Use `delay: 1.5s` for a 1500 ms wait or `delay: 20t` to wait for 20 server ticks.
 
 ## `actionbar.yml`
 
@@ -465,7 +468,7 @@ To show it only in one world, keep the top level disabled and set `enabled: true
 ```yaml
 enabled: true
 textFormat: minimessage
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 animationMode: loop
 text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
 worlds:
@@ -477,7 +480,7 @@ worlds:
 
 World names must match exactly. Each world inherits omitted settings. The Nether replaces the text and keeps
 the 50 ms interval. The End disables the background. You can also use an animation such as `text: "${banner}"`
-with `animations/banner.txt`. Set a positive `updateIntervalMilliseconds` to limit how often changed frames
+with `animations/banner.txt`. Set a positive `updateInterval` to limit how often changed frames
 appear. The root interval also controls updates for timed and persistent foreground messages.
 TitleManager refreshes unchanged text about once per second to keep it visible.
 
@@ -655,7 +658,7 @@ To reverse a source, use `progress: { value: elapsed, inverted: true }` or add `
 The same `value` form accepts a fixed percentage, numeric placeholder or animation.
 
 Changes apply immediately by default. A positive `transition` such as `300ms` or `6t` smooths changes from the current fill.
-Set `updateIntervalMilliseconds` beside `enabled` to adjust the refresh interval (default 50 ms). Expiry keeps its own clock.
+Set `updateInterval` beside `enabled` to adjust the refresh interval (default 50 ms). Expiry keeps its own clock.
 After lag, the player sees the current frame.
 
 TitleManager rejects invalid fixed values and clamps live percentages to 0–100. If a placeholder fails or a maximum becomes zero,
@@ -669,16 +672,16 @@ On Minecraft 1.9 through 1.13.0, enabling fog or music activates both.
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
 worlds:
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
@@ -693,16 +696,16 @@ enabled. Omit `duration` to let Minecraft fade the final frame.
 
 ```yaml
 title: "Welcome back!"
-delayMilliseconds: 2000
+delay: 2s
 duration: 5s
 firstJoin:
   title: "Visit the guide at spawn."
-  delayMilliseconds: 0
+  delay: 0ms
   duration: 100t
 worlds:
   arena:
     title: "Welcome to the arena!"
-    delayMilliseconds: 500
+    delay: 500ms
     duration: 3s
 ```
 
@@ -726,7 +729,7 @@ This older layout uses legacy codes. See [Sidebar](/manual/scoreboard/) for stru
 ```yaml
 textFormat: legacy
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 content: |-
   ${cycle:sunset}&m----------------------------------
@@ -742,7 +745,7 @@ content: |-
 worlds:
   "world_nether":
     enabled: true
-    updateIntervalMilliseconds: 50
+    updateInterval: 50ms
     title: "${shine:[0;2;0][0;25;0][0;25;0][&4;&c]My Server}"
     content: |-
       &c&m----------------------------------
@@ -1079,9 +1082,9 @@ announcements:
   example:
     interval: 60
     timings:
-      fadeIn: 20
-      stay: 40
-      fadeOut: 20
+      fadeIn: 20t
+      stay: 40t
+      fadeOut: 20t
     titles:
       - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
       - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"

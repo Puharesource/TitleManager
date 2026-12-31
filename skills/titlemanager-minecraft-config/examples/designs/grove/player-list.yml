@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 3000
+updateInterval: 3s
 header: "&aGrove"
 footer: "&f%{online} online"
 worlds: {}

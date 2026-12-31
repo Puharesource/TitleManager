@@ -106,7 +106,8 @@ data class SidebarRow(
 open class ScoreboardConfigurationPart internal constructor(resolved: ResolvedSidebar) {
     val textFormat = TextFormat.valueOf(resolved.mode.name)
     val enabled = resolved.enabled
-    val updateIntervalMilliseconds = resolved.updateIntervalMilliseconds
+    val updateInterval = resolved.updateInterval
+    val updateIntervalMilliseconds get() = updateInterval.toElapsed(50).quantity
     val title = resolved.title
     val rows = resolved.rows?.map { SidebarRow(it.text, it.value, it.showScore, it.scoreStyle, it.fallback) }
     val showScores = resolved.showScores

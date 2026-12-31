@@ -614,9 +614,10 @@ class BossBarActivations internal constructor(private val plugin: TitleManagerPl
             val settings = config ?: defaults
             if (dynamicViews.isEmpty()) return
             val sample = sample()
-            val interval = settings.updateIntervalMilliseconds
-            if (sample.elapsed / interval == lastRefresh / interval) return
-            lastRefresh = sample.elapsed
+            val interval = settings.updateInterval
+            val now = if (interval.clock == TitleManagerDuration.Clock.TICKS) ticks else sample.elapsed
+            if (now / interval.quantity == lastRefresh / interval.quantity) return
+            lastRefresh = now
             for (view in dynamicViews) view.session.update(view.playback.render(sample))
         }
 

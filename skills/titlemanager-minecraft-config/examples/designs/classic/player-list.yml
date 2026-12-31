@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 2000
+updateInterval: 2s
 header: "&a[ &eClassic &a]"
 footer: "&fMine &a+ &fCraft &a+ &fBuild"
 worlds: {}

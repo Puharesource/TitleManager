@@ -14,6 +14,7 @@ private val listDefaults = PlayerListSource(SourceValue.Mapping(SourceLocation("
 @Serializable
 internal class PlayerListFile(
     val enabled: Boolean = listDefaults.enabled,
+    @TimeUnit("ticks or elapsed") val updateInterval: String? = null,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = listDefaults.updateIntervalMilliseconds,
     val header: String = listDefaults.header.value,
     val footer: String = listDefaults.footer.value,
@@ -24,6 +25,7 @@ internal class PlayerListFile(
 @Serializable
 internal class WorldPlayerListFile(
     val enabled: Boolean? = null,
+    @TimeUnit("ticks or elapsed") val updateInterval: String? = null,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
     val header: String? = null,
     val footer: String? = null,
@@ -33,6 +35,7 @@ internal class WorldPlayerListFile(
 internal class ActionbarFile(
     val textFormat: TextFormat? = null,
     val enabled: Boolean = false,
+    @TimeUnit("ticks or elapsed") val updateInterval: String? = null,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long = 50,
     val text: String = "%{name} | %{ping}ms",
     val worlds: Map<String, WorldActionbarConfiguration> = emptyMap(),
@@ -43,6 +46,7 @@ internal class ActionbarFile(
 @Serializable
 internal class WorldActionbarConfiguration(
     val enabled: Boolean? = null,
+    @TimeUnit("ticks or elapsed") val updateInterval: String? = null,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
     val text: String? = null,
     val animationMode: ActionbarAnimationMode? = null,

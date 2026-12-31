@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 2000
+updateInterval: 2s
 title: "&a[ &eClassic &a]"
 content: |-
   &aOnline: &f%{online}

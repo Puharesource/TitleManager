@@ -13,6 +13,29 @@ import kotlin.test.assertTrue
 
 class WelcomeScenarioTest {
     @Test
+    fun `split welcome delays use separate clocks while phases stay on the client`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: true")
+        folder.resolve("scoreboard.yml").writeText("enabled: false")
+        folder.resolve("player-list.yml").writeText("enabled: false")
+        folder.resolve("welcome-title.yml").writeText("delay: 20\ntitle: Ready\nfadeIn: 4t\nstay: 3s\nfadeOut: 0t")
+        folder.resolve("welcome-actionbar.yml").writeText("delay: 1s\ntitle: Hello")
+        val trace = scenario("1.20.4", folder) {
+            timing(tps = 10)
+            join("Alice", returning = true)
+            advanceTo(11)
+            assertEquals("Hello", client("Alice").actionbar)
+            advanceTo(19)
+            assertEquals(null, client("Alice").title)
+            advanceTo(21)
+            assertEquals("Ready", client("Alice").title)
+            assertEquals(TitlePacket.Times(4, 60, 0), decoded("Alice").filterIsInstance<TitlePacket.Times>().single())
+            advanceTo(100)
+        }
+        // The split Title animation completes once, without resampling or sending another frame.
+        assertEquals(HudWork(scheduled = 1), trace.work(22L..100, display = Display.TITLE))
+    }
+
+    @Test
     fun `reconnecting restores the visible bar and history but never starts the previous delayed part`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         folder.resolve("scoreboard.yml").writeText("enabled: false")

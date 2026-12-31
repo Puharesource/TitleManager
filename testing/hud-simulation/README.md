@@ -61,7 +61,7 @@ In **Configuration**, set `usingConfig: true` in `advanced.yml`. Save this
 
 ```yaml
 textFormat: minimessage
-delayMilliseconds: 0
+delay: 0ms
 title: '<shadow:#33669980>L<font:hud:icons><!shadow>★</!shadow></font>R</shadow>'
 subtitle: '<shadow:#000000FF><gradient:red:gold>Go</gradient><st><!shadow>--</!shadow></st></shadow>'
 ```

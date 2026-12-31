@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 500
+updateInterval: 500ms
 header: "&6Ravenhold"
 footer: "Enjoy your stay"
 worlds: {}

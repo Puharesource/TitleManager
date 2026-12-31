@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonElement
 @Serializable
 internal abstract class SidebarSettings(
     val enabled: Boolean? = null,
+    @TimeUnit("ticks or elapsed") val updateInterval: String? = null,
     @TimeUnit("milliseconds") val updateIntervalMilliseconds: Long? = null,
     val title: String? = null,
     val content: String? = null,

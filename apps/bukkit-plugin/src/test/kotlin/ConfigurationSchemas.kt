@@ -136,6 +136,15 @@ private fun JsonObjectBuilder.objectSchema(model: SerialDescriptor, example: Any
 }
 
 private fun JsonObjectBuilder.objectConstraints(model: SerialDescriptor) = with(model) {
+    for (key in listOf("delay", "updateInterval")) {
+        if ("${key}Milliseconds" in elementNames) {
+            putJsonObject("dependencies") {
+                putJsonObject(key) {
+                    putJsonObject("not") { putJsonArray("required") { add("${key}Milliseconds") } }
+                }
+            }
+        }
+    }
     if (isModel<CountdownSettings>()) {
         exactlyOne("duration", "deadline")
         putJsonObject("dependencies") {
@@ -181,15 +190,12 @@ private fun JsonObjectBuilder.objectConstraints(model: SerialDescriptor) = with(
     }
 }
 
-private fun JsonObjectBuilder.sidebarInterval(model: SerialDescriptor, key: String) {
-    if (key == "updateIntervalMilliseconds" && "rows" in model.elementNames) put("minimum", 1)
-}
-
 private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject = buildJsonObject {
     val key = getElementName(i)
     val unit = getElementAnnotations(i).filterIsInstance<TimeUnit>().singleOrNull()?.name
     if (key == "schemaVersion") put("const", if (isModel<GlobalConfiguration>()) GLOBAL_SCHEMA_VERSION else sidebarVersion)
-    sidebarInterval(this@propertySchema, key)
+    if (key == "updateIntervalMilliseconds") put("minimum", 1)
+    if (key == "delayMilliseconds") put("minimum", 0)
     if (key == "weight") put("exclusiveMinimum", 0)
     if (key == "interval" && unit == "seconds") put("minimum", 1)
     // Fresh-install values can differ from the fallback used when an existing file omits a key.
@@ -204,12 +210,12 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
 
 private fun JsonObjectBuilder.propertyType(model: SerialDescriptor, key: String, unit: String?, i: Int, example: Any?) {
     when {
-        unit == "ticks or elapsed" -> {
+        unit == "ticks or elapsed" || unit == "client ticks" -> {
             putJsonArray("type") {
                 add("integer")
                 add("string")
             }
-            put("minimum", if (key == "interval") 1 else 0)
+            put("minimum", if (key == "interval" || key == "updateInterval") 1 else 0)
         }
 
         key == "selection" -> choices(SelectionStrategy.entries.map { it.name.lowercase() })

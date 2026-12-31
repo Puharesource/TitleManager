@@ -9,6 +9,19 @@ import kotlin.test.assertEquals
 
 class DesignValidatorTest {
     @Test
+    fun `refresh aliases only conflict in the same layout`() {
+        fun findings(world: String) = DesignValidator().sidebar {
+            YamlReader.sidebar("sidebar.yml", "updateInterval: 1.5s\nenabled: false\nrows: []\nworlds: {arena: {$world}}")
+        }
+        assertEquals(emptyList(), findings("updateIntervalMilliseconds: 20"))
+        val conflict = findings("updateIntervalMilliseconds: 20, updateInterval: 20").single()
+        assertEquals("settings.conflict", conflict.code)
+        assertEquals("worlds.arena.updateInterval", conflict.location.path)
+        assertEquals("Choose either updateInterval or updateIntervalMilliseconds", conflict.correction)
+        assertEquals("duration.invalid", findings("updateInterval: 0t").single().code)
+    }
+
+    @Test
     fun `a missing nested animation points into the supplied asset`() {
         val validator = DesignValidator().animation("animations/Banner.txt", "[2]Hi\n[4]\${absent}")
         val findings = validator.sidebar { YamlReader.sidebar("shop.yml", "title: '\${banner}'\nrows: []") }

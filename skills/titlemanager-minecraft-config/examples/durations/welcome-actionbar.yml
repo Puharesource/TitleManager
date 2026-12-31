@@ -1,5 +1,5 @@
 # The delay uses milliseconds. The duration begins after that delay.
-delayMilliseconds: 20
+delay: 20ms
 duration: 20t
 firstJoin:
   duration: 1s
