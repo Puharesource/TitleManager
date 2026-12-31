@@ -15,7 +15,7 @@ import { choice } from "./choices"
 import { onAction } from "./actions"
 import { playgroundDraft, render, setMotion, announcements } from "./examples"
 import { drawHud, exampleHud, HudPreview, progressStep, sample } from "./hud"
-import { core, timeline } from "./engine"
+import { parseColorRgb, timeline } from "./engine"
 import { downloadYaml } from "./zip"
 import { stringify } from "yaml"
 import { liveCode } from "./live-code"
@@ -232,7 +232,7 @@ function controls() {
       const colorField = input.closest("ui-field")!
       const swatch = (value: string) => {
         try {
-          picker.value = "#" + core.parseColorRgb(value).toString(16).padStart(6, "0")
+          picker.value = "#" + parseColorRgb(value).toString(16).padStart(6, "0")
           colorField.invalid = undefined
         } catch {
           colorField.invalid = true

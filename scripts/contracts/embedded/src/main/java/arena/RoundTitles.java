@@ -16,6 +16,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
+@dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 public final class RoundTitles implements Listener, AutoCloseable {
     private static final Title READY = new Title(new RichText("Round ready"), null, 0, 60, 0);
     private final Plugin host;

@@ -201,6 +201,43 @@ jobs:
         run: |
           python3 .github/scripts/github_release.py "$RELEASE_TAG" "$JAR" "$PRERELEASE" >> "$GITHUB_STEP_SUMMARY"
 
+  release-index:
+    name: Refresh the public release index
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    concurrency:
+      group: public-release-index
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Index every GitHub release after anonymous verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.publish.outputs.marketplace_tag }}
+        run: python3 -B .github/scripts/release_index.py "$RELEASE_TAG" > releases.json
+
+      - name: Publish the index alongside Maven artifacts
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          aws s3 cp releases.json s3://titlemanager-maven/releases.json --cache-control 'no-cache' \
+            --content-type 'application/json' --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          curl -fsS --retry 3 --max-time 30 -H 'Origin: https://titlemanager.tarkan.dev' \
+            -D headers.txt https://repo.tarkan.dev/releases.json -o public.json
+          cmp releases.json public.json
+          grep -Eiq '^access-control-allow-origin: (https://titlemanager\.tarkan\.dev|\*)[[:space:]]*$' headers.txt
+
   spigot:
     name: Prepare manual SpigotMC update
     needs: publish

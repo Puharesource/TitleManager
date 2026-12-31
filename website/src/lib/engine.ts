@@ -1,7 +1,7 @@
 import { spriteIcon, playerHead, inlineSprites } from "./minecraft-assets"
 import { core, previewAnimation } from "../generated/hud.mjs"
 export { core }
-export { NamedGradient } from "../generated/hud.mjs"
+export { Gradient, NamedGradient, parseColorRgb } from "../generated/hud.mjs"
 export const palette = ["#ffefa5", "#ffffff", "#9effe1", "#70e1ff"]
 // These are the inline objects and shadow wrappers used by our sample templates.
 // The fixed texture catalog is bundled with the site.

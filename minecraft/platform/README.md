@@ -1,5 +1,7 @@
 # A Titles-only Minecraft platform
 
+Implementing a host requires [experimental opt-in](../../docs/contracts.md#choose-an-extension-point). The portable Title and support result types remain stable.
+
 Add `dev.tarkan.titlemanager:minecraft-platform` to a JVM or Kotlin Multiplatform project. It brings [Text](../../engine/text/README.md) transitively. The [example server](../../scripts/contracts/consumer/platform/src/commonMain/kotlin/TitlesDemo.kt) implements only `TitleDelivery`. It stores one current Title per connection in memory. A separate queue example uses a manually driven scheduler. Neither example starts a server or plugin.
 
 ## Run the example
@@ -14,7 +16,7 @@ From the repository root with JDK 25, publish locally, then run the separate con
   :platform:jvmRun :platform:compileKotlinJs :platform:verifyPortableDependencies
 ```
 
-The JVM example checks a styled greeting, its subtitle and expiry, a replacement, a clear, a fallback and three rejected requests. Only four shows and one clear reach the first server. In the queue example only the replacement reaches the second server. The dependency check allows only Platform, Text and Kotlin platform dependencies on JVM and JS compile and runtime classpaths.
+The JVM example checks a styled greeting, its subtitle and expiry, a replacement, a clear, a fallback and three rejected requests. Only four shows and one clear reach the first server. In the queue example only the replacement reaches the second server. The dependency check allows only Platform, Text, the opt-in annotations and Kotlin platform dependencies on JVM and JS compile and runtime classpaths.
 
 ## Build a host
 

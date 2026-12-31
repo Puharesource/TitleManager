@@ -18,8 +18,8 @@ In Gradle, add Maven Central and `maven("https://repo.tarkan.dev")` or `maven("/
 
 | Need | Gradle dependency |
 | --- | --- |
-| Just colour calculations | `implementation("dev.tarkan.titlemanager:engine-color:3.0.0-SNAPSHOT")` |
 | The full engine | `implementation("dev.tarkan.titlemanager:engine:3.0.0-SNAPSHOT")` |
+| Just colour calculations | `implementation("dev.tarkan.titlemanager:engine-color:3.0.0-SNAPSHOT")` |
 
 For selected libraries, import the BOM to supply versions. The BOM adds no runtime dependencies.
 
@@ -52,4 +52,4 @@ The [contract check](../docs/contracts.md) compiles and runs the [TypeScript exa
 
 ## Existing consumers
 
-Keep `titlemanager-core` or `@titlemanager/core` when you need legacy Minecraft behaviour. The [Color migration notes](color/README.md#existing-core-callers) cover the existing gradient API. Integrations with the installed plugin still use `titlemanager-bukkit-api` as a compile-only dependency. The BOM manages these existing Maven coordinates too.
+Keep `titlemanager-core` or `@titlemanager/core` when you need legacy Minecraft behaviour. The [Color migration notes](color/README.md#existing-core-callers) cover the existing gradient API. Integrations with the installed plugin use `bukkit-api` as a compile-only dependency. The BOM manages these existing Maven coordinates too.

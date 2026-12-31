@@ -1,5 +1,7 @@
 # Test a Minecraft adapter
 
+The conformance helpers require [experimental opt-in](../../docs/contracts.md#choose-an-extension-point).
+
 Add the test library to a Kotlin JVM or Multiplatform project. Use the same version as the adapter's Minecraft libraries.
 
 ```kotlin

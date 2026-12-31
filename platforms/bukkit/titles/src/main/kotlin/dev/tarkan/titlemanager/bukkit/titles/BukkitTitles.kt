@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.titles
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.minecraft.platform.Capabilities
@@ -12,6 +13,7 @@ import org.bukkit.entity.Player
 import java.util.UUID
 
 /** Implement only Title transport. Calls run synchronously on the connection owner. */
+@ExperimentalTitleManagerApi
 interface BukkitTitleRoute {
     fun support(player: Player): Support
     fun show(player: Player, title: ActiveTitle)
@@ -19,6 +21,7 @@ interface BukkitTitleRoute {
 }
 
 /** Bind once per connection. Call on the player's execution owner and close on disconnect. */
+@ExperimentalTitleManagerApi
 class BukkitTitles(player: Player, route: BukkitTitleRoute) : AutoCloseable {
     /** The timed Bukkit API. Use a specialized route for old servers or component-only styles. */
     constructor(player: Player) : this(player, NativeTitles(player.server.bukkitVersion))

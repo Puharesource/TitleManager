@@ -22,6 +22,7 @@ import org.bukkit.command.TabExecutor
 
 class TitleManagerCommand(
     placeholderConfiguration: PlaceholderConfiguration,
+    toggleSubCommand: ToggleSubCommand,
     titleSubCommand: TitleSubCommand,
     announceSubCommand: AnnounceSubCommand,
     actionbarSubCommand: ActionbarSubCommand,
@@ -45,6 +46,7 @@ class TitleManagerCommand(
             coroutineScopeManager.run(concurrencyType, body)
         },
         subCommands = listOf(
+            toggleSubCommand,
             titleSubCommand,
             announceSubCommand,
             actionbarSubCommand,

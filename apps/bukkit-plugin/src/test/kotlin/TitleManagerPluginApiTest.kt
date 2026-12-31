@@ -3,7 +3,7 @@ import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
+import dev.tarkan.titlemanager.bukkit.api.internal.TitleManagerProvider
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration

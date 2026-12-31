@@ -232,7 +232,65 @@ test("Showcase focuses on the live design and keeps installation steps in the do
   await expect(page.locator("#showcase")).toContainText("welcome.yml")
   await expect(page.locator("#gradle")).toHaveCount(0)
 })
+const indexUrl = "https://repo.tarkan.dev/releases.json"
+const repo = "https://github.com/Puharesource/TitleManager/releases"
+const indexed = (tag: string, version: string, track: string, sequence?: number) => ({
+  tag,
+  version,
+  track,
+  sequence,
+  publishedAt: "2026-01-19T13:32:00Z",
+  downloadUrl: `${repo}/download/${tag}/TitleManager-${version}.jar`,
+  notesUrl: `${repo}/tag/${tag}`,
+})
+test("download uses the shared index and preserves the published tag in AI guidance", async ({
+  page,
+}) => {
+  const stable = indexed("v3.10.0", "3.10.0", "stable")
+  const newest = indexed("snapshot-aaaaaaa", "3.11.0-SNAPSHOT", "snapshot", 101)
+  const json = [
+    indexed("v3.11.0-beta.2", "3.11.0-beta.2", "beta"),
+    indexed("v3.11.0-alpha.1", "3.11.0-alpha.1", "alpha"),
+    newest,
+    indexed("snapshot-fffffff", "3.11.0-SNAPSHOT", "snapshot", 99),
+    ...Array.from({ length: 98 }, (_, n) =>
+      indexed("snapshot-" + n.toString(16).padStart(7, "0"), "3.11.0-SNAPSHOT", "snapshot", 98 - n),
+    ),
+    stable,
+    indexed("2.3.6", "2.3.6", "stable"),
+  ]
+  await page.route(indexUrl, (route) => route.fulfill({ json }))
+  await page.goto("/download/")
+  await expect(page.locator("#jar")).toHaveAttribute("href", stable.downloadUrl)
+  await expect(page.locator("#notes")).toHaveAttribute("href", stable.notesUrl)
+  for (const entry of json.slice(0, 3)) {
+    await choose(page, "channel", entry.track)
+    await expect(page.locator("#jar")).toHaveAttribute("href", entry.downloadUrl)
+    await expect(page.locator("#notes")).toHaveAttribute("href", entry.notesUrl)
+  }
+  await page.locator("#help").click()
+  await expect(page.locator("#prompt")).toContainText(newest.tag)
+})
+
+test("a late release index still fills the selected channel", async ({ page }) => {
+  const json = [
+    indexed("v3.10.0-beta.2", "3.10.0-beta.2", "beta"),
+    indexed("v3.9.9", "3.9.9", "stable"),
+  ]
+  let resolve!: () => void
+  const gate = new Promise<void>((ready) => (resolve = ready))
+  await page.route(indexUrl, async (route) => {
+    await gate
+    await route.fulfill({ json })
+  })
+  await page.goto("/download/")
+  await choose(page, "channel", "beta")
+  resolve()
+  await expect(page.locator("#jar")).toHaveAttribute("href", json[0].downloadUrl)
+})
+
 test("release channels and AI context", async ({ page }) => {
+  await page.route(indexUrl, (route) => route.abort())
   await page.goto("/download/")
   await expect(page.locator("#jar")).toHaveAttribute("href", /github.com.*\.jar/)
   const older = await page.locator("#release ui-select-item").nth(1).getAttribute("value")

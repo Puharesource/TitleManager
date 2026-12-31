@@ -11,7 +11,7 @@ test("the guides use the published Bukkit API in all three build tools", async (
   await expect(snippets).toHaveCount(3)
   for (const snippet of await snippets.all()) {
     await expect(snippet).toContainText("https://repo.tarkan.dev")
-    await expect(snippet).toContainText("titlemanager-bukkit-api")
+    await expect(snippet).toContainText("bukkit-api")
     await expect(snippet).toContainText(version)
   }
   await page.goto("/reference/")
@@ -286,7 +286,7 @@ test("all developer samples follow the selected language independently of the bu
   await page.getByRole("button", { name: "Copy Bukkit API dependency" }).click()
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toContain("<artifactId>titlemanager-bukkit-api</artifactId>")
+    .toContain("<artifactId>bukkit-api</artifactId>")
   await choose(page, "gradle", "groovy")
   await expect(page.locator("#gradle-groovy")).toContainText(
     "compileOnly 'dev.tarkan.titlemanager:",

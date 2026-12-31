@@ -115,7 +115,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("dev.tarkan.titlemanager:titlemanager-bukkit-api:3.0.0-SNAPSHOT")
+    compileOnly("dev.tarkan.titlemanager:bukkit-api:3.0.0-SNAPSHOT")
 }
 ```
 

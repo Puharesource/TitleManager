@@ -3,16 +3,6 @@ declare function KtSingleton<T>(): T & (abstract new() => any);
 export declare function parseHexColorRgb(color: string): number;
 export declare function parseColorRgb(color: string): number;
 export declare function parseColor(color: string): OklchColor;
-export declare class GradientSampler {
-    constructor(colors: Array<string>, colorSpace: string);
-    sampleRgb(position: number): number;
-}
-export declare namespace GradientSampler {
-    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
-    namespace $metadata$ {
-        const constructor: abstract new () => GradientSampler;
-    }
-}
 export declare class OklchColor {
     constructor(lightness: number, chroma: number, hue: number);
     get lightness(): number;
@@ -473,13 +463,9 @@ export declare namespace TitleManagerCoreApi {
             createAnimationTimelineWithSafetyLimits(text: string, timingScale: number, maxInputCharacters: number, maxLines: number, maxFrames: number, maxOutputCharacters: number): TitleManagerTimelineResult;
             renderLegacyText(text: string): Array<TitleManagerLegacyTextSegment>;
             translateLegacyColorCodes(text: string): string;
-            parseColor(color: string): OklchColor;
-            parseColorRgb(color: string): number;
-            createGradient(colors: Array<string>, colorSpace: string): GradientSampler;
             legacyColorCode(color: string): string;
             legacyRgbColorCode(red: number, green: number, blue: number): string;
             legacyRgbIntColorCode(rgb: number): string;
-            parseLegacyHexColorRgb(color: string): number;
             formatLegacyGradient(data: Nullable<string>): string;
             splitTypedLineBreak(text: string, limit: number): Array<string>;
             private constructor();

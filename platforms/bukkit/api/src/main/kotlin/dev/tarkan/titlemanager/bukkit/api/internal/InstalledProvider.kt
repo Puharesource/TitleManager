@@ -2,7 +2,6 @@ package dev.tarkan.titlemanager.bukkit.api.internal
 
 import dev.tarkan.titlemanager.bukkit.api.SessionSlots
 import dev.tarkan.titlemanager.bukkit.api.TitleManager
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList

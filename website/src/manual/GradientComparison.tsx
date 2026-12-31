@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { core as api } from "../generated/hud.mjs"
+import { Gradient } from "../generated/hud.mjs"
 
 const palettes = [
   { name: "Pink to mint", stops: ["#ff6a90", "#42ebcf"] },
@@ -31,7 +31,7 @@ export default function GradientComparison() {
         </div>
       </figcaption>
       {["RGB", "HSL", "OKLCH", "OKLCH Long"].map((mode) => {
-        const sampler = api.createGradient(stops, mode)
+        const sampler = new Gradient(stops, mode)
         const colorAt = (t: number) => `#${sampler.sampleRgb(t).toString(16).padStart(6, "0")}`
         return (
           <div className="tm-comparison__row" key={mode}>

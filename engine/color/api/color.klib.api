@@ -41,12 +41,6 @@ abstract class <#A: kotlin/Any?> dev.tarkan.titlemanager.color/ColorGradient { /
     }
 }
 
-final class dev.tarkan.titlemanager.color/GradientSampler { // dev.tarkan.titlemanager.color/GradientSampler|null[0]
-    constructor <init>(kotlin/Array<kotlin/String>, kotlin/String) // dev.tarkan.titlemanager.color/GradientSampler.<init>|<init>(kotlin.Array<kotlin.String>;kotlin.String){}[0]
-
-    final fun sampleRgb(kotlin/Double): kotlin/Int // dev.tarkan.titlemanager.color/GradientSampler.sampleRgb|sampleRgb(kotlin.Double){}[0]
-}
-
 final class dev.tarkan.titlemanager.color/HslColor { // dev.tarkan.titlemanager.color/HslColor|null[0]
     constructor <init>(kotlin/Double, kotlin/Double, kotlin/Double) // dev.tarkan.titlemanager.color/HslColor.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
 

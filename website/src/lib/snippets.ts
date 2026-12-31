@@ -1,7 +1,7 @@
 import { version } from "../generated/bukkit-api.json"
 import type { Language } from "./syntax"
 
-const coordinate = "dev.tarkan.titlemanager:titlemanager-bukkit-api:" + version
+const coordinate = "dev.tarkan.titlemanager:bukkit-api:" + version
 const repository = "https://repo.tarkan.dev"
 export const buildSamples: { lang: Language; source: string; name: string }[] = [
   {
@@ -42,7 +42,7 @@ dependencies {
 <dependencies>
     <dependency>
         <groupId>dev.tarkan.titlemanager</groupId>
-        <artifactId>titlemanager-bukkit-api</artifactId>
+        <artifactId>bukkit-api</artifactId>
         <version>${version}</version>
         <scope>provided</scope>
     </dependency>

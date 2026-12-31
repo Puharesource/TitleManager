@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.testing.platform
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.Sidebars
@@ -8,14 +9,17 @@ import dev.tarkan.titlemanager.minecraft.platform.PlayerConnection
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 
 /** The single visible row and its right-hand score or custom value. */
+@ExperimentalTitleManagerApi
 data class SidebarView(val text: String, val value: String?)
 
+@ExperimentalTitleManagerApi
 fun interface SidebarObserver {
     /** Read the delivered row, or null if the Sidebar was removed. */
     fun read(player: PlayerConnection): SidebarView?
 }
 
 /** Check explicit rejection without providing a Sidebar adapter or observer. */
+@ExperimentalTitleManagerApi
 fun verifyMissingSidebar(platform: MinecraftPlatform, player: PlayerConnection) {
     val capability = Sidebars.delivery
     val result = Sidebars(platform).clear(player)
@@ -24,6 +28,7 @@ fun verifyMissingSidebar(platform: MinecraftPlatform, player: PlayerConnection) 
 }
 
 /** Verify support, the chosen delivery mechanism and the custom value or its inline fallback. */
+@ExperimentalTitleManagerApi
 fun verifySidebar(
     platform: MinecraftPlatform,
     player: PlayerConnection,

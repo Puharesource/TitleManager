@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.testing.platform
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import dev.tarkan.titlemanager.engine.text.richText
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.minecraft.platform.Capabilities
@@ -9,8 +10,10 @@ import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 
 /** Visible client lines, with a missing or empty subtitle normalized to null. */
+@ExperimentalTitleManagerApi
 data class TitleView(val text: String, val subtitle: String?)
 
+@ExperimentalTitleManagerApi
 fun interface TitleObserver {
     /** Advance the host to [tick]. Return null for an expired or cleared Title. */
     fun read(player: PlayerConnection, tick: Long): TitleView?
@@ -26,6 +29,7 @@ internal fun Support.verify(context: String, level: SupportLevel, route: String)
 }
 
 /** On a fresh host at tick zero check both lines, replacement, expiry, explicit repetition and clearing. */
+@ExperimentalTitleManagerApi
 fun verifyTitles(platform: MinecraftPlatform, player: PlayerConnection, route: String, observer: TitleObserver) {
     fun visible(tick: Long, expected: TitleView?) {
         expect("Title for $player at tick $tick", expected, observer.read(player, tick))
@@ -47,6 +51,7 @@ fun verifyTitles(platform: MinecraftPlatform, player: PlayerConnection, route: S
 }
 
 /** Request before discovery. An unknown or unavailable recipient must receive neither line. */
+@ExperimentalTitleManagerApi
 fun verifyRejectedTitles(
     platform: MinecraftPlatform,
     player: PlayerConnection,

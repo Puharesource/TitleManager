@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.minecraft.authoring
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
@@ -17,15 +18,18 @@ import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 
 /** Replace the default live checks when the host resolves its own aliases and transformations. */
+@ExperimentalTitleManagerApi
 fun interface ProviderChecks {
     fun check(reachable: List<SourceValue.Scalar>): List<Diagnostic>
 }
 
+@ExperimentalTitleManagerApi
 fun interface SidebarReader {
     fun read(): SidebarSource
 }
 
 /** A host supplies document contents. Names are used for identification only. */
+@OptIn(ExperimentalTitleManagerApi::class)
 class DesignValidator(private val engine: AnimationEngine?) {
     constructor() : this(null)
 
@@ -38,6 +42,7 @@ class DesignValidator(private val engine: AnimationEngine?) {
     /** Register a compiled effect by canonical identifier, for example "fx:rain". */
     fun effect(id: String) = apply { effects.add(id.lowercase()) }
 
+    @ExperimentalTitleManagerApi
     fun providers(value: ProviderChecks) = apply { providers = value }
 
     fun support(name: String, value: Support) = apply { evidence[name] = value }
@@ -53,6 +58,7 @@ class DesignValidator(private val engine: AnimationEngine?) {
         }
     }
 
+    @ExperimentalTitleManagerApi
     fun sidebar(reader: SidebarReader): List<Diagnostic> = buildList {
         try {
             val source = reader.read()

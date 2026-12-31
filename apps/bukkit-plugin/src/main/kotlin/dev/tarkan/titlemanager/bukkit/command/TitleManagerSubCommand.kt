@@ -66,5 +66,5 @@ abstract class TitleManagerSubCommand(
             .sorted()
     }
 
-    fun isVisibleTo(sender: CommandSender): Boolean = permission == null || sender.hasPermission(permission)
+    open fun isVisibleTo(sender: CommandSender): Boolean = (!playerOnly || sender is Player) && (permission == null || sender.hasPermission(permission))
 }

@@ -32,11 +32,6 @@ public final class dev/tarkan/titlemanager/color/ColorGradient$Companion {
 	public final fun longHsl ([Ldev/tarkan/titlemanager/color/HslColor;)Ldev/tarkan/titlemanager/color/LongHslColorGradient;
 }
 
-public final class dev/tarkan/titlemanager/color/GradientSampler {
-	public fun <init> ([Ljava/lang/String;Ljava/lang/String;)V
-	public final fun sampleRgb (D)I
-}
-
 public final class dev/tarkan/titlemanager/color/HslColor {
 	public fun <init> (DDD)V
 	public final fun component1 ()D

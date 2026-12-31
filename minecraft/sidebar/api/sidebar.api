@@ -1,7 +1,3 @@
-public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/CustomSidebarValues {
-	public static final field INSTANCE Ldev/tarkan/titlemanager/minecraft/hud/sidebar/CustomSidebarValues;
-}
-
 public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarContent {
 	public static final fun literal (Ldev/tarkan/titlemanager/engine/text/RichText;)Ldev/tarkan/titlemanager/engine/playback/Content;
 	public static final fun literal (Ljava/lang/String;)Ldev/tarkan/titlemanager/engine/playback/Content;
@@ -31,11 +27,6 @@ public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefiniti
 public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition$Companion {
 	public final fun builder ()Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition$Builder;
 	public final fun legacyBuilder ()Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition$Builder;
-}
-
-public abstract interface class dev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDelivery {
-	public abstract fun clear (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)V
-	public abstract fun show (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarState;)V
 }
 
 public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarInstance : java/lang/AutoCloseable {
@@ -88,18 +79,5 @@ public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarState {
 	public final fun getRows ()Ljava/util/List;
 	public final fun getWarning ()Ljava/lang/String;
 	public final fun row (I)Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarRow;
-}
-
-public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/Sidebars {
-	public static final field Companion Ldev/tarkan/titlemanager/minecraft/hud/sidebar/Sidebars$Companion;
-	public static final field customValues Ldev/tarkan/titlemanager/minecraft/platform/Capability;
-	public static final field delivery Ldev/tarkan/titlemanager/minecraft/platform/Capability;
-	public fun <init> (Ldev/tarkan/titlemanager/minecraft/platform/MinecraftPlatform;)V
-	public final fun clear (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
-	public final fun show (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarDefinition;JLdev/tarkan/titlemanager/engine/placeholder/Evaluation;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
-	public final fun show (Ldev/tarkan/titlemanager/minecraft/platform/PlayerConnection;Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarState;)Ldev/tarkan/titlemanager/minecraft/platform/Support;
-}
-
-public final class dev/tarkan/titlemanager/minecraft/hud/sidebar/Sidebars$Companion {
 }
 
