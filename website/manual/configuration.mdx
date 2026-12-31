@@ -235,24 +235,17 @@ footer: |-
 
 
 worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    header: |-
-
-      ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      <reset>
-
-    footer: |-
-
-      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
-      <gray>Server time: <aqua>%{server-time}</aqua></gray>
-
-
-      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
+  world_nether: {header: "Nether"}
+  world_the_end: {enabled: false}
 ```
 
-Each world replaces the whole Player list. Use `worlds: {}` for one layout everywhere. Omitting `worlds` keeps the default Nether layout.
+With `schemaVersion: 1` in `config.yml`, the Nether keeps the main footer and interval.
+The End hides the header and footer. Omit `worlds` to use the main settings everywhere.
+
+In older installations each world replaces the whole Player list. Omitting `worlds` keeps the
+default Nether layout. Use `worlds: {}` to remove it. Before switching to versioned global settings,
+write out each layout’s own header, footer, enabled state and interval, including the Nether if used.
+
 The interval is in milliseconds. A static header can stay unchanged while the footer animates.
 If an enabled Player list or Actionbar or a named Actionbar message references a missing animation, reload keeps the previous design.
 Check the reported field, restore the named file under `animations/` and reload again.

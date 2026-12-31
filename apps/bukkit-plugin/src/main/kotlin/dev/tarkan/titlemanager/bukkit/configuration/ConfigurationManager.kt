@@ -157,7 +157,7 @@ class ConfigurationManager private constructor(
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
         val mode = TextMode.valueOf(advancedConfiguration.textFormat.name)
         playerListConfiguration = readConfiguration(PLAYER_LIST_CONFIGURATION_FILE_NAME, legacy) { file ->
-            PlayerListConfiguration(PlayerListSource(readSource(file)).resolve(mode))
+            PlayerListConfiguration(PlayerListSource(readSource(file)).resolve(mode, inheritWorlds = global != null))
         }
         actionbarConfiguration = readConfiguration(ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME, legacy) { file ->
             ActionbarConfiguration(ActionbarSource(readSource(file)).resolve(mode))
@@ -191,9 +191,8 @@ class ConfigurationManager private constructor(
         // Keep reporting unrelated problems alongside legacy overflows. Never activate an invalid layout.
         var limit: SourceException? = null
         loadedSidebar = readConfiguration(sidebarFile, legacy) { file ->
-            val source = readSource(file)
             try {
-                ScoreboardConfiguration(SidebarSource(source), advancedConfiguration.textFormat, namedStyles)
+                ScoreboardConfiguration(readSidebar(file), advancedConfiguration.textFormat, namedStyles)
             } catch (failure: SourceException) {
                 if (failure.diagnostic.code != "sidebar.limit" || !failure.location.path.endsWith("content") || !advancedConfiguration.usingConfig) throw failure
                 limit = failure
@@ -267,6 +266,18 @@ class ConfigurationManager private constructor(
 
     private inline fun <reified T> readConfiguration(path: String, legacy: Boolean = false): T = readConfiguration(path, legacy) { file ->
         settings(file).decodeSettings<T>()
+    }
+
+    private fun readSidebar(file: Path): SidebarSource {
+        val source = readSource(file)
+        val fields = source.mapping()
+        if (global == null || "rows" in fields || "content" in fields) return SidebarSource(source)
+
+        // Partial modern files use the shipped rows without importing example worlds or overriding explicit switches.
+        val format = fields["textFormat"]?.text() ?: advancedConfiguration.textFormat.name.lowercase()
+        val defaults = resourceProvider.readDefaultConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy = format == "legacy")
+        val rows = YamlReader.read(SCOREBOARD_CONFIGURATION_FILE_NAME, defaults).mapping().getValue("rows")
+        return SidebarSource(SourceValue.Mapping(source.location, fields + ("rows" to rows)))
     }
 
     private fun readSource(file: Path) = YamlReader.read(file.name, sources.read(file)).also { readExtensions(file.name, it) }

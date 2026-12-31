@@ -295,6 +295,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/PlayerListSource 
 	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
 	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
 	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerLists;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Z)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerLists;
 }
 
 public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ProviderChecks {

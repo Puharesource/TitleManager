@@ -345,7 +345,7 @@ const playerList: Settings = {
       "Put one or more lines above the player names. Each viewer sees their own placeholder values.",
     footer: "Put text below the roster. A YAML block preserves each line break.",
     worlds:
-      "Supply a complete header and footer for each named world. Missing fields use the plugin’s built-in defaults.",
+      "With schemaVersion 1 in config.yml, worlds inherit omitted settings. Older installations replace the whole list per world.",
   },
   examples: [
     example(
@@ -363,18 +363,14 @@ const playerList: Settings = {
     example(
       "worlds",
       "World rosters",
-      "Use a different header and footer in the Nether. Disable the custom list text entirely in the End.",
+      "The Nether keeps the main footer and interval. The arena changes both. The End hides the list text.",
       {
         enabled: true,
         header: "Survival",
         footer: "Online %{online}",
         worlds: {
-          world_nether: {
-            enabled: true,
-            updateIntervalMilliseconds: 500,
-            header: "Nether",
-            footer: "%{biome}",
-          },
+          world_nether: { header: "Nether" },
+          arena: { footer: "%{biome}", updateIntervalMilliseconds: 500 },
           world_the_end: { enabled: false },
         },
       },
