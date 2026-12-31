@@ -2,6 +2,8 @@ import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
+import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -140,13 +142,12 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
 
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            assertEquals(
+                setOf(PlaceholderTransformationRegistry::class.java, TitleManagerProvider::class.java),
+                server.servicesManager.getRegistrations(plugin).map { it.service }.toSet(),
+            )
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            // Exercise the compatibility bridge, then prove the installed client runs without it.
-            val bridge = TitleManagerServices.require(plugin)
-            assertSame(bridge, TitleManagerServices.get(plugin))
-            server.servicesManager.unregister(bridge)
-            assertNull(TitleManagerServices.get(plugin))
             val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
 

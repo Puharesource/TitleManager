@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.api
 import org.bukkit.entity.Player
 
 /** One header and footer per connection across installed plugins. Use on the server thread. */

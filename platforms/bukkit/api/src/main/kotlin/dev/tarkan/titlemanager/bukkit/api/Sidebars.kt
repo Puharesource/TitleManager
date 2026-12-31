@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.api
 import dev.tarkan.titlemanager.engine.placeholder.Placeholders
 import dev.tarkan.titlemanager.engine.placeholder.Request
 import dev.tarkan.titlemanager.minecraft.hud.sidebar.SidebarDefinition

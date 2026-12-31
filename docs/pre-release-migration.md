@@ -29,15 +29,33 @@ The four Kotlin aliases already referred to these engine types. The [Core signat
 | `modules/bukkit` and `modules/nms` | [Bukkit](../platforms/bukkit) owns the API, runtime contracts and adapters. Each legacy NMS factory shares its versioned packet sink package. Service discovery still uses the runtime contract. |
 | `apps/hud-simulation`, `apps/load-test` and `modules/hud-*` | [Testing](../testing) owns the simulator, client and load tests. The Viewer ZIP includes both Paper writer builds because they compile against different server versions. Each writer loads in its own versioned package. |
 
-Use `TitleManagerServices.requireFor(plugin)` to acquire the installed service. The standalone application owns `bukkit.service.DefaultTitleManagerApi` and `bukkit.plugin.diagnostics`. Only the API library defines `bukkit.api`. Runtime contracts retain `bukkit.diagnostics`.
+Use `TitleManagerServices.requireFor(plugin)` to acquire the installed service. The standalone application owns display delivery and `bukkit.plugin.diagnostics`. Only the API library defines `bukkit.api`. Runtime contracts retain `bukkit.diagnostics`.
 
 Server operators can replace the plugin JAR in place. Keep existing settings, including legacy file names, split Welcome files and 2.x migration inputs. The server compatibility matrix and forced adapter selection remain in the [simulation checks](../testing/hud-simulation/MATRIX.md).
 
 For historical measurements use the paths in the measured checkout. The CI benchmark collector accepts either report location. Run [Doctor](../scripts/doctor/README.md) from the candidate. A Git rename preserves an existing detekt finding only when its rule, message and diagnostic source line match.
 
+## Migrate a 2.3.6 plugin
+
+The [2.3.6 v2 API](https://github.com/Puharesource/TitleManager/blob/2.3.6/src/main/kotlin/io/puharesource/mc/titlemanager/api/v2/TitleManagerAPI.kt) is **source and binary incompatible** with 3.0. Updating the server JAR or converting YAML cannot upgrade another plugin's bytecode. Replace `io.puharesource.mc:TitleManager` with the [compile-only Bukkit API](../platforms/bukkit/titles/README.md#use-the-installed-service), migrate the calls and recompile your plugin. Deploy the rebuilt JAR alongside TitleManager 3.0. Keep TitleManager classes out of your own JAR.
+
+The 2.3.6 plugin implemented `io.puharesource.mc.titlemanager.api.v2.TitleManagerAPI`. Remove the cast of `getPlugin("TitleManager")`. For a required dependency, keep `depend: [TitleManager]` in `plugin.yml` and store the result of `TitleManagerServices.requireFor(this)` in your plugin's `onEnable`. Pass your plugin as the owner. For an optional integration use `softdepend: [TitleManager]`, check that TitleManager is enabled before loading integration classes and handle a null result from `findFor(this)`.
+
+| 2.3.6 operation | 3.0 migration |
+| --- | --- |
+| `sendTitle`, `sendSubtitle`, `sendTitles`, `sendTimings` | Send both lines together with `manager.titles.show(player, title)`. Use a [portable Title](../platforms/bukkit/titles/README.md#use-the-installed-service) with explicit tick phases. A new Title replaces both lines. |
+| `sendTitlesWithPlaceholders`, `sendProcessedTitles` | Use `manager.titles.show(player, title, subtitle)` with trusted templates. The string overload accepts an optional `Timing` in milliseconds. Use literal Rich text for untrusted text. |
+| `sendActionbar`, `sendActionbarWithPlaceholders` | `manager.actionbars.send(player, message)` interprets legacy formatting and expressions. |
+| `setHeader`, `setFooter`, `setHeaderAndFooter` | Keep both lines in your plugin and call `manager.playerLists.show(player, header, footer)`. |
+| `giveScoreboard`, `setScoreboardTitle`, `setScoreboardValue`, `removeScoreboardValue` | Keep the layout in your plugin. Show a [Sidebar Definition](../minecraft/sidebar/README.md) with `manager.sidebars.show(player, definition)`. Call `update(definition)` on that session for edits. |
+| `clearTitles`, `clearActionbar`, `removeScoreboard` | Save each returned session. Call `close()` on the one you want to end. |
+| `replaceText`, `addAnimation`, `toTitleAnimation`, `fromJavaScript` | The installed service has no v2 parser, global animation registry or JavaScript runner. Use trusted templates or port custom logic to the [Placeholder](../engine/placeholder/README.md) and [Animation](../engine/animation/README.md) libraries. |
+
 ## Bind installed displays to your plugin
 
-Acquire `TitleManagerServices.requireFor(plugin)` on the server thread in `onEnable`. Use `findFor(plugin)` for an optional integration. The same object survives configuration reloads. The earlier `require(plugin)` and `get(plugin)` lookups remain available during migration. The old calls below use `TitleManagerApi`. The replacements start at the returned `TitleManager` object and omit the owner argument. Java uses getters such as `getTitles()` for Kotlin properties.
+Earlier 3.0 snapshots exposed `TitleManagerApi`, `TitleManagerServices.require(plugin)`, `TitleManagerServices.get(plugin)` and direct Bukkit registration. These entry points have been removed. The Bukkit provider now exposes only owner binding. Replace calls to `TitleManagerProvider.install` or direct service lookup with the installed plugin and its owner-bound API. Recompile after switching to `dev.tarkan.titlemanager.bukkit.api.TitleManagerServices.requireFor(plugin)` or `findFor(plugin)`. Acquire on the server thread in `onEnable`. The handle survives configuration reloads. Reacquire after disable. For transformations needed during startup validation, keep using `TitleManagerServices.transformations(plugin)` in `onLoad`.
+
+The old calls below used `TitleManagerApi`. The replacements start at the returned `TitleManager` object and omit the owner argument. Java uses getters such as `getTitles()` for Kotlin properties.
 
 | Earlier operation | Owner-bound call |
 | --- | --- |

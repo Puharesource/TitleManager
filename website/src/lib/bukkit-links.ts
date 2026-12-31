@@ -18,10 +18,6 @@ export const bukkit = {
     base + "PlayerLists.html#show(org.bukkit.entity.Player,java.lang.String,java.lang.String)",
 }
 
-// The offline Javadoc snapshot predates these owner-bound overloads.
 function show(service: string, parameters: string) {
-  const page = base + service + ".html"
-  return process.env.TITLEMANAGER_SITE_BUILD === "1"
-    ? page + "#show(org.bukkit.entity.Player," + parameters + ")"
-    : page
+  return base + service + ".html#show(org.bukkit.entity.Player," + parameters + ")"
 }
