@@ -1,4 +1,4 @@
-import { captureScreenshot } from "./capture-page"
+import { captureFrame } from "./capture-page"
 import { resolve } from "node:path"
 import type { drawFrame } from "./src/lib/hud"
 
@@ -39,12 +39,4 @@ if (result.exitCode !== 0) process.exit(result.exitCode)
 await import("./prepare")
 const frame: Parameters<typeof drawFrame>[1] = await Bun.file(output + "/frame.json").json()
 
-const png = await captureScreenshot(async (page) => {
-  await page.evaluate(async (state) => {
-    const { drawFrame: draw }: typeof import("./src/lib/hud") = await import(
-      new URL("/hud.js", location.href).href
-    )
-    draw(document.querySelector<HTMLElement>(".minecraft")!, state)
-  }, frame)
-})
-await Bun.write(output + "/frame.png", png)
+await Bun.write(output + "/frame.png", await captureFrame(frame))

@@ -13,6 +13,7 @@ import {
 import { unzipSync, zipSync } from "fflate"
 import { parse } from "yaml"
 import { apiPage } from "./api-pages"
+import recording from "./vendor/skyhaven.json"
 const root = "../skills/titlemanager-minecraft-config"
 const read = (p: string) => readFileSync(p, "utf8")
 const save = (name: string, data: unknown) =>
@@ -284,6 +285,23 @@ const designs = ["ravnborg", "cirrus", "clash", "grove", "orbit", "classic"].map
   return data
 })
 save("designs", designs)
+// Use the installation manifest from the shipped benchmark, excluding split upgrade files.
+const resources = "../apps/bukkit-plugin/src/main/resources/"
+const shipped = Object.fromEntries(
+  recording.files.map((file) => {
+    if (!/^(?:[\w-]+\.yml|animations\/[\w-]+\.txt)$/.test(file))
+      throw Error("Invalid shipped file " + file)
+    const resource = file.endsWith(".yml")
+      ? "DefaultConfigs/" + file
+      : file.replace("animations/", "DefaultAnimations/")
+    return [file, read(resources + resource)]
+  }),
+)
+if (createHash("sha256").update(JSON.stringify(shipped)).digest("hex") !== recording.workload)
+  throw Error(
+    "Stale Showcase. Refresh the recording with bun website/verify-showcase.ts NEW_DIRECTORY --write from the repository root.",
+  )
+save("shipped", shipped)
 const perf = read("../docs/performance/reviewed.md")
   .split("\n")
   .filter(

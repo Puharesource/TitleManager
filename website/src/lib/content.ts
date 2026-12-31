@@ -10,8 +10,10 @@ const showcaseNames = new Map([
   ["Classic", "Classic"],
 ])
 export const designs = Array.from(showcaseNames.values())
+// Keep existing theme and scenery indices stable. Unknown links open the shipped design.
+export const shippedIndex = -1
 export function designIndex(requested: string) {
-  return Math.max(0, designs.indexOf(showcaseNames.get(requested) ?? requested))
+  return designs.indexOf(showcaseNames.get(requested) ?? requested)
 }
 export const primaryDestinations = {
   Showcase: "/showcase/",

@@ -7,6 +7,7 @@ import { builtInTiles } from "../lib/effects"
 import Gameplay from "../components/Gameplay.astro"
 import Page from "../layouts/Page.astro"
 import { designs } from "../lib/content"
+import { shippedName } from "../lib/shipped"
 ---
 
 <Page title="Showcase">
@@ -25,7 +26,7 @@ import { designs } from "../lib/content"
     </ui-button>
   </header>
   <ui-toolbar class="chooser mb-4 flex flex-wrap gap-1.5" aria-label="Server designs">
-    {designs.map((name) => (
+    {[shippedName, ...designs].map((name) => (
       <ui-toolbar-button class="contents">
         <button class="key flex-1" data-design={name}>
           {name}
@@ -33,8 +34,9 @@ import { designs } from "../lib/content"
       </ui-toolbar-button>
     ))}
   </ui-toolbar>
+  <p class="mb-3">Sample data · Edit and download locally. Colours adapt to your server name.</p>
   <div class="preview relative isolate mb-4 overflow-hidden">
-    <div class="vista" style="background-image: url(/showcase/0.svg)"></div>
+    <div class="vista" style="background-image: url(/valley.svg)"></div>
     <div id="showcase" class="minecraft"></div>
     <FrameControls label="Showcase">
       <ui-button>
@@ -75,8 +77,9 @@ import { designs } from "../lib/content"
   import "@ui-sdk/web/input"
   import "@ui-sdk/web/field"
   import { designFiles } from "../lib/designs"
-  import { designIndex, designs } from "../lib/content"
-  import { HudPreview, drawHud, sample, roster } from "../lib/hud"
+  import { designIndex, designs, shippedIndex } from "../lib/content"
+  import { shippedFrame, shippedName, sampleTick } from "../lib/shipped"
+  import { HudPreview, drawFrame, drawHud, sample, roster } from "../lib/hud"
   import { showcaseAnimations } from "../lib/showcase-animations"
   import { download } from "../lib/zip"
   import { parse } from "yaml"
@@ -88,7 +91,16 @@ import { designs } from "../lib/content"
   let elapsed = 0
   let display = () => {}
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-design]")
-  function draw() {
+  function draw(name: string) {
+    if (current === shippedIndex) {
+      elapsed = sampleTick * 50
+      display = () => {
+        $("showcase").dataset.frame = String(elapsed / 50)
+        drawFrame($("showcase"), shippedFrame(elapsed / 50, name))
+      }
+      display()
+      return
+    }
     const cfg = (file: string) => parse(files[file + ".yml"])
     const welcome = cfg("welcome-title").firstJoin,
       hint = cfg("actionbar"),
@@ -136,8 +148,9 @@ import { designs } from "../lib/content"
   warning.setAttribute("match", "true")
   const exportButton = $("zip").closest("ui-button")!
   function refresh() {
+    let name = serverName.value
     try {
-      files = designFiles(current, serverName.value)
+      files = designFiles(current, name)
       exportButton.disabled = false
       warning.remove()
       nameField.invalid = undefined
@@ -146,23 +159,25 @@ import { designs } from "../lib/content"
       nameField.append(warning)
       nameField.invalid = true
       exportButton.disabled = true
-      files = designFiles(current, designs[current])
+      name = designs[current] ?? shippedName
+      files = designFiles(current, name)
     }
-    draw()
+    draw(name)
   }
   function select(i: number) {
     current = i
-    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)))
-    serverName.value = customName ?? designs[i]
+    const selected = designs[i] ?? shippedName
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.design === selected)))
+    serverName.value = customName ?? selected
     document.querySelector<HTMLElement>(".vista")!.style.backgroundImage =
-      "url(/showcase/" + i + ".svg)"
+      i === shippedIndex ? "url(/valley.svg)" : "url(/showcase/" + i + ".svg)"
     refresh()
   }
   function switchDesign(i: number) {
     select(i)
-    history.replaceState(null, "", "?design=" + designs[i])
+    history.replaceState(null, "", "?design=" + (designs[i] ?? shippedName))
   }
-  buttons.forEach((b, i) => (b.onclick = () => switchDesign(i)))
+  buttons.forEach((b) => (b.onclick = () => switchDesign(designIndex(b.dataset.design!))))
   serverName.addEventListener("valuechange", (event) => {
     customName = event.detail.value
     queueMicrotask(refresh)
@@ -179,7 +194,7 @@ import { designs } from "../lib/content"
     elapsed = Math.max(0, elapsed + delta * 50)
     display()
   })
-  onAction($("zip"), () => download(files, designs[current]))
+  onAction($("zip"), () => download(files, designs[current] ?? shippedName))
   select(current)
   const preview = $("showcase")
   const effects = new Map(showcaseGallery.map((effect) => [effect.id, effect]))
