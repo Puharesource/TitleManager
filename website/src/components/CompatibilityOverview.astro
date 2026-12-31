@@ -1,11 +1,13 @@
 ---
+import { compatibility } from "../generated/compatibility.json"
 import SettingText from "./SettingText.astro"
 import VersionTags from "./VersionTags.astro"
 import { support, type Capability } from "../lib/compatibility"
 
+const [summary, fallbacks] = compatibility.split("\n\n")
 const sections: Record<string, Capability[]> = {
   "Server requirements": ["minecraft", "java"],
-  Displays: ["title", "actionbar", "playerList", "bossBar", "effects"],
+  Displays: ["title", "titleTiming", "actionbar", "playerList", "bossBar", "effects"],
   Sidebar: ["sidebar", "lengths", "scores"],
   "Text and graphics": ["rgb", "fonts", "shadows", "icons", "atlas"],
   "Placeholders and chat": ["swimming", "clipboard"],
@@ -31,9 +33,13 @@ const sections: Record<string, Capability[]> = {
   </section>
 ))}
 <h2 id="server-versions">Server versions</h2>
+<p>{summary}</p>
+<p>{fallbacks}</p>
 <p>
-  Find your exact server release to check the Player list, Actionbar and color palette. Titles and
-  the Sidebar are available on every listed release.
+  The table shows which features TitleManager selects for known server revisions. Check your build
+  with <code>/tm diagnostics</code>. Follow
+  <a href="https://github.com/Puharesource/TitleManager/issues/839">live server verification</a>
+  for startup and delivery results.
 </p>
 <style>
   section,

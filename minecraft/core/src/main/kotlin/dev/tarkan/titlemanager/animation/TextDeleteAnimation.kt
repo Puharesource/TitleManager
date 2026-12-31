@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.animation
 
 import dev.tarkan.titlemanager.animation.TextDeleteAnimation.Companion.DEFAULT_DELAY
+import dev.tarkan.titlemanager.animation.internal.CharacterFrames
 import dev.tarkan.titlemanager.time.TimedItem
-import dev.tarkan.titlemanager.time.Timing
 
 /**
  * Represents an animation that deletes characters from a given string one by one in reverse order,
@@ -27,8 +27,6 @@ class TextDeleteAnimation<TContext>(private val text: String, private val delay:
             return emptyList()
         }
 
-        return (characters.size downTo 0).map { i ->
-            TimedItem(Timing.createStatic(delay.toUInt()), characters.prefix(i))
-        }
+        return CharacterFrames.reveal(characters.size, delete = true, delay, characters::prefix)
     }
 }

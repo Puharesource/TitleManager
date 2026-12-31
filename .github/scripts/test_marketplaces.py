@@ -261,6 +261,24 @@ class MarketplaceTest(unittest.TestCase):
         }
         return sites.publish(site, self.tag, env)
 
+    def test_only_maintained_paths_reach_marketplace_catalogs(self):
+        properties = "titleManagerSupportedMinecraftVersions=1.8-1.9"
+        guide = (
+            "## Minecraft compatibility\n"
+            "| Server versions | Support |\n| --- | --- |\n"
+            "| 1.8, 1.9 | Full |\n| 1.8.1 | Partial |\n| 1.8.2 | Unsupported |\n"
+        )
+        self.assertEqual(sites.supported(properties, guide), ["1.8", "1.8.1", "1.9"])
+        for bad in ("Unclassified", "Support level"):
+            with self.assertRaises(SystemExit):
+                sites.supported(properties, guide.replace(" Support |", f" {bad} |"))
+        legacy = (
+            "## Minecraft compatibility\n"
+            "| Server versions | Player list | Actionbar | Colour |\n"
+            "| --- | --- | --- | --- |\n| 1.8, 1.9 | yes | yes | legacy |\n"
+        )
+        self.assertEqual(sites.supported(properties, legacy), ["1.8", "1.9"])
+
     def test_disabled_sites_require_no_credentials_or_requests(self):
         for site in sites.PROJECTS:
             disabled = {"ENABLED": "false"}

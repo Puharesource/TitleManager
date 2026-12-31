@@ -200,6 +200,10 @@ cpSync(root + "/references/configuration.md", "public/configuration.md")
 const reference = read(root + "/references/configuration.md")
 if (!reference.startsWith("# TitleManager " + apiVersion + " configuration\n"))
   throw Error("Configuration version changed")
+const compatibility = reference.split("## Minecraft compatibility\n")[1]?.split("\n## ")[0].trim()
+const java = compatibility?.match(/on Java (\d+) or later/u)?.[1]
+if (!java) throw Error("Missing Java requirement in the compatibility guide")
+save("compatibility", { java, compatibility })
 // Keep existing numeric setting links stable as global files join the reference.
 const globals = new Set(["config.yml", "placeholders.yml"])
 const tables = reference

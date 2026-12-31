@@ -1,5 +1,7 @@
 package dev.tarkan.titlemanager.animation
 
+import dev.tarkan.titlemanager.animation.internal.CharacterFrames
+import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
 import dev.tarkan.titlemanager.parser.animation.serialization.AnimationDataSerializer
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
@@ -26,43 +28,18 @@ class ShineAnimation<TContext>(
     private val characters = LegacyCharacters(text)
 
     override fun cycle(): List<TimedItem<String>> {
-        val range = 0..characters.size + 3
+        val data = Data(intermediaryTiming, startTiming, endTiming, primaryColor, secondaryColor, text)
+        return CharacterFrames.shine(characters.size, data) { index ->
+            val band = EffectFrames.shine(index)
+            if (index == 0 || band.first == characters.size) return@shine primaryColor + text
 
-        return range.map { index ->
-            val timing = getTimingForFrame(range, index)
-
-            if (index == range.first || index == range.last) {
-                return@map TimedItem(timing, primaryColor + text)
-            }
-
-            val startIndex = (index - 3).coerceAtLeast(0)
-            val endIndex = index.coerceAtMost(characters.size)
-
-            val left = primaryColor + characters.window(0, startIndex)
-            val center = secondaryColor + characters.window(startIndex, endIndex - startIndex)
-            val right = primaryColor + characters.window(endIndex, characters.size - endIndex)
-
-            TimedItem(timing, left + center + right)
+            val start = band.first.coerceAtLeast(0)
+            val end = (band.last + 1).coerceAtMost(characters.size)
+            val left = primaryColor + characters.window(0, start)
+            val center = secondaryColor + characters.window(start, end - start)
+            val right = primaryColor + characters.window(end, characters.size - end)
+            left + center + right
         }
-    }
-
-    /**
-     * Determines the timing for a specific frame of the animation.
-     *
-     * @param range The range of frames in the animation.
-     * @param index The current frame index.
-     * @return The [Timing] for the frame.
-     */
-    private fun getTimingForFrame(range: IntRange, index: Int): Timing {
-        if (index == 0) {
-            return startTiming ?: intermediaryTiming
-        }
-
-        if (index == range.last) {
-            return endTiming ?: intermediaryTiming
-        }
-
-        return intermediaryTiming
     }
 
     /**

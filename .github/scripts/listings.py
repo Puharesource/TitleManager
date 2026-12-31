@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from marketplace_api import require
-from marketplaces import PLATFORMS, minecraft_range
+from marketplaces import GUIDE, PLATFORMS, compatibility, minecraft_range
 from release_notes import bbcode
 
 SOURCE = "docs/marketplace/listing.md"
@@ -26,7 +26,8 @@ def local(path):
 
 
 def description(read=local):
-    lower, upper = minecraft_range(read("gradle.properties"))
+    properties = read("gradle.properties")
+    lower, upper = minecraft_range(properties)
     java = re.search(
         r"^\s*jvmToolchain\((\d+)\)",
         read("apps/bukkit-plugin/build.gradle.kts"),
@@ -45,6 +46,12 @@ def description(read=local):
         "license": "Apache License 2.0",
     }
     text = read(SOURCE)
+    if "{{support}}" in text:
+        guide = read(str(GUIDE))
+        levels = list(compatibility(properties, guide).values())
+        require(None not in levels, "Missing support levels.")
+        require(f"on Java {java[1]} or later" in guide, "Stale Java requirement.")
+        values["support"] = f"{levels.count('Full')} full and {levels.count('Partial')} partial"
     for key, value in values.items():
         marker = "{{" + key + "}}"
         require(marker in text, f"Missing listing field {key}.")

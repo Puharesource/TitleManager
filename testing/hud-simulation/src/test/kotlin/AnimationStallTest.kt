@@ -11,6 +11,28 @@ class AnimationStallTest {
     )
 
     @Test
+    fun `a legacy effect file still wins over the built-in after a stall`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "animations/shine.txt" to "[2]Start\n[2]Middle\n[3]End",
+            "player-list.yml" to "header: '\${shine}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
+            "scoreboard.yml" to "enabled: false",
+        )
+        val trace = withScenarioFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                advanceTo(1)
+                fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+                assertEquals("Start", header())
+                timing(lagMillis = 150)
+                advanceTo(2)
+                assertEquals("End", header())
+            }
+        }
+        assertEquals(1, trace.work(2L..2, display = Display.PLAYER_LIST).packets)
+    }
+
+    @Test
     fun `a shared shine resumes once per viewer at each original offset`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",

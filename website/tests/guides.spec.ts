@@ -679,3 +679,18 @@ test("the Minecraft picker remembers a range and marks each feature independentl
   await page.reload()
   await expect(version.locator("ui-select-value")).toHaveText("All versions")
 })
+
+test("the compatibility table and HUD Designer distinguish selection from live delivery", async ({
+  page,
+}) => {
+  await page.goto("/reference/compatibility/")
+  const article = page.locator("article")
+  await expect(article).toContainText("1.7.10 is unsupported")
+  await expect(article).toContainText("Without a matching revision")
+  await expect(article.locator('a[href$="/issues/839"]')).toBeVisible()
+  const partial = article.getByRole("row").filter({ hasText: "1.8.9" })
+  await expect(partial).toContainText("default")
+  await expect(partial).toContainText("Partial")
+  const guide = await page.request.get("/ai/compatibility.md")
+  expect(await guide.text()).toContain("| 1.16 | no | yes | RGB | custom | yes | Partial |")
+})

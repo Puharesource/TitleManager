@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapabilityStatus
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
@@ -168,6 +169,7 @@ private fun StringBuilder.animations(registry: AnimationPlaceholderRegistry<Play
 private fun StringBuilder.compatibility(server: Server) {
     val selector = VersionModuleSelector.fromServiceLoader()
     val gold = TitleManagerCoreApi.legacyColorCode("#ffaa00")
+    fun Boolean.answer() = if (this) "yes" else "no"
     val groups = releases.groupBy { release ->
         val version = RuntimeServerVersion(release.version, release.version, null, release.revision)
         val adapter = selector.select(server, version)
@@ -175,19 +177,38 @@ private fun StringBuilder.compatibility(server: Server) {
             it.name == feature && it.status == RuntimeCapabilityStatus.AVAILABLE
         }
         check(available(RuntimeCapability.TITLES) && available(RuntimeCapability.SIDEBAR))
-        val playerList = if (available(RuntimeCapability.PLAYER_LIST)) "yes" else "no"
-        val actionbar = if (available(RuntimeCapability.ACTIONBAR)) "yes" else "no"
+        val playerList = available(RuntimeCapability.PLAYER_LIST)
+        val actionbar = available(RuntimeCapability.ACTIONBAR)
         val colour = if (HudFormatting(version) {}.adapt(gold) == gold) "RGB" else "legacy"
-        "$playerList | $actionbar | $colour"
+        val timing = if (adapter.supportsTitleTiming) "custom" else "default"
+        val bars = BossBarSupport(object : Server by server {
+            override fun getBukkitVersion() = release.version
+        })
+        val support = if (playerList && actionbar && adapter.supportsTitleTiming) "Full" else "Partial"
+        "${playerList.answer()} | ${actionbar.answer()} | $colour | $timing | ${bars.available.answer()} | $support"
     }
     appendLine()
     appendLine("## Minecraft compatibility")
     appendLine()
-    appendLine("These are Java Server version selector results using the known server revisions. Every group offers Titles and Sidebar.")
-    appendLine("Confirm capabilities with `/tm diagnostics`. Packaging and server forks can change selection. These checks do not prove live delivery.")
+    val first = releases.first().version
+    val last = releases.last().version
+    check("$first-$last" == System.getProperty("titleManagerSupportedMinecraftVersions"))
+    val java = requireNotNull(System.getProperty("titleManagerJava"))
+    appendLine("Target Minecraft $first through $last on Java $java or later.")
+    appendLine("Full covers the default HUD. Partial means a display or custom Title timing is missing. Unsupported means no maintained route.")
+    appendLine("Every listed release offers Titles and a Sidebar. Boss bars are optional. Default timing ignores custom fades and stay.")
+    val old = RuntimeServerVersion("1.7.10", "1.7.10", null, "v1_7_R4")
+    check(selector.select(server, old).id == "unsupported")
+    appendLine("For example, Minecraft ${old.minecraftVersion} is unsupported.")
     appendLine()
-    appendLine("| Server versions | Player list | Actionbar | Colour |")
-    appendLine("| --- | --- | --- | --- |")
+    appendLine("Without a matching revision module, 1.8 through 1.11.2 uses default Title timing and lacks Actionbar and Player list.")
+    appendLine("On 1.12 through 1.16.1 the API fallback lacks only the Player list.")
+    appendLine()
+    appendLine("These are selector results for known revisions. Confirm the selected route with `/tm diagnostics` on your server.")
+    appendLine("Track live startup and delivery separately in [#839](https://github.com/Puharesource/TitleManager/issues/839).")
+    appendLine()
+    appendLine("| Server versions | Player list | Actionbar | Colour | Title timing | Boss bar | Support |")
+    appendLine("| --- | --- | --- | --- | --- | --- | --- |")
     for ((limits, group) in groups) {
         appendLine("| ${group.joinToString { it.version }} | $limits |")
     }

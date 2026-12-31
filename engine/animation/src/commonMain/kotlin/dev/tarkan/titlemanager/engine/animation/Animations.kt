@@ -18,11 +18,11 @@ fun typewriter(content: RichText, stepMillis: Long): AnimationDefinition {
         val complete = AnimationFrame(content, null)
         PreparedAnimation { elapsedMillis ->
             require(elapsedMillis >= 0) { "Elapsed time must be nonnegative." }
-            val count = elapsedMillis / stepMillis
+            val count = EffectFrames.reveal(elapsedMillis / stepMillis, units.size)
             if (count >= units.size) {
                 complete
             } else {
-                val prefix = RichText(children = units.subList(0, count.toInt()))
+                val prefix = RichText(children = units.subList(0, count))
                 AnimationFrame(prefix, stepMillis - elapsedMillis % stepMillis)
             }
         }
@@ -36,7 +36,7 @@ fun marquee(content: RichText, stepMillis: Long, width: Int): AnimationDefinitio
     return AnimationDefinition {
         val units = content.graphemes()
         if (units.isEmpty()) return@AnimationDefinition still(content)
-        fun window(index: Int) = RichText(children = EffectFrames.marquee(index, width).map { units[it % units.size] })
+        fun window(index: Int) = EffectFrames.window(units, EffectFrames.marquee(index, width))
         val holds = units.cyclicHolds() ?: return@AnimationDefinition still(window(0))
         cycle(units.size, stepMillis, ::window) { index ->
             (holds[index] - width + 1).coerceAtLeast(1)
@@ -125,11 +125,7 @@ fun gradient(content: RichText, stepMillis: Long, colors: Array<String>): Animat
         val units = content.graphemes()
         val active = units.indices.filter { i -> units[i].runs().any { it.style.color == null } }
         if (active.isEmpty()) return@AnimationDefinition still(content)
-        fun frame(index: Int) = RichText(
-            children = units.mapIndexed { offset, unit ->
-                unit.under(palette[EffectFrames.gradient(index, offset, palette.size)])
-            },
-        )
+        fun frame(index: Int) = EffectFrames.gradient(units, palette, index)
         val holds = palette.cyclicHolds() ?: return@AnimationDefinition still(frame(0))
         cycle(palette.size, stepMillis, ::frame) { index ->
             active.minOf { holds[EffectFrames.gradient(index, it, palette.size)] }

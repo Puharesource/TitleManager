@@ -29,16 +29,19 @@ function compile(expression: string, gradients: Record<string, Gradient>): Track
 
 export function showcaseAnimations(files: Record<string, string>) {
   const { gradients } = parse(files["gradients.yml"])
+  const animations = new Map<string, Track>()
   const tracks = new Map<string, Track>()
   for (const [path, data] of Object.entries(files)) {
     const id = /^animations\/(.+)\.txt$/.exec(path)?.[1]
-    if (id) tracks.set(id, timed(data))
+    if (id) animations.set(id.toLowerCase(), timed(data))
   }
   return (template: string, ms: number) =>
     template.replace(/\$\{([^{}]+)\}/g, (_, expression) => {
       let track = tracks.get(expression)
       if (!track) {
-        track = compile(expression, gradients)
+        track =
+          animations.get(expression.split(":", 1)[0].toLowerCase()) ??
+          compile(expression, gradients)
         tracks.set(expression, track)
       }
       return track(ms)

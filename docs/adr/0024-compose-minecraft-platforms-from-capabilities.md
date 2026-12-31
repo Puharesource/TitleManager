@@ -29,3 +29,7 @@ Describe the resource an operation needs and let the host route player, world, g
 Keep a minimal in-memory implementation using the published contracts without Bukkit, Paper, NMS or a live server. Supply a reusable suite for platform authors covering lifecycle, replacement, capability reporting, fallback, execution ownership, connection isolation, cleanup, refreshes and redundant updates.
 
 Use the in-memory platform to test Minecraft behaviour. Retain the [Bukkit simulation](0001-share-a-simulated-server-between-packet-tests-and-the-viewer.md) and [independent packet checks](0002-verify-packet-generation-independently-of-titlemanager.md) to verify actual adapter behaviour. Passing the contract suite alone cannot establish packet compatibility.
+
+## Bukkit adapters retained for 3.0.0
+
+Keep the legacy direct modules for the capabilities missing from their API fallbacks. Keep both modern direct modules while the [independent comparisons](../../testing/hud-simulation/MATRIX.md#publishing-capabilities) show different packet representations and update counts. The automatic selector continues to prefer the complete Bukkit API. Revisit removal when the affected versions have matching evidence for conversion, timing, partial updates and fallback behaviour.
