@@ -1,5 +1,5 @@
 import {
-  MinecraftAnimations, Placeholders, TextMode, TitleManagerCoreApi, runs,
+  MinecraftAnimations, NamedGradient, Placeholders, TextMode, TitleManagerCoreApi, gradient, richText, runs,
 } from "../../minecraft/core/build/dist/js/productionLibrary/TitleManager-minecraft-core.mjs"
 
 const file = new URL("../../apps/bukkit-plugin/src/main/resources/DefaultAnimations/left-to-right.txt", import.meta.url)
@@ -22,6 +22,23 @@ if (legacy.frameAt(450).text !== "Pink" || legacy.frameAt(0).text !== "Blue") th
 const portrait = files.compile("${text_write:<head:%{name}:false>}", true, inputs)
 const head = runs(portrait.frameAt(1000).content)[0].element
 if (head?.source !== "Alice" || head.hat !== false) throw Error("Split or lost the player's head")
+
+// Two missed loops and three steps into a four-colour clamped gradient.
+const label = "é👩🏽‍💻!"
+const fade = new NamedGradient(["#000000", "#ffffff"], "OKLCH")
+files.gradient("fade", fade, 100)
+const direct = gradient(richText(label), 50, ["#000000", "#636363", "#ffffff", "#636363"])
+const configured = files.compile("${cgradient:[0;50;0][fade]é👩🏽‍💻!}", true)
+const palette = fade.sampleColors(fade.clampedPrecision(label), true)
+const preview = fade.renderFrame(label, "", palette, 11)
+const expected = "é:#636363,👩🏽‍💻:#000000,!:#636363"
+for (const effect of [direct, configured]) {
+  const frame = effect.frameAt(573)
+  const spans = runs(frame.content).map(run => run.text + ":" + run.style.color).join()
+  if (frame.remainingMillis !== 27 || spans !== expected) throw Error("Wrong gradient at 573 ms: " + spans)
+}
+const segments = TitleManagerCoreApi.getInstance().renderLegacyText(preview)
+if (segments.map(run => run.text + ":" + run.color).join() !== expected) throw Error("Wrong preview gradient")
 
 // An hour-long countdown requires an explicit budget. The last second and restart must survive.
 let rejected = false

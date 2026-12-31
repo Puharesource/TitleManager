@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.animation
 import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.RepeatingFrames
 import dev.tarkan.titlemanager.animation.TimelineAnimation
+import dev.tarkan.titlemanager.animation.internal.CharacterFrames
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import kotlinx.coroutines.flow.Flow
@@ -20,13 +21,7 @@ abstract class GradientAnimation<TContext>(
 
     private fun frame(colors: List<String>, index: Int): String {
         if (characters == null) return colors[index]
-        return buildString {
-            for (offset in 0 until characters.size) {
-                append(colors[(index + offset) % colors.size])
-                append(separator)
-                append(characters.window(offset, 1))
-            }
-        }
+        return CharacterFrames.gradient(characters, separator, colors, index)
     }
 
     override fun singleIterationRenderers(context: TContext, loop: Boolean): List<TimedItem<() -> String>> {

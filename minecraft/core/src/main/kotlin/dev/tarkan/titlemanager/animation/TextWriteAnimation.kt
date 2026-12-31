@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.animation
 
 import dev.tarkan.titlemanager.animation.TextWriteAnimation.Companion.DEFAULT_DELAY
+import dev.tarkan.titlemanager.animation.internal.CharacterFrames
 import dev.tarkan.titlemanager.time.TimedItem
-import dev.tarkan.titlemanager.time.Timing
 
 /**
  * Represents an animation that writes a string character by character over time,
@@ -27,8 +27,6 @@ class TextWriteAnimation<TContext>(private val text: String, private val delay: 
             return emptyList()
         }
 
-        return (0..characters.size).map { i ->
-            TimedItem(Timing.createStatic(delay.toUInt()), characters.prefix(i))
-        }
+        return CharacterFrames.reveal(characters.size, delete = false, delay, characters::prefix)
     }
 }

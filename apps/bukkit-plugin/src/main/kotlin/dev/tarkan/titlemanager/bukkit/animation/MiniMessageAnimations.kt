@@ -32,6 +32,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.compose
 import dev.tarkan.titlemanager.bukkit.text.parseComponent
+import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
 import dev.tarkan.titlemanager.engine.placeholder.Expression
 import dev.tarkan.titlemanager.engine.placeholder.Literal
@@ -215,7 +216,7 @@ internal class MiniMessageAnimations(
                 val primary = style(data.primaryColor)
                 val secondary = style(data.secondaryColor)
                 animate(format, requireAvailable, data.text) { text, _ ->
-                    CharacterFrames.shine(text.size, data).map { (duration, highlight) ->
+                    CharacterFrames.shine(text.size, data, EffectFrames::shine).map { (duration, highlight) ->
                         TimedItem(duration) {
                             val result = Component.text()
                             text.forEachIndexed { offset, character ->
@@ -302,7 +303,7 @@ internal class MiniMessageAnimations(
             TimedItem(timing) {
                 val result = Component.text()
                 values.forEachIndexed { offset, character ->
-                    result.append(character.colorIfAbsent(colors[(index + offset) % colors.size]))
+                    result.append(character.colorIfAbsent(colors[EffectFrames.gradient(index, offset, colors.size)]))
                 }
                 HudFrame(result.build().compact())
             }

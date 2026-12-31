@@ -3,6 +3,7 @@
 package dev.tarkan.titlemanager.hud
 
 import dev.tarkan.titlemanager.api.TitleManagerCoreApi
+import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
 import dev.tarkan.titlemanager.engine.text.graphemeEnds
 import kotlin.math.PI
 import kotlin.math.abs
@@ -79,12 +80,7 @@ private const val FILE_CHARACTERS = 10_000
 // Ease the edges into each letter's own colour. Never replace a neighbouring letter with yellow.
 private fun shineColor(rgb: Int, distance: Double, radius: Double): String {
     val light = (1 + cos(PI * (distance / radius).coerceIn(-1.0, 1.0))) / 2
-    fun brighten(channel: Int): Int = (channel + (255 - channel) * light).roundToInt()
-    return TitleManagerCoreApi.legacyRgbColorCode(
-        brighten(rgb shr 16 and 255),
-        brighten(rgb shr 8 and 255),
-        brighten(rgb and 255),
-    )
+    return TitleManagerCoreApi.legacyRgbIntColorCode(EffectFrames.brighten(rgb, light))
 }
 
 // Swap only letters with the same advance as the cipher alphabet in the bundled Minecraft font.
@@ -150,12 +146,18 @@ fun previewAnimation(
             sample((1 - cos(2 * PI * phase)) / 2) + format + text
         } else {
             buildString {
-                for (i in glyphs.indices) {
+                // Type holds the complete title at the seam and erases by whole graphemes.
+                val visible = if (motion == "Type") {
+                    EffectFrames.reveal(abs(step - (steps - 1) / 2.0).toLong() + 1, glyphs.size)
+                } else {
+                    glyphs.size
+                }
+                for (i in 0 until visible) {
                     val glyph = glyphs[i]
                     var letter = glyph
                     val color = when (motion) {
                         "Shine" -> {
-                            val center = (glyphs.lastIndex + 2 * radius) * progress - radius
+                            val center = EffectFrames.sweepCenter(progress, glyphs.lastIndex.toDouble(), radius)
                             shineColor(rgb[i], i - center, radius)
                         }
 
@@ -164,7 +166,7 @@ fun previewAnimation(
                             val travel = ((step - 4) / (steps - 9)).coerceIn(0.0, 1.0)
                             val middle = if (split) splitAt - 0.5 else glyphs.lastIndex / 2.0
                             val reach = maxOf(middle, glyphs.lastIndex - middle)
-                            val front = (reach + 2 * radius) * travel - radius
+                            val front = EffectFrames.sweepCenter(travel, reach, radius)
                             shineColor(rgb[i], abs(i - middle) - front, radius)
                         }
 
@@ -181,15 +183,9 @@ fun previewAnimation(
                         "Decode" -> {
                             // One substitution per letter, then a soft reveal and time to read.
                             val travel = (step / (steps - 7)).coerceAtMost(1.0)
-                            val distance = (glyphs.lastIndex + 2 * radius) * travel - radius - i
+                            val distance = EffectFrames.sweepCenter(travel, glyphs.lastIndex.toDouble(), radius) - i
                             if (distance in -2.0..<0.0) letter = cipherGlyph(glyph, i)
                             shineColor(rgb[i], distance, radius)
-                        }
-
-                        "Type" -> {
-                            // Hold the complete title at the seam and erase by whole graphemes.
-                            if (i > abs(step - (steps - 1) / 2.0).toInt()) break
-                            stops[i]
                         }
 
                         else -> stops[i]

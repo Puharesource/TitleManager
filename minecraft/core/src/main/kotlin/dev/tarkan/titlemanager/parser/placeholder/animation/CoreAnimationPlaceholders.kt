@@ -19,35 +19,45 @@ fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addCoreAnimationPl
     shineColor: (String) -> String,
     excluded: Set<String>,
 ): AnimationPlaceholderRegistry.Builder<TContext> {
-    addSimple("countdown", dataSerializer = IntAnimationDataSerializer) { n ->
-        CountdownAnimation(n ?: 0)
+    if ("countdown" !in excluded) {
+        addSimple("countdown", dataSerializer = IntAnimationDataSerializer) { n ->
+            CountdownAnimation(n ?: 0)
+        }
     }
 
-    addSimple("text_write", dataSerializer = StringAnimationDataSerializer) {
-        TextWriteAnimation(it ?: "")
+    if ("text_write" !in excluded) {
+        addSimple("text_write", dataSerializer = StringAnimationDataSerializer) {
+            TextWriteAnimation(it ?: "")
+        }
     }
 
-    addSimple("text_delete", dataSerializer = StringAnimationDataSerializer) {
-        TextDeleteAnimation(it ?: "")
+    if ("text_delete" !in excluded) {
+        addSimple("text_delete", dataSerializer = StringAnimationDataSerializer) {
+            TextDeleteAnimation(it ?: "")
+        }
     }
 
-    addSimple("marquee", dataSerializer = MarqueeAnimation.DataSerializer) { data ->
-        val dataOrDefault = data ?: MarqueeAnimation.Data()
+    if ("marquee" !in excluded) {
+        addSimple("marquee", dataSerializer = MarqueeAnimation.DataSerializer) { data ->
+            val dataOrDefault = data ?: MarqueeAnimation.Data()
 
-        MarqueeAnimation(dataOrDefault.text, dataOrDefault.timing, dataOrDefault.width)
+            MarqueeAnimation(dataOrDefault.text, dataOrDefault.timing, dataOrDefault.width)
+        }
     }
 
-    addSimple("shine", dataSerializer = ShineAnimation.DataSerializer) { data ->
-        val dataOrDefault = data ?: ShineAnimation.Data()
+    if ("shine" !in excluded) {
+        addSimple("shine", dataSerializer = ShineAnimation.DataSerializer) { data ->
+            val dataOrDefault = data ?: ShineAnimation.Data()
 
-        ShineAnimation(
-            dataOrDefault.text,
-            shineColor(dataOrDefault.primaryColor),
-            shineColor(dataOrDefault.secondaryColor),
-            dataOrDefault.intermediaryTiming,
-            dataOrDefault.startTiming,
-            dataOrDefault.endTiming,
-        )
+            ShineAnimation(
+                dataOrDefault.text,
+                shineColor(dataOrDefault.primaryColor),
+                shineColor(dataOrDefault.secondaryColor),
+                dataOrDefault.intermediaryTiming,
+                dataOrDefault.startTiming,
+                dataOrDefault.endTiming,
+            )
+        }
     }
 
     return addMotionPlaceholders(excluded)

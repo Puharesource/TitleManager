@@ -6487,12 +6487,12 @@ function typewriter$lambda$lambda($stepMillis, $units, $complete) {
       var message = 'Elapsed time must be nonnegative.';
       throw IllegalArgumentException$IllegalArgumentException_init_$Create$_0(toString_1(message));
     }
-    var count = divide(elapsedMillis, $stepMillis);
+    var count = EffectFrames$instance.yc(divide(elapsedMillis, $stepMillis), $units.i());
     var tmp;
-    if (compare(count, fromInt($units.i())) >= 0) {
+    if (count >= $units.i()) {
       tmp = $complete;
     } else {
-      var prefix = new RichText(VOID, VOID, $units.h1(0, convertToInt(count)));
+      var prefix = new RichText(VOID, VOID, $units.h1(0, count));
       tmp = new AnimationFrame(prefix, subtract($stepMillis, modulo(elapsedMillis, $stepMillis)));
     }
     return tmp;
@@ -6506,28 +6506,13 @@ function typewriter$lambda($content, $stepMillis) {
     return new sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_1(tmp);
   };
 }
-function invoke$window($width, units, index) {
-  // Inline function 'kotlin.collections.map' call
-  var this_0 = EffectFrames$instance.yc(index, $width);
-  // Inline function 'kotlin.collections.mapTo' call
-  var destination = ArrayList$ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
-  var inductionVariable = this_0.k8_1;
-  var last = this_0.l8_1;
-  if (inductionVariable <= last)
-    do {
-      var item = inductionVariable;
-      inductionVariable = inductionVariable + 1 | 0;
-      var it = item;
-      var tmp$ret$2 = units.j(it % units.i() | 0);
-      destination.e(tmp$ret$2);
-    }
-     while (!(item === last));
-  return new RichText(VOID, VOID, destination);
+function invoke$window(units, $width, index) {
+  return EffectFrames$instance.ad(units, EffectFrames$instance.zc(index, $width));
 }
-function marquee$lambda$window$ref($width, $units) {
+function marquee$lambda$window$ref($units, $width) {
   return constructCallableReference(function (p0) {
-    return invoke$window($width, $units, p0);
-  }, 1, 0, 1, 'window', [$width, $units]);
+    return invoke$window($units, $width, p0);
+  }, 1, 0, 1, 'window', [$units, $width]);
 }
 function marquee$lambda$lambda($holds, $width) {
   return function (index) {
@@ -6543,24 +6528,24 @@ function marquee$lambda($content, $stepMillis, $width) {
     var tmp0_elvis_lhs = cyclicHolds(units);
     var tmp;
     if (tmp0_elvis_lhs == null) {
-      return still(invoke$window($width, units, 0));
+      return still(invoke$window(units, $width, 0));
     } else {
       tmp = tmp0_elvis_lhs;
     }
     var holds = tmp;
     var tmp_0 = units.i();
-    var tmp_1 = marquee$lambda$window$ref($width, units);
+    var tmp_1 = marquee$lambda$window$ref(units, $width);
     return cycle(tmp_0, $stepMillis, tmp_1, marquee$lambda$lambda(holds, $width));
   };
 }
 function sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_2(function_0) {
-  this.zc_1 = function_0;
+  this.bd_1 = function_0;
 }
 protoOf(sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_2).ob = function (elapsedMillis) {
-  return this.zc_1(elapsedMillis);
+  return this.bd_1(elapsedMillis);
 };
 protoOf(sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_2).v1 = function () {
-  return this.zc_1;
+  return this.bd_1;
 };
 protoOf(sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_2).equals = function (other) {
   var tmp;
@@ -6592,7 +6577,7 @@ function shine$lambda$lambda($stepMillis, $lastChange, $complete, $normal, $brig
       return $complete;
     }
     var index = convertToInt(step);
-    var band = EffectFrames$instance.ad(index);
+    var band = EffectFrames$instance.cd(index);
     // Inline function 'kotlin.collections.mapIndexed' call
     var this_0 = $normal;
     // Inline function 'kotlin.collections.mapIndexedTo' call
@@ -6700,20 +6685,7 @@ function shine$lambda($content, $base, $highlight, $stepMillis) {
   };
 }
 function invoke$frame(units, palette, index) {
-  // Inline function 'kotlin.collections.mapIndexed' call
-  // Inline function 'kotlin.collections.mapIndexedTo' call
-  var destination = ArrayList$ArrayList_init_$Create$_0(collectionSizeOrDefault(units, 10));
-  var index_0 = 0;
-  var _iterator__ex2g4s = units.f();
-  while (_iterator__ex2g4s.g()) {
-    var item = _iterator__ex2g4s.h();
-    var _unary__edvuaz = index_0;
-    index_0 = _unary__edvuaz + 1 | 0;
-    var offset = checkIndexOverflow(_unary__edvuaz);
-    var tmp$ret$2 = under(item, palette.j(EffectFrames$instance.bd(index, offset, palette.i())));
-    destination.e(tmp$ret$2);
-  }
-  return new RichText(VOID, VOID, destination);
+  return EffectFrames$instance.dd(units, palette, index);
 }
 function gradient$lambda$frame$ref($units, $palette) {
   return constructCallableReference(function (p0) {
@@ -6727,10 +6699,10 @@ function gradient$lambda$lambda($active, $holds, $palette) {
     if (!iterator.g())
       throw NoSuchElementException$NoSuchElementException_init_$Create$();
     var it = iterator.h();
-    var minValue = $holds[EffectFrames$instance.bd(index, it, $palette.i())];
+    var minValue = $holds[EffectFrames$instance.ed(index, it, $palette.i())];
     while (iterator.g()) {
       var it_0 = iterator.h();
-      var v = $holds[EffectFrames$instance.bd(index, it_0, $palette.i())];
+      var v = $holds[EffectFrames$instance.ed(index, it_0, $palette.i())];
       if (compareTo(minValue, v) > 0) {
         minValue = v;
       }
@@ -6832,14 +6804,78 @@ var EffectFrames$instance;
 function EffectFrames() {
   this.xc_1 = 3;
 }
-protoOf(EffectFrames).yc = function (index, width) {
+protoOf(EffectFrames).fd = function (step, size, reverse) {
+  // Inline function 'kotlin.comparisons.minOf' call
+  var b = fromInt(size);
+  var tmp$ret$0 = compare(step, b) <= 0 ? step : b;
+  var count = convertToInt(tmp$ret$0);
+  return reverse ? size - count | 0 : count;
+};
+protoOf(EffectFrames).yc = function (step, size, reverse, $super) {
+  reverse = reverse === VOID ? false : reverse;
+  return $super === VOID ? this.fd(step, size, reverse) : $super.fd.call(this, step, size, reverse);
+};
+protoOf(EffectFrames).zc = function (index, width) {
   return until(index, index + width | 0);
 };
-protoOf(EffectFrames).ad = function (index) {
+protoOf(EffectFrames).ad = function (units, range) {
+  // Inline function 'kotlin.collections.buildList' call
+  // Inline function 'kotlin.collections.buildListInternal' call
+  // Inline function 'kotlin.apply' call
+  var this_0 = ArrayList$ArrayList_init_$Create$();
+  var tmp2 = range.k8_1;
+  var tmp4 = (range.l8_1 - range.k8_1 | 0) + 1 | 0;
+  var tmp6 = units.i();
+  $l$block: {
+    // Inline function 'dev.tarkan.titlemanager.engine.animation.internal.EffectFrames.marqueeSpans' call
+    if (tmp6 === 0) {
+      break $l$block;
+    }
+    var from = tmp2;
+    var left = tmp4;
+    while (left > 0) {
+      var tmp0 = left;
+      // Inline function 'kotlin.comparisons.minOf' call
+      var b = tmp6 - from | 0;
+      var count = Math.min(tmp0, b);
+      var start = from;
+      // Inline function 'kotlin.repeat' call
+      var inductionVariable = 0;
+      if (inductionVariable < count)
+        do {
+          var index = inductionVariable;
+          inductionVariable = inductionVariable + 1 | 0;
+          this_0.e(units.j(start + index | 0));
+        }
+         while (inductionVariable < count);
+      left = left - count | 0;
+      from = 0;
+    }
+  }
+  var tmp$ret$0 = this_0.s3();
+  return new RichText(VOID, VOID, tmp$ret$0);
+};
+protoOf(EffectFrames).cd = function (index) {
   return until(index - 3 | 0, index);
 };
-protoOf(EffectFrames).bd = function (index, offset, size) {
+protoOf(EffectFrames).ed = function (index, offset, size) {
   return (index + offset | 0) % size | 0;
+};
+protoOf(EffectFrames).dd = function (units, palette, index) {
+  // Inline function 'kotlin.collections.mapIndexed' call
+  // Inline function 'kotlin.collections.mapIndexedTo' call
+  var destination = ArrayList$ArrayList_init_$Create$_0(collectionSizeOrDefault(units, 10));
+  var index_0 = 0;
+  var _iterator__ex2g4s = units.f();
+  while (_iterator__ex2g4s.g()) {
+    var item = _iterator__ex2g4s.h();
+    var _unary__edvuaz = index_0;
+    index_0 = _unary__edvuaz + 1 | 0;
+    var offset = checkIndexOverflow(_unary__edvuaz);
+    var tmp$ret$2 = new RichText(VOID, palette.j(EffectFrames$instance.ed(index, offset, palette.i())), listOf(item));
+    destination.e(tmp$ret$2);
+  }
+  return new RichText(VOID, VOID, destination);
 };
 function typewriter_0(content, stepMillis) {
   return new Animation(typewriter(content, millis(stepMillis)));
@@ -6859,26 +6895,26 @@ function gradient_0(content, stepMillis, colors) {
   return new Animation(gradient(content, millis(stepMillis), colors));
 }
 function Animation(definition) {
-  this.cd_1 = definition;
+  this.gd_1 = definition;
 }
 protoOf(Animation).prepare = function () {
-  this.cd_1.nb();
+  this.gd_1.nb();
   return this;
 };
 protoOf(Animation).frameAt = function (elapsedMillis) {
-  return Frame$Frame_init_$Create$(this.cd_1.ob(millis(elapsedMillis)));
+  return Frame$Frame_init_$Create$(this.gd_1.ob(millis(elapsedMillis)));
 };
 protoOf(Animation).startAt = function (startMillis) {
-  return new Playback(this.cd_1.pb(millis(startMillis)));
+  return new Playback(this.gd_1.pb(millis(startMillis)));
 };
 function Playback(instance) {
-  this.dd_1 = instance;
+  this.hd_1 = instance;
 }
 protoOf(Playback).frameAt = function (nowMillis) {
-  return Frame$Frame_init_$Create$(this.dd_1.ob(millis(nowMillis)));
+  return Frame$Frame_init_$Create$(this.hd_1.ob(millis(nowMillis)));
 };
 protoOf(Playback).close = function () {
-  return this.dd_1.sb();
+  return this.hd_1.sb();
 };
 function Frame$Frame_init_$Init$(frame, $this) {
   var tmp0_safe_receiver = frame.lb_1;
@@ -6892,38 +6928,38 @@ function Frame(content, remainingMillis) {
   this.content = content;
   this.remainingMillis = remainingMillis;
 }
-protoOf(Frame).ed = function () {
+protoOf(Frame).id = function () {
   return this.content;
 };
-protoOf(Frame).fd = function () {
+protoOf(Frame).jd = function () {
   return this.remainingMillis;
 };
 function AnimationEngine_0() {
-  this.gd_1 = AnimationEngine$AnimationEngine_init_$Create$();
+  this.kd_1 = AnimationEngine$AnimationEngine_init_$Create$();
 }
-protoOf(AnimationEngine_0).hd = function () {
-  return this.gd_1;
+protoOf(AnimationEngine_0).ld = function () {
+  return this.kd_1;
 };
 protoOf(AnimationEngine_0).owner = function () {
-  return new AnimationOwner(this.gd_1.nc());
+  return new AnimationOwner(this.kd_1.nc());
 };
 protoOf(AnimationEngine_0).define = function (name, content, stepMillis) {
-  return new Animation(this.gd_1.pc(name, content, millis(stepMillis)));
+  return new Animation(this.kd_1.pc(name, content, millis(stepMillis)));
 };
 protoOf(AnimationEngine_0).find = function (point, name) {
-  return this.gd_1.oc(point, name);
+  return this.kd_1.oc(point, name);
 };
 protoOf(AnimationEngine_0).close = function () {
-  return this.gd_1.sb();
+  return this.kd_1.sb();
 };
 function AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0(function_0) {
-  this.id_1 = function_0;
+  this.md_1 = function_0;
 }
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0).ob = function (elapsedMillis) {
-  return this.id_1(elapsedMillis);
+  return this.md_1(elapsedMillis);
 };
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0).v1 = function () {
-  return this.id_1;
+  return this.md_1;
 };
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0).equals = function (other) {
   var tmp;
@@ -6944,13 +6980,13 @@ protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_PreparedAnim
   return hashCode_0(this.v1());
 };
 function AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationCompiler$0(function_0) {
-  this.jd_1 = function_0;
+  this.nd_1 = function_0;
 }
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationCompiler$0).nb = function () {
-  return this.jd_1();
+  return this.nd_1();
 };
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationCompiler$0).v1 = function () {
-  return this.jd_1;
+  return this.nd_1;
 };
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationCompiler$0).equals = function (other) {
   var tmp;
@@ -6971,13 +7007,13 @@ protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationCom
   return hashCode_0(this.v1());
 };
 function AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationEffect$0(function_0) {
-  this.kd_1 = function_0;
+  this.od_1 = function_0;
 }
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationEffect$0).mc = function (content, stepMillis) {
-  return this.kd_1(content, stepMillis);
+  return this.od_1(content, stepMillis);
 };
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationEffect$0).v1 = function () {
-  return this.kd_1;
+  return this.od_1;
 };
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationEffect$0).equals = function (other) {
   var tmp;
@@ -7018,12 +7054,12 @@ function AnimationOwner$AnimationOwner$effect$lambda($prepare) {
   };
 }
 function AnimationOwner(owner) {
-  this.ld_1 = owner;
+  this.pd_1 = owner;
 }
-protoOf(AnimationOwner).md = function (id, prepare, aliases) {
+protoOf(AnimationOwner).qd = function (id, prepare, aliases) {
   var tmp = AnimationOwner$AnimationOwner$effect$lambda(prepare);
   var effect = new AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_AnimationEffect$0(tmp);
-  this.ld_1.dc(id, effect, aliases.slice());
+  this.pd_1.dc(id, effect, aliases.slice());
 };
 protoOf(AnimationOwner).effect = function (id, prepare, aliases, $super) {
   var tmp;
@@ -7036,15 +7072,15 @@ protoOf(AnimationOwner).effect = function (id, prepare, aliases, $super) {
   aliases = tmp;
   var tmp_0;
   if ($super === VOID) {
-    this.md(id, prepare, aliases);
+    this.qd(id, prepare, aliases);
     tmp_0 = Unit$instance;
   } else {
-    tmp_0 = $super.md.call(this, id, prepare, aliases);
+    tmp_0 = $super.qd.call(this, id, prepare, aliases);
   }
   return tmp_0;
 };
-protoOf(AnimationOwner).nd = function (point, id, provider, aliases) {
-  this.ld_1.ec(point, id, provider, aliases.slice());
+protoOf(AnimationOwner).rd = function (point, id, provider, aliases) {
+  this.pd_1.ec(point, id, provider, aliases.slice());
 };
 protoOf(AnimationOwner).register = function (point, id, provider, aliases, $super) {
   var tmp;
@@ -7057,15 +7093,15 @@ protoOf(AnimationOwner).register = function (point, id, provider, aliases, $supe
   aliases = tmp;
   var tmp_0;
   if ($super === VOID) {
-    this.nd(point, id, provider, aliases);
+    this.rd(point, id, provider, aliases);
     tmp_0 = Unit$instance;
   } else {
-    tmp_0 = $super.nd.call(this, point, id, provider, aliases);
+    tmp_0 = $super.rd.call(this, point, id, provider, aliases);
   }
   return tmp_0;
 };
 protoOf(AnimationOwner).close = function () {
-  return this.ld_1.sb();
+  return this.pd_1.sb();
 };
 function millis(_this__u8e3s4) {
   var tmp = ensureNotNull(Number.isSafeInteger(_this__u8e3s4));
@@ -7079,9 +7115,9 @@ function millis(_this__u8e3s4) {
 function Content() {
 }
 function Playback$Watch$sample($this) {
-  if (equalsLong($this.ud_1.qd_1, $this.ae_1.ie_1)) {
+  if (equalsLong($this.yd_1.ud_1, $this.ee_1.me_1)) {
     // Inline function 'kotlin.checkNotNull' call
-    var tmp0 = $this.ud_1.rd_1;
+    var tmp0 = $this.yd_1.vd_1;
     var tmp$ret$1;
     $l$block: {
       // Inline function 'kotlin.checkNotNull' call
@@ -7097,24 +7133,24 @@ function Playback$Watch$sample($this) {
   }
   // Inline function 'kotlin.collections.mutableSetOf' call
   var current = LinkedHashSet$LinkedHashSet_init_$Create$();
-  $this.wd_1 = current;
-  var tmp = Playback$Watch$Playback$Watch$sample$lambda($this, $this.ae_1, current);
-  var inputs = $this.ae_1.be_1.eb(new Playback$Watch$sam$dev_tarkan_titlemanager_engine_placeholder_Lookup$0(tmp));
-  var frame = $this.td_1.u8_1.od(subtract($this.ae_1.ie_1, $this.td_1.v8_1), inputs);
-  if ($this.wd_1.k()) {
-    $this.ud_1.qd_1 = $this.ae_1.ie_1;
-    $this.ud_1.rd_1 = frame;
+  $this.ae_1 = current;
+  var tmp = Playback$Watch$Playback$Watch$sample$lambda($this, $this.ee_1, current);
+  var inputs = $this.ee_1.fe_1.eb(new Playback$Watch$sam$dev_tarkan_titlemanager_engine_placeholder_Lookup$0(tmp));
+  var frame = $this.xd_1.u8_1.sd(subtract($this.ee_1.me_1, $this.xd_1.v8_1), inputs);
+  if ($this.ae_1.k()) {
+    $this.yd_1.ud_1 = $this.ee_1.me_1;
+    $this.yd_1.vd_1 = frame;
   }
   return frame;
 }
 function Playback$Watch$sam$dev_tarkan_titlemanager_engine_placeholder_Lookup$0(function_0) {
-  this.je_1 = function_0;
+  this.ne_1 = function_0;
 }
 protoOf(Playback$Watch$sam$dev_tarkan_titlemanager_engine_placeholder_Lookup$0).ab = function (request, provider) {
-  return this.je_1(request, provider);
+  return this.ne_1(request, provider);
 };
 protoOf(Playback$Watch$sam$dev_tarkan_titlemanager_engine_placeholder_Lookup$0).v1 = function () {
-  return this.je_1;
+  return this.ne_1;
 };
 protoOf(Playback$Watch$sam$dev_tarkan_titlemanager_engine_placeholder_Lookup$0).equals = function (other) {
   var tmp;
@@ -7136,15 +7172,15 @@ protoOf(Playback$Watch$sam$dev_tarkan_titlemanager_engine_placeholder_Lookup$0).
 };
 function Playback$Watch$Playback$Watch$sample$lambda(this$0, this$1, $current) {
   return function (request, provider) {
-    var input = to(this$0.sd_1, request);
+    var input = to(this$0.wd_1, request);
     // Inline function 'kotlin.collections.getOrPut' call
-    var this_0 = this$1.ee_1;
+    var this_0 = this$1.ie_1;
     var value = this_0.m1(input);
     var tmp;
     if (value == null) {
       // Inline function 'kotlin.apply' call
       var this_1 = new Playback$Source(this$1, input, provider);
-      this_1.qe();
+      this_1.ue();
       var answer = this_1;
       this_0.k3(input, answer);
       tmp = answer;
@@ -7153,8 +7189,8 @@ function Playback$Watch$Playback$Watch$sample$lambda(this$0, this$1, $current) {
     }
     var source = tmp;
     $current.e(source);
-    source.me_1.e(this$0);
-    return source.oe_1;
+    source.qe_1.e(this$0);
+    return source.se_1;
   };
 }
 function Playback$deliver($this, pending, errors) {
@@ -7164,13 +7200,13 @@ function Playback$deliver($this, pending, errors) {
     var watch = _iterator__ex2g4s.h();
     // Inline function 'dev.tarkan.titlemanager.engine.playback.Playback$Errors.attempt' call
     try {
-      watch.re();
+      watch.ve();
     } catch ($p) {
       if ($p instanceof Exception) {
         var error = $p;
-        var first = errors.se_1;
+        var first = errors.we_1;
         if (first == null)
-          errors.se_1 = error;
+          errors.we_1 = error;
         else {
           addSuppressed(first, error);
         }
@@ -7179,7 +7215,7 @@ function Playback$deliver($this, pending, errors) {
       }
     }
   }
-  var tmp0_safe_receiver = errors.se_1;
+  var tmp0_safe_receiver = errors.we_1;
   if (tmp0_safe_receiver == null)
     null;
   else {
@@ -7188,7 +7224,7 @@ function Playback$deliver($this, pending, errors) {
   }
 }
 function Playback$Errors() {
-  this.se_1 = null;
+  this.we_1 = null;
 }
 function Playback$deadline($this, delay) {
   var tmp;
@@ -7197,7 +7233,7 @@ function Playback$deadline($this, delay) {
   } else {
     // Inline function 'kotlin.takeIf' call
     var tmp_0;
-    if (compare(delay, subtract(new Long(-1, 2147483647), $this.ie_1)) <= 0) {
+    if (compare(delay, subtract(new Long(-1, 2147483647), $this.me_1)) <= 0) {
       tmp_0 = delay;
     } else {
       tmp_0 = null;
@@ -7205,50 +7241,50 @@ function Playback$deadline($this, delay) {
     tmp = tmp_0;
   }
   var tmp1_safe_receiver = tmp;
-  return tmp1_safe_receiver == null ? null : add(tmp1_safe_receiver, $this.ie_1);
+  return tmp1_safe_receiver == null ? null : add(tmp1_safe_receiver, $this.me_1);
 }
 function Playback$Source($outer, key, provider) {
-  this.pe_1 = $outer;
-  this.ke_1 = key;
-  this.le_1 = provider;
+  this.te_1 = $outer;
+  this.oe_1 = key;
+  this.pe_1 = provider;
   // Inline function 'kotlin.collections.mutableSetOf' call
-  this.me_1 = LinkedHashSet$LinkedHashSet_init_$Create$();
-  this.ne_1 = null;
-  this.oe_1 = null;
+  this.qe_1 = LinkedHashSet$LinkedHashSet_init_$Create$();
+  this.re_1 = null;
+  this.se_1 = null;
 }
-protoOf(Playback$Source).qe = function () {
-  var _destruct__k2r9zo = this.ke_1;
+protoOf(Playback$Source).ue = function () {
+  var _destruct__k2r9zo = this.oe_1;
   var recipient = _destruct__k2r9zo.w8();
   var request = _destruct__k2r9zo.x8();
-  var interval = this.pe_1.ce_1.te(recipient, request);
+  var interval = this.te_1.ge_1.xe(recipient, request);
   // Inline function 'kotlin.require' call
   if (!(interval == null || compare(interval, new Long(0, 0)) > 0)) {
     var message = 'A refresh interval must be positive.';
     throw IllegalArgumentException$IllegalArgumentException_init_$Create$_0(toString_1(message));
   }
-  var tmp0_safe_receiver = this.le_1;
+  var tmp0_safe_receiver = this.pe_1;
   var next = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.za(recipient, request.argument);
-  this.ne_1 = Playback$deadline(this.pe_1, interval);
-  if (this.ne_1 == null)
-    this.pe_1.he_1.b2(this);
+  this.re_1 = Playback$deadline(this.te_1, interval);
+  if (this.re_1 == null)
+    this.te_1.le_1.b2(this);
   else
-    this.pe_1.he_1.e(this);
-  var changed = !equals(next, this.oe_1);
-  this.oe_1 = next;
+    this.te_1.le_1.e(this);
+  var changed = !equals(next, this.se_1);
+  this.se_1 = next;
   return changed;
 };
-protoOf(Playback$Source).ue = function (watch) {
-  this.me_1.b2(watch);
-  if (this.me_1.k()) {
-    this.pe_1.he_1.b2(this);
-    this.pe_1.ee_1.l3(this.ke_1);
+protoOf(Playback$Source).ye = function (watch) {
+  this.qe_1.b2(watch);
+  if (this.qe_1.k()) {
+    this.te_1.le_1.b2(this);
+    this.te_1.ie_1.l3(this.oe_1);
   }
 };
 function Playback$Handle(active) {
-  this.ve_1 = active;
+  this.ze_1 = active;
 }
 protoOf(Playback$Handle).sb = function () {
-  var tmp0_safe_receiver = this.ve_1;
+  var tmp0_safe_receiver = this.ze_1;
   if (tmp0_safe_receiver == null)
     null;
   else {
@@ -7256,36 +7292,36 @@ protoOf(Playback$Handle).sb = function () {
   }
 };
 function Playback$Timeline() {
-  this.pd_1 = 0;
-  this.qd_1 = new Long(-1, -1);
-  this.rd_1 = null;
+  this.td_1 = 0;
+  this.ud_1 = new Long(-1, -1);
+  this.vd_1 = null;
 }
 function Playback$Watch($outer, recipient, key, timeline, observer) {
-  this.ae_1 = $outer;
-  this.sd_1 = recipient;
-  this.td_1 = key;
-  this.ud_1 = timeline;
-  this.vd_1 = observer;
-  this.wd_1 = emptySet();
-  this.xd_1 = null;
-  this.yd_1 = new Playback$Handle(this);
-  this.zd_1 = null;
+  this.ee_1 = $outer;
+  this.wd_1 = recipient;
+  this.xd_1 = key;
+  this.yd_1 = timeline;
+  this.zd_1 = observer;
+  this.ae_1 = emptySet();
+  this.be_1 = null;
+  this.ce_1 = new Playback$Handle(this);
+  this.de_1 = null;
 }
-protoOf(Playback$Watch).re = function () {
-  if (this.yd_1.ve_1 == null)
+protoOf(Playback$Watch).ve = function () {
+  if (this.ce_1.ze_1 == null)
     return Unit$instance;
-  var old = this.wd_1;
-  this.wd_1 = emptySet();
+  var old = this.ae_1;
+  this.ae_1 = emptySet();
   try {
     var frame = Playback$Watch$sample(this);
-    this.xd_1 = Playback$deadline(this.ae_1, frame.lb_1);
-    if (this.xd_1 == null)
-      this.ae_1.ge_1.b2(this);
+    this.be_1 = Playback$deadline(this.ee_1, frame.lb_1);
+    if (this.be_1 == null)
+      this.ee_1.ke_1.b2(this);
     else
-      this.ae_1.ge_1.e(this);
-    if (!equals(this.zd_1, frame.kb_1)) {
-      this.zd_1 = frame.kb_1;
-      this.vd_1.we(frame.kb_1);
+      this.ee_1.ke_1.e(this);
+    if (!equals(this.de_1, frame.kb_1)) {
+      this.de_1 = frame.kb_1;
+      this.zd_1.af(frame.kb_1);
     }
   } catch ($p) {
     if ($p instanceof Error) {
@@ -7300,52 +7336,52 @@ protoOf(Playback$Watch).re = function () {
     var _iterator__ex2g4s = old.f();
     while (_iterator__ex2g4s.g()) {
       var source = _iterator__ex2g4s.h();
-      if (!this.wd_1.p(source)) {
-        source.ue(this);
+      if (!this.ae_1.p(source)) {
+        source.ye(this);
       }
     }
   }
 };
 protoOf(Playback$Watch).sb = function () {
-  if (this.yd_1.ve_1 == null)
+  if (this.ce_1.ze_1 == null)
     return Unit$instance;
-  this.yd_1.ve_1 = null;
-  var watches = getValue(this.ae_1.de_1, this.sd_1);
+  this.ce_1.ze_1 = null;
+  var watches = getValue(this.ee_1.he_1, this.wd_1);
   watches.b2(this);
   if (watches.k()) {
-    this.ae_1.de_1.l3(this.sd_1);
+    this.ee_1.he_1.l3(this.wd_1);
   }
-  var _iterator__ex2g4s = this.wd_1.f();
+  var _iterator__ex2g4s = this.ae_1.f();
   while (_iterator__ex2g4s.g()) {
     var source = _iterator__ex2g4s.h();
-    source.ue(this);
+    source.ye(this);
   }
-  this.ae_1.ge_1.b2(this);
-  var _receiver__tnumb7 = this.ud_1;
-  _receiver__tnumb7.pd_1 = _receiver__tnumb7.pd_1 - 1 | 0;
-  if (_receiver__tnumb7.pd_1 === 0) {
-    this.ae_1.fe_1.l3(this.td_1);
+  this.ee_1.ke_1.b2(this);
+  var _receiver__tnumb7 = this.yd_1;
+  _receiver__tnumb7.td_1 = _receiver__tnumb7.td_1 - 1 | 0;
+  if (_receiver__tnumb7.td_1 === 0) {
+    this.ee_1.je_1.l3(this.xd_1);
   }
 };
 function Playback_0(registry, freshness) {
-  this.be_1 = registry;
-  this.ce_1 = freshness;
+  this.fe_1 = registry;
+  this.ge_1 = freshness;
   // Inline function 'kotlin.collections.mutableMapOf' call
-  this.de_1 = LinkedHashMap$LinkedHashMap_init_$Create$();
+  this.he_1 = LinkedHashMap$LinkedHashMap_init_$Create$();
   // Inline function 'kotlin.collections.mutableMapOf' call
-  this.ee_1 = LinkedHashMap$LinkedHashMap_init_$Create$();
+  this.ie_1 = LinkedHashMap$LinkedHashMap_init_$Create$();
   // Inline function 'kotlin.collections.mutableMapOf' call
-  this.fe_1 = LinkedHashMap$LinkedHashMap_init_$Create$();
+  this.je_1 = LinkedHashMap$LinkedHashMap_init_$Create$();
   // Inline function 'kotlin.collections.mutableSetOf' call
-  this.ge_1 = LinkedHashSet$LinkedHashSet_init_$Create$();
+  this.ke_1 = LinkedHashSet$LinkedHashSet_init_$Create$();
   // Inline function 'kotlin.collections.mutableSetOf' call
-  this.he_1 = LinkedHashSet$LinkedHashSet_init_$Create$();
-  this.ie_1 = new Long(0, 0);
+  this.le_1 = LinkedHashSet$LinkedHashSet_init_$Create$();
+  this.me_1 = new Long(0, 0);
 }
-protoOf(Playback_0).xe = function () {
-  if (this.ge_1.k() && this.he_1.k())
+protoOf(Playback_0).bf = function () {
+  if (this.ke_1.k() && this.le_1.k())
     return null;
-  var tmp0 = this.ge_1;
+  var tmp0 = this.ke_1;
   var tmp$ret$0;
   $l$block: {
     // Inline function 'kotlin.collections.minOfOrNull' call
@@ -7355,7 +7391,7 @@ protoOf(Playback_0).xe = function () {
       break $l$block;
     }
     // Inline function 'kotlin.checkNotNull' call
-    var tmp0_0 = iterator.h().xd_1;
+    var tmp0_0 = iterator.h().be_1;
     var tmp$ret$3;
     $l$block_0: {
       // Inline function 'kotlin.checkNotNull' call
@@ -7370,7 +7406,7 @@ protoOf(Playback_0).xe = function () {
     var minValue = tmp$ret$3;
     while (iterator.g()) {
       // Inline function 'kotlin.checkNotNull' call
-      var tmp0_1 = iterator.h().xd_1;
+      var tmp0_1 = iterator.h().be_1;
       var tmp$ret$7;
       $l$block_1: {
         // Inline function 'kotlin.checkNotNull' call
@@ -7390,7 +7426,7 @@ protoOf(Playback_0).xe = function () {
     tmp$ret$0 = minValue;
   }
   var frame = tmp$ret$0;
-  var tmp0_2 = this.he_1;
+  var tmp0_2 = this.le_1;
   var tmp$ret$9;
   $l$block_2: {
     // Inline function 'kotlin.collections.minOfOrNull' call
@@ -7400,7 +7436,7 @@ protoOf(Playback_0).xe = function () {
       break $l$block_2;
     }
     // Inline function 'kotlin.checkNotNull' call
-    var tmp0_3 = iterator_0.h().ne_1;
+    var tmp0_3 = iterator_0.h().re_1;
     var tmp$ret$12;
     $l$block_3: {
       // Inline function 'kotlin.checkNotNull' call
@@ -7415,7 +7451,7 @@ protoOf(Playback_0).xe = function () {
     var minValue_0 = tmp$ret$12;
     while (iterator_0.g()) {
       // Inline function 'kotlin.checkNotNull' call
-      var tmp0_4 = iterator_0.h().ne_1;
+      var tmp0_4 = iterator_0.h().re_1;
       var tmp$ret$16;
       $l$block_4: {
         // Inline function 'kotlin.checkNotNull' call
@@ -7440,10 +7476,10 @@ protoOf(Playback_0).xe = function () {
   var b = lookup == null ? new Long(-1, 2147483647) : lookup;
   return compare(tmp0_5, b) <= 0 ? tmp0_5 : b;
 };
-protoOf(Playback_0).ye = function (recipient, content, observer) {
-  var key = to(content, this.ie_1);
+protoOf(Playback_0).cf = function (recipient, content, observer) {
+  var key = to(content, this.me_1);
   // Inline function 'kotlin.collections.getOrPut' call
-  var this_0 = this.fe_1;
+  var this_0 = this.je_1;
   var value = this_0.m1(key);
   var tmp;
   if (value == null) {
@@ -7454,10 +7490,10 @@ protoOf(Playback_0).ye = function (recipient, content, observer) {
     tmp = value;
   }
   var timeline = tmp;
-  timeline.pd_1 = timeline.pd_1 + 1 | 0;
+  timeline.td_1 = timeline.td_1 + 1 | 0;
   var watch = new Playback$Watch(this, recipient, key, timeline, observer);
   // Inline function 'kotlin.collections.getOrPut' call
-  var this_1 = this.de_1;
+  var this_1 = this.he_1;
   var value_0 = this_1.m1(recipient);
   var tmp_0;
   if (value_0 == null) {
@@ -7469,11 +7505,11 @@ protoOf(Playback_0).ye = function (recipient, content, observer) {
     tmp_0 = value_0;
   }
   tmp_0.e(watch);
-  watch.re();
-  return watch.yd_1;
+  watch.ve();
+  return watch.ce_1;
 };
-protoOf(Playback_0).ze = function (recipient) {
-  var tmp0_safe_receiver = this.de_1.m1(recipient);
+protoOf(Playback_0).df = function (recipient) {
+  var tmp0_safe_receiver = this.he_1.m1(recipient);
   var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : toList(tmp0_safe_receiver);
   if (tmp1_safe_receiver == null)
     null;
@@ -7486,8 +7522,8 @@ protoOf(Playback_0).ze = function (recipient) {
     }
   }
 };
-protoOf(Playback_0).af = function (recipient, request) {
-  var tmp0_elvis_lhs = this.ee_1.m1(to(recipient, request));
+protoOf(Playback_0).ef = function (recipient, request) {
+  var tmp0_elvis_lhs = this.ie_1.m1(to(recipient, request));
   var tmp;
   if (tmp0_elvis_lhs == null) {
     return Unit$instance;
@@ -7495,30 +7531,30 @@ protoOf(Playback_0).af = function (recipient, request) {
     tmp = tmp0_elvis_lhs;
   }
   var source = tmp;
-  if (source.qe()) {
-    Playback$deliver(this, toList(source.me_1));
+  if (source.ue()) {
+    Playback$deliver(this, toList(source.qe_1));
   }
 };
-protoOf(Playback_0).bf = function (nowMillis) {
+protoOf(Playback_0).ff = function (nowMillis) {
   // Inline function 'kotlin.require' call
   // Inline function 'kotlin.require' call
-  if (!(compare(nowMillis, this.ie_1) >= 0)) {
+  if (!(compare(nowMillis, this.me_1) >= 0)) {
     var message = 'Failed requirement.';
     throw IllegalArgumentException$IllegalArgumentException_init_$Create$_0(toString_1(message));
   }
-  this.ie_1 = nowMillis;
-  if (this.ge_1.k() && this.he_1.k())
+  this.me_1 = nowMillis;
+  if (this.ke_1.k() && this.le_1.k())
     return Unit$instance;
-  if (this.he_1.k()) {
+  if (this.le_1.k()) {
     // Inline function 'kotlin.collections.filter' call
-    var tmp0 = this.ge_1;
+    var tmp0 = this.ke_1;
     // Inline function 'kotlin.collections.filterTo' call
     var destination = ArrayList$ArrayList_init_$Create$();
     var _iterator__ex2g4s = tmp0.f();
     while (_iterator__ex2g4s.g()) {
       var element = _iterator__ex2g4s.h();
       // Inline function 'kotlin.checkNotNull' call
-      var tmp0_0 = element.xd_1;
+      var tmp0_0 = element.be_1;
       var tmp$ret$7;
       $l$block: {
         // Inline function 'kotlin.checkNotNull' call
@@ -7531,13 +7567,13 @@ protoOf(Playback_0).bf = function (nowMillis) {
         }
       }
       var tmp$ret$6 = tmp$ret$7;
-      if (compare(tmp$ret$6, this.ie_1) <= 0) {
+      if (compare(tmp$ret$6, this.me_1) <= 0) {
         destination.e(element);
       }
     }
     return Playback$deliver(this, destination);
   }
-  var tmp0_1 = this.ge_1;
+  var tmp0_1 = this.ke_1;
   // Inline function 'kotlin.collections.mutableSetOf' call
   // Inline function 'kotlin.collections.filterTo' call
   var destination_0 = LinkedHashSet$LinkedHashSet_init_$Create$();
@@ -7545,7 +7581,7 @@ protoOf(Playback_0).bf = function (nowMillis) {
   while (_iterator__ex2g4s_0.g()) {
     var element_0 = _iterator__ex2g4s_0.h();
     // Inline function 'kotlin.checkNotNull' call
-    var tmp0_2 = element_0.xd_1;
+    var tmp0_2 = element_0.be_1;
     var tmp$ret$13;
     $l$block_0: {
       // Inline function 'kotlin.checkNotNull' call
@@ -7558,21 +7594,21 @@ protoOf(Playback_0).bf = function (nowMillis) {
       }
     }
     var tmp$ret$12 = tmp$ret$13;
-    if (compare(tmp$ret$12, this.ie_1) <= 0) {
+    if (compare(tmp$ret$12, this.me_1) <= 0) {
       destination_0.e(element_0);
     }
   }
   var pending = destination_0;
   var errors = new Playback$Errors();
   // Inline function 'kotlin.collections.filter' call
-  var tmp0_3 = this.he_1;
+  var tmp0_3 = this.le_1;
   // Inline function 'kotlin.collections.filterTo' call
   var destination_1 = ArrayList$ArrayList_init_$Create$();
   var _iterator__ex2g4s_1 = tmp0_3.f();
   while (_iterator__ex2g4s_1.g()) {
     var element_1 = _iterator__ex2g4s_1.h();
     // Inline function 'kotlin.checkNotNull' call
-    var tmp0_4 = element_1.ne_1;
+    var tmp0_4 = element_1.re_1;
     var tmp$ret$19;
     $l$block_1: {
       // Inline function 'kotlin.checkNotNull' call
@@ -7585,7 +7621,7 @@ protoOf(Playback_0).bf = function (nowMillis) {
       }
     }
     var tmp$ret$18 = tmp$ret$19;
-    if (compare(tmp$ret$18, this.ie_1) <= 0) {
+    if (compare(tmp$ret$18, this.me_1) <= 0) {
       destination_1.e(element_1);
     }
   }
@@ -7594,15 +7630,15 @@ protoOf(Playback_0).bf = function (nowMillis) {
     var source = _iterator__ex2g4s_2.h();
     // Inline function 'dev.tarkan.titlemanager.engine.playback.Playback$Errors.attempt' call
     try {
-      if (source.qe()) {
-        pending.o(source.me_1);
+      if (source.ue()) {
+        pending.o(source.qe_1);
       }
     } catch ($p) {
       if ($p instanceof Exception) {
         var error = $p;
-        var first = errors.se_1;
+        var first = errors.we_1;
         if (first == null)
-          errors.se_1 = error;
+          errors.we_1 = error;
         else {
           addSuppressed(first, error);
         }
@@ -7618,13 +7654,13 @@ function Freshness() {
 function Observer() {
 }
 function BrowserContent$sam$dev_tarkan_titlemanager_engine_playback_Content$0(function_0) {
-  this.cf_1 = function_0;
+  this.gf_1 = function_0;
 }
-protoOf(BrowserContent$sam$dev_tarkan_titlemanager_engine_playback_Content$0).od = function (elapsedMillis, inputs) {
-  return this.cf_1(elapsedMillis, inputs);
+protoOf(BrowserContent$sam$dev_tarkan_titlemanager_engine_playback_Content$0).sd = function (elapsedMillis, inputs) {
+  return this.gf_1(elapsedMillis, inputs);
 };
 protoOf(BrowserContent$sam$dev_tarkan_titlemanager_engine_playback_Content$0).v1 = function () {
-  return this.cf_1;
+  return this.gf_1;
 };
 protoOf(BrowserContent$sam$dev_tarkan_titlemanager_engine_playback_Content$0).equals = function (other) {
   var tmp;
@@ -7655,28 +7691,28 @@ function BrowserContent$BrowserContent$definition$lambda(this$0) {
 function Content_0(frameAt) {
   this.frameAt = frameAt;
   var tmp = BrowserContent$BrowserContent$definition$lambda(this);
-  this.df_1 = new BrowserContent$sam$dev_tarkan_titlemanager_engine_playback_Content$0(tmp);
+  this.hf_1 = new BrowserContent$sam$dev_tarkan_titlemanager_engine_playback_Content$0(tmp);
 }
-protoOf(Content_0).ef = function () {
+protoOf(Content_0).if = function () {
   return this.frameAt;
 };
-protoOf(Content_0).ff = function () {
-  return this.df_1;
+protoOf(Content_0).jf = function () {
+  return this.hf_1;
 };
 function Subscription(watch) {
-  this.gf_1 = watch;
+  this.kf_1 = watch;
 }
 protoOf(Subscription).close = function () {
-  return this.gf_1.sb();
+  return this.kf_1.sb();
 };
 function ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0(function_0) {
-  this.hf_1 = function_0;
+  this.lf_1 = function_0;
 }
-protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0).te = function (recipient, request) {
-  return this.hf_1(recipient, request);
+protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0).xe = function (recipient, request) {
+  return this.lf_1(recipient, request);
 };
 protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0).v1 = function () {
-  return this.hf_1;
+  return this.lf_1;
 };
 protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0).equals = function (other) {
   var tmp;
@@ -7697,13 +7733,13 @@ protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0
   return hashCode_0(this.v1());
 };
 function ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Observer$0(function_0) {
-  this.if_1 = function_0;
+  this.mf_1 = function_0;
 }
-protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).we = function (content) {
-  return this.if_1(content);
+protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).af = function (content) {
+  return this.mf_1(content);
 };
 protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).v1 = function () {
-  return this.if_1;
+  return this.mf_1;
 };
 protoOf(ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).equals = function (other) {
   var tmp;
@@ -7731,26 +7767,26 @@ function ReactivePlayback$ReactivePlayback$playback$lambda($freshness) {
 }
 function ReactivePlayback(registry, freshness) {
   var tmp = ReactivePlayback$ReactivePlayback$playback$lambda(freshness);
-  this.jf_1 = new Playback_0(registry.gb_1, new ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0(tmp));
+  this.nf_1 = new Playback_0(registry.gb_1, new ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Freshness$0(tmp));
 }
-protoOf(ReactivePlayback).kf = function () {
-  return this.jf_1;
+protoOf(ReactivePlayback).of = function () {
+  return this.nf_1;
 };
-protoOf(ReactivePlayback).xe = function () {
-  var tmp0_safe_receiver = this.jf_1.xe();
+protoOf(ReactivePlayback).bf = function () {
+  var tmp0_safe_receiver = this.nf_1.bf();
   return tmp0_safe_receiver == null ? null : toNumber(tmp0_safe_receiver);
 };
 protoOf(ReactivePlayback).watch = function (recipient, content, observer) {
-  return new Subscription(this.jf_1.ye(recipient, content.df_1, new ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Observer$0(observer)));
+  return new Subscription(this.nf_1.cf(recipient, content.hf_1, new ReactivePlayback$sam$dev_tarkan_titlemanager_engine_playback_Observer$0(observer)));
 };
 protoOf(ReactivePlayback).changed = function (recipient, request) {
-  return this.jf_1.af(recipient, request);
+  return this.nf_1.ef(recipient, request);
 };
 protoOf(ReactivePlayback).advanceTo = function (nowMillis) {
-  return this.jf_1.bf(millis_0(nowMillis));
+  return this.nf_1.ff(millis_0(nowMillis));
 };
 protoOf(ReactivePlayback).disconnect = function (recipient) {
-  return this.jf_1.ze(recipient);
+  return this.nf_1.df(recipient);
 };
 function millis_0(_this__u8e3s4) {
   var tmp = ensureNotNull(Number.isSafeInteger(_this__u8e3s4));
@@ -7781,38 +7817,38 @@ function SidebarRow(text, score, value, custom) {
 protoOf(SidebarRow).ba = function () {
   return this.text;
 };
-protoOf(SidebarRow).lf = function () {
+protoOf(SidebarRow).pf = function () {
   return this.score;
 };
 protoOf(SidebarRow).j1 = function () {
   return this.value;
 };
-protoOf(SidebarRow).mf = function () {
+protoOf(SidebarRow).qf = function () {
   return this.custom;
 };
 function SidebarState(heading, rows, customValues, warning) {
   this.heading = heading;
-  this.nf_1 = rows;
+  this.rf_1 = rows;
   this.customValues = customValues;
   this.warning = warning;
 }
-protoOf(SidebarState).of = function () {
+protoOf(SidebarState).sf = function () {
   return this.heading;
 };
-protoOf(SidebarState).pf = function () {
-  return this.nf_1;
+protoOf(SidebarState).tf = function () {
+  return this.rf_1;
 };
-protoOf(SidebarState).qf = function () {
+protoOf(SidebarState).uf = function () {
   return this.customValues;
 };
-protoOf(SidebarState).rf = function () {
+protoOf(SidebarState).vf = function () {
   return this.warning;
 };
-protoOf(SidebarState).sf = function () {
-  return this.nf_1.i();
+protoOf(SidebarState).wf = function () {
+  return this.rf_1.i();
 };
 protoOf(SidebarState).row = function (index) {
-  return this.nf_1.j(index);
+  return this.rf_1.j(index);
 };
 function literal(text) {
   _init_properties_SidebarDefinition_kt__ip7n37();
@@ -7825,23 +7861,23 @@ function literal_0(text) {
   return literal(new RichText(text));
 }
 function SidebarLine(text, value, showScore, scoreStyle, fallback) {
-  this.tf_1 = text;
-  this.uf_1 = value;
-  this.vf_1 = showScore;
-  this.wf_1 = scoreStyle;
-  this.xf_1 = fallback;
+  this.xf_1 = text;
+  this.yf_1 = value;
+  this.zf_1 = showScore;
+  this.ag_1 = scoreStyle;
+  this.bg_1 = fallback;
 }
 var SidebarDefinition$Companion$instance;
 var SidebarDefinition$static_init_state;
 function SidebarDefinition$_get_modern__7glorl($this) {
-  var tmp0 = $this.cg_1;
+  var tmp0 = $this.gg_1;
   var tmp = KProperty1;
   // Inline function 'kotlin.getValue' call
   getPropertyCallableRef('modern', 1, tmp, SidebarDefinition$SidebarDefinition$_get_modern_$ref_lkywit(), null);
   return tmp0.j1();
 }
 function SidebarDefinition$_get_basic__s34w0i($this) {
-  var tmp0 = $this.dg_1;
+  var tmp0 = $this.hg_1;
   var tmp = KProperty1;
   // Inline function 'kotlin.getValue' call
   getPropertyCallableRef('basic', 1, tmp, SidebarDefinition$SidebarDefinition$_get_basic_$ref_lm2y3s(), null);
@@ -7851,7 +7887,7 @@ function SidebarDefinition$prepare($this, customValues) {
   // Inline function 'kotlin.collections.mutableSetOf' call
   var warnings = LinkedHashSet$LinkedHashSet_init_$Create$();
   // Inline function 'kotlin.collections.mapIndexed' call
-  var this_0 = $this.zf_1;
+  var this_0 = $this.dg_1;
   // Inline function 'kotlin.collections.mapIndexedTo' call
   var destination = ArrayList$ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var index = 0;
@@ -7861,22 +7897,22 @@ function SidebarDefinition$prepare($this, customValues) {
     var _unary__edvuaz = index;
     index = _unary__edvuaz + 1 | 0;
     var index_0 = checkIndexOverflow(_unary__edvuaz);
-    var score = get_lastIndex($this.zf_1) - index_0 | 0;
-    var tmp0_elvis_lhs = item.vf_1;
-    var show = tmp0_elvis_lhs == null ? $this.ag_1 : tmp0_elvis_lhs;
-    var tmp1_elvis_lhs = item.wf_1;
-    var style = tmp1_elvis_lhs == null ? $this.bg_1 : tmp1_elvis_lhs;
-    var custom = !(item.uf_1 == null) && customValues;
-    var fallback = !customValues && !(item.uf_1 == null);
+    var score = get_lastIndex($this.dg_1) - index_0 | 0;
+    var tmp0_elvis_lhs = item.zf_1;
+    var show = tmp0_elvis_lhs == null ? $this.eg_1 : tmp0_elvis_lhs;
+    var tmp1_elvis_lhs = item.ag_1;
+    var style = tmp1_elvis_lhs == null ? $this.fg_1 : tmp1_elvis_lhs;
+    var custom = !(item.yf_1 == null) && customValues;
+    var fallback = !customValues && !(item.yf_1 == null);
     if (!customValues) {
       SidebarDefinition$reportFallback($this, warnings, fallback, show, style);
     }
     var numeric = custom || (customValues && !show) ? null : customValues && !(style == null) ? new RichText(score.toString(), style) : new RichText(score.toString());
     var tmp;
-    if (fallback && !(item.xf_1 == null)) {
-      tmp = new SidebarRowPlan(item.xf_1, null, score, numeric, false);
+    if (fallback && !(item.bg_1 == null)) {
+      tmp = new SidebarRowPlan(item.bg_1, null, score, numeric, false);
     } else {
-      tmp = new SidebarRowPlan(item.tf_1, item.uf_1, score, numeric, custom);
+      tmp = new SidebarRowPlan(item.xf_1, item.yf_1, score, numeric, custom);
     }
     var tmp$ret$3 = tmp;
     destination.e(tmp$ret$3);
@@ -7891,7 +7927,7 @@ function SidebarDefinition$prepare($this, customValues) {
     tmp_0 = null;
   }
   var tmp0_safe_receiver = tmp_0;
-  return new SidebarLayout($this.yf_1, plans, customValues, tmp0_safe_receiver == null ? null : joinToString_0(tmp0_safe_receiver, ' '));
+  return new SidebarLayout($this.cg_1, plans, customValues, tmp0_safe_receiver == null ? null : joinToString_0(tmp0_safe_receiver, ' '));
 }
 function SidebarDefinition$reportFallback($this, $receiver, inline, show, style) {
   if (inline) {
@@ -7905,58 +7941,58 @@ function SidebarDefinition$reportFallback($this, $receiver, inline, show, style)
   }
 }
 function SidebarDefinition$Builder(legacy) {
-  this.eg_1 = legacy;
-  this.fg_1 = literal_0('');
+  this.ig_1 = legacy;
+  this.jg_1 = literal_0('');
   // Inline function 'kotlin.collections.mutableListOf' call
-  this.gg_1 = ArrayList$ArrayList_init_$Create$();
-  this.hg_1 = this.eg_1;
-  this.ig_1 = null;
+  this.kg_1 = ArrayList$ArrayList_init_$Create$();
+  this.lg_1 = this.ig_1;
+  this.mg_1 = null;
 }
-protoOf(SidebarDefinition$Builder).jg = function (text) {
+protoOf(SidebarDefinition$Builder).ng = function (text) {
   // Inline function 'kotlin.apply' call
-  this.fg_1 = text;
+  this.jg_1 = text;
   return this;
 };
-protoOf(SidebarDefinition$Builder).kg = function (show) {
+protoOf(SidebarDefinition$Builder).og = function (show) {
   // Inline function 'kotlin.apply' call
-  this.hg_1 = show;
+  this.lg_1 = show;
   return this;
 };
-protoOf(SidebarDefinition$Builder).lg = function (style) {
+protoOf(SidebarDefinition$Builder).pg = function (style) {
   // Inline function 'kotlin.apply' call
-  this.ig_1 = style;
+  this.mg_1 = style;
   return this;
 };
-protoOf(SidebarDefinition$Builder).mg = function (line) {
+protoOf(SidebarDefinition$Builder).qg = function (line) {
   // Inline function 'kotlin.apply' call
-  this.gg_1.e(line);
+  this.kg_1.e(line);
   return this;
 };
-protoOf(SidebarDefinition$Builder).ng = function () {
+protoOf(SidebarDefinition$Builder).rg = function () {
   // Inline function 'kotlin.require' call
-  if (!(this.gg_1.i() <= 15)) {
-    var message = 'Sidebars support at most ' + 15 + ' lines. Lines provided: ' + this.gg_1.i() + '.';
+  if (!(this.kg_1.i() <= 15)) {
+    var message = 'Sidebars support at most ' + 15 + ' lines. Lines provided: ' + this.kg_1.i() + '.';
     throw IllegalArgumentException$IllegalArgumentException_init_$Create$_0(toString_1(message));
   }
-  return new SidebarDefinition(this.fg_1, this.eg_1 ? reversed(this.gg_1) : toList(this.gg_1), this.hg_1, this.ig_1);
+  return new SidebarDefinition(this.jg_1, this.ig_1 ? reversed(this.kg_1) : toList(this.kg_1), this.lg_1, this.mg_1);
 };
 function SidebarDefinition$Companion() {
-  this.og_1 = 15;
+  this.sg_1 = 15;
 }
-protoOf(SidebarDefinition$Companion).pg = function () {
+protoOf(SidebarDefinition$Companion).tg = function () {
   return new SidebarDefinition$Builder(false);
 };
-protoOf(SidebarDefinition$Companion).qg = function () {
+protoOf(SidebarDefinition$Companion).ug = function () {
   return new SidebarDefinition$Builder(true);
 };
 function SidebarDefinition$sam$dev_tarkan_titlemanager_engine_playback_Observer$0(function_0) {
-  this.rg_1 = function_0;
+  this.vg_1 = function_0;
 }
-protoOf(SidebarDefinition$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).we = function (content) {
-  return this.rg_1(content);
+protoOf(SidebarDefinition$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).af = function (content) {
+  return this.vg_1(content);
 };
 protoOf(SidebarDefinition$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).v1 = function () {
-  return this.rg_1;
+  return this.vg_1;
 };
 protoOf(SidebarDefinition$sam$dev_tarkan_titlemanager_engine_playback_Observer$0).equals = function (other) {
   var tmp;
@@ -7998,7 +8034,7 @@ function SidebarDefinition$SidebarDefinition$_get_basic_$ref_lm2y3s() {
 }
 function SidebarDefinition$SidebarDefinition$frameAt$lambda($elapsedMillis, $inputs) {
   return function (it) {
-    return it.od($elapsedMillis, $inputs).kb_1;
+    return it.sd($elapsedMillis, $inputs).kb_1;
   };
 }
 function SidebarDefinition$SidebarDefinition$watch$bind$lambda($fields, $field, $changed, $instance, $listener) {
@@ -8008,7 +8044,7 @@ function SidebarDefinition$SidebarDefinition$watch$bind$lambda($fields, $field, 
     var key = $field;
     tmp0.k3(key, it);
     $changed.e($field);
-    $instance.vg($listener);
+    $instance.zg($listener);
     return Unit$instance;
   };
 }
@@ -8021,7 +8057,7 @@ function SidebarDefinition$getValue$ref(p0) {
 function SidebarDefinition$SidebarDefinition$watch$lambda($layout, $previous, $changed, $fields) {
   return function () {
     var tmp = $previous._v;
-    var state = $layout.ah(tmp, $changed, SidebarDefinition$getValue$ref($fields));
+    var state = $layout.eh(tmp, $changed, SidebarDefinition$getValue$ref($fields));
     $changed.e2();
     $previous._v = state;
     return state;
@@ -8033,28 +8069,28 @@ function SidebarDefinition$watch$bind(fields, $playback, $recipient, instance, c
   if ((isInterface(fields, KtMap) ? fields : THROW_CCE()).k1(field))
     return Unit$instance;
   var tmp = SidebarDefinition$SidebarDefinition$watch$bind$lambda(fields, field, changed, instance, $listener);
-  var handle = $playback.ye($recipient, field, new SidebarDefinition$sam$dev_tarkan_titlemanager_engine_playback_Observer$0(tmp));
-  instance.bh(handle);
+  var handle = $playback.cf($recipient, field, new SidebarDefinition$sam$dev_tarkan_titlemanager_engine_playback_Observer$0(tmp));
+  instance.fh(handle);
 }
 function SidebarDefinition(heading, lines, showScores, scoreStyle) {
-  this.yf_1 = heading;
-  this.zf_1 = lines;
-  this.ag_1 = showScores;
-  this.bg_1 = scoreStyle;
-  this.cg_1 = lazy(SidebarDefinition$SidebarDefinition$modern$delegate$lambda(this));
-  this.dg_1 = lazy(SidebarDefinition$SidebarDefinition$basic$delegate$lambda(this));
+  this.cg_1 = heading;
+  this.dg_1 = lines;
+  this.eg_1 = showScores;
+  this.fg_1 = scoreStyle;
+  this.gg_1 = lazy(SidebarDefinition$SidebarDefinition$modern$delegate$lambda(this));
+  this.hg_1 = lazy(SidebarDefinition$SidebarDefinition$basic$delegate$lambda(this));
 }
-protoOf(SidebarDefinition).ch = function (elapsedMillis, inputs, customValues) {
+protoOf(SidebarDefinition).gh = function (elapsedMillis, inputs, customValues) {
   // Inline function 'kotlin.require' call
   // Inline function 'kotlin.require' call
   if (!(compare(elapsedMillis, new Long(0, 0)) >= 0)) {
     var message = 'Failed requirement.';
     throw IllegalArgumentException$IllegalArgumentException_init_$Create$_0(toString_1(message));
   }
-  return this.dh(customValues).eh(VOID, VOID, SidebarDefinition$SidebarDefinition$frameAt$lambda(elapsedMillis, inputs));
+  return this.hh(customValues).ih(VOID, VOID, SidebarDefinition$SidebarDefinition$frameAt$lambda(elapsedMillis, inputs));
 };
-protoOf(SidebarDefinition).fh = function (playback, recipient, customValues, listener) {
-  var layout = this.dh(customValues);
+protoOf(SidebarDefinition).jh = function (playback, recipient, customValues, listener) {
+  var layout = this.hh(customValues);
   // Inline function 'kotlin.collections.mutableMapOf' call
   var fields = LinkedHashMap$LinkedHashMap_init_$Create$();
   // Inline function 'kotlin.collections.mutableSetOf' call
@@ -8062,16 +8098,16 @@ protoOf(SidebarDefinition).fh = function (playback, recipient, customValues, lis
   var previous = {_v: null};
   var instance = new SidebarInstance(SidebarDefinition$SidebarDefinition$watch$lambda(layout, previous, changed, fields));
   try {
-    SidebarDefinition$watch$bind(fields, playback, recipient, instance, changed, listener, layout.wg_1);
+    SidebarDefinition$watch$bind(fields, playback, recipient, instance, changed, listener, layout.ah_1);
     var inductionVariable = 0;
-    var last = layout.sf();
+    var last = layout.wf();
     if (inductionVariable < last)
       do {
         var index = inductionVariable;
         inductionVariable = inductionVariable + 1 | 0;
-        var plan = layout.gh(index);
-        SidebarDefinition$watch$bind(fields, playback, recipient, instance, changed, listener, plan.hh_1);
-        var tmp0_safe_receiver = plan.ih_1;
+        var plan = layout.kh(index);
+        SidebarDefinition$watch$bind(fields, playback, recipient, instance, changed, listener, plan.lh_1);
+        var tmp0_safe_receiver = plan.mh_1;
         if (tmp0_safe_receiver == null)
           null;
         else {
@@ -8091,58 +8127,58 @@ protoOf(SidebarDefinition).fh = function (playback, recipient, customValues, lis
   }
   return instance;
 };
-protoOf(SidebarDefinition).dh = function (customValues) {
+protoOf(SidebarDefinition).hh = function (customValues) {
   return customValues ? SidebarDefinition$_get_modern__7glorl(this) : SidebarDefinition$_get_basic__s34w0i(this);
 };
 function SidebarLayout(heading, plans, customValues, warning) {
-  this.wg_1 = heading;
-  this.xg_1 = plans;
-  this.yg_1 = customValues;
-  this.zg_1 = warning;
+  this.ah_1 = heading;
+  this.bh_1 = plans;
+  this.ch_1 = customValues;
+  this.dh_1 = warning;
 }
-protoOf(SidebarLayout).sf = function () {
-  return this.xg_1.i();
+protoOf(SidebarLayout).wf = function () {
+  return this.bh_1.i();
 };
-protoOf(SidebarLayout).gh = function (index) {
-  return this.xg_1.j(index);
+protoOf(SidebarLayout).kh = function (index) {
+  return this.bh_1.j(index);
 };
-protoOf(SidebarLayout).ah = function (previous, changed, read) {
+protoOf(SidebarLayout).eh = function (previous, changed, read) {
   // Inline function 'kotlin.collections.buildList' call
   // Inline function 'kotlin.collections.buildListInternal' call
   // Inline function 'kotlin.apply' call
   var this_0 = ArrayList$ArrayList_init_$Create$();
   // Inline function 'kotlin.collections.forEachIndexed' call
   var index = 0;
-  var _iterator__ex2g4s = this.xg_1.f();
+  var _iterator__ex2g4s = this.bh_1.f();
   while (_iterator__ex2g4s.g()) {
     var item = _iterator__ex2g4s.h();
     var _unary__edvuaz = index;
     index = _unary__edvuaz + 1 | 0;
     var index_0 = checkIndexOverflow(_unary__edvuaz);
-    if (previous == null || changed.p(item.hh_1) || contains(changed, item.ih_1)) {
-      this_0.e(item.mh(read));
+    if (previous == null || changed.p(item.lh_1) || contains(changed, item.mh_1)) {
+      this_0.e(item.qh(read));
     } else {
-      this_0.e(previous.nf_1.j(index_0));
+      this_0.e(previous.rf_1.j(index_0));
     }
   }
   var rows = this_0.s3();
-  return new SidebarState(read(this.wg_1), rows, this.yg_1, this.zg_1);
+  return new SidebarState(read(this.ah_1), rows, this.ch_1, this.dh_1);
 };
-protoOf(SidebarLayout).eh = function (previous, changed, read, $super) {
+protoOf(SidebarLayout).ih = function (previous, changed, read, $super) {
   previous = previous === VOID ? null : previous;
   changed = changed === VOID ? emptySet() : changed;
-  return $super === VOID ? this.ah(previous, changed, read) : $super.ah.call(this, previous, changed, read);
+  return $super === VOID ? this.eh(previous, changed, read) : $super.eh.call(this, previous, changed, read);
 };
 function SidebarRowPlan(text, value, score, numeric, custom) {
-  this.hh_1 = text;
-  this.ih_1 = value;
-  this.jh_1 = score;
-  this.kh_1 = numeric;
-  this.lh_1 = custom;
+  this.lh_1 = text;
+  this.mh_1 = value;
+  this.nh_1 = score;
+  this.oh_1 = numeric;
+  this.ph_1 = custom;
 }
-protoOf(SidebarRowPlan).mh = function (read) {
-  var label = read(this.hh_1);
-  var tmp0_safe_receiver = this.ih_1;
+protoOf(SidebarRowPlan).qh = function (read) {
+  var label = read(this.lh_1);
+  var tmp0_safe_receiver = this.mh_1;
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
@@ -8151,19 +8187,19 @@ protoOf(SidebarRowPlan).mh = function (read) {
     tmp = read(tmp0_safe_receiver);
   }
   var right = tmp;
-  if (this.lh_1)
-    return new SidebarRow(label, this.jh_1, right, true);
+  if (this.ph_1)
+    return new SidebarRow(label, this.nh_1, right, true);
   var left = right == null || equals(right, get_empty()) ? label : label.equals(get_empty()) ? right : new RichText(VOID, VOID, listOf_0([label, get_space(), right]));
-  return new SidebarRow(left, this.jh_1, this.kh_1, false);
+  return new SidebarRow(left, this.nh_1, this.oh_1, false);
 };
 function sam$dev_tarkan_titlemanager_engine_playback_Content$0(function_0) {
-  this.nh_1 = function_0;
+  this.rh_1 = function_0;
 }
-protoOf(sam$dev_tarkan_titlemanager_engine_playback_Content$0).od = function (elapsedMillis, inputs) {
-  return this.nh_1(elapsedMillis, inputs);
+protoOf(sam$dev_tarkan_titlemanager_engine_playback_Content$0).sd = function (elapsedMillis, inputs) {
+  return this.rh_1(elapsedMillis, inputs);
 };
 protoOf(sam$dev_tarkan_titlemanager_engine_playback_Content$0).v1 = function () {
-  return this.nh_1;
+  return this.rh_1;
 };
 protoOf(sam$dev_tarkan_titlemanager_engine_playback_Content$0).equals = function (other) {
   var tmp;
@@ -8208,16 +8244,16 @@ function _init_properties_SidebarDefinition_kt__ip7n37() {
 function SidebarListener() {
 }
 function SidebarInstance(sample) {
-  this.sg_1 = sample;
+  this.wg_1 = sample;
   // Inline function 'kotlin.collections.mutableListOf' call
-  this.tg_1 = ArrayList$ArrayList_init_$Create$();
-  this.ug_1 = null;
+  this.xg_1 = ArrayList$ArrayList_init_$Create$();
+  this.yg_1 = null;
 }
-protoOf(SidebarInstance).ph = function () {
-  var tmp0_elvis_lhs = this.ug_1;
+protoOf(SidebarInstance).th = function () {
+  var tmp0_elvis_lhs = this.yg_1;
   var tmp;
   if (tmp0_elvis_lhs == null) {
-    var tmp0 = this.sg_1;
+    var tmp0 = this.wg_1;
     var tmp$ret$0;
     $l$block: {
       // Inline function 'kotlin.checkNotNull' call
@@ -8231,42 +8267,42 @@ protoOf(SidebarInstance).ph = function () {
     }
     // Inline function 'kotlin.also' call
     var this_0 = tmp$ret$0();
-    this.ug_1 = this_0;
+    this.yg_1 = this_0;
     tmp = this_0;
   } else {
     tmp = tmp0_elvis_lhs;
   }
   return tmp;
 };
-protoOf(SidebarInstance).bh = function (subscription) {
-  this.tg_1.e(subscription);
+protoOf(SidebarInstance).fh = function (subscription) {
+  this.xg_1.e(subscription);
 };
-protoOf(SidebarInstance).vg = function (listener) {
-  if (this.ug_1 == null)
+protoOf(SidebarInstance).zg = function (listener) {
+  if (this.yg_1 == null)
     return Unit$instance;
-  this.ug_1 = null;
-  listener.oh();
+  this.yg_1 = null;
+  listener.sh();
 };
 protoOf(SidebarInstance).sb = function () {
-  this.sg_1 = null;
-  this.ug_1 = null;
+  this.wg_1 = null;
+  this.yg_1 = null;
   // Inline function 'kotlin.collections.forEach' call
-  var _iterator__ex2g4s = this.tg_1.f();
+  var _iterator__ex2g4s = this.xg_1.f();
   while (_iterator__ex2g4s.g()) {
     var element = _iterator__ex2g4s.h();
     element.sb();
   }
-  this.tg_1.e2();
+  this.xg_1.e2();
 };
 var Sidebars$static_init_state;
 function BrowserSidebar$sam$dev_tarkan_titlemanager_minecraft_hud_sidebar_SidebarListener$0(function_0) {
-  this.qh_1 = function_0;
+  this.uh_1 = function_0;
 }
-protoOf(BrowserSidebar$sam$dev_tarkan_titlemanager_minecraft_hud_sidebar_SidebarListener$0).oh = function () {
-  return this.qh_1();
+protoOf(BrowserSidebar$sam$dev_tarkan_titlemanager_minecraft_hud_sidebar_SidebarListener$0).sh = function () {
+  return this.uh_1();
 };
 protoOf(BrowserSidebar$sam$dev_tarkan_titlemanager_minecraft_hud_sidebar_SidebarListener$0).v1 = function () {
-  return this.qh_1;
+  return this.uh_1;
 };
 protoOf(BrowserSidebar$sam$dev_tarkan_titlemanager_minecraft_hud_sidebar_SidebarListener$0).equals = function (other) {
   var tmp;
@@ -8290,25 +8326,25 @@ function SidebarDefinition_0(heading, rows, legacy, showScores, scoreStyle) {
   legacy = legacy === VOID ? false : legacy;
   showScores = showScores === VOID ? legacy : showScores;
   scoreStyle = scoreStyle === VOID ? null : scoreStyle;
-  var builder = legacy ? SidebarDefinition$Companion$instance.qg() : SidebarDefinition$Companion$instance.pg();
-  builder.jg(heading.df_1).kg(showScores);
+  var builder = legacy ? SidebarDefinition$Companion$instance.ug() : SidebarDefinition$Companion$instance.tg();
+  builder.ng(heading.hf_1).og(showScores);
   if (!(scoreStyle == null)) {
-    builder.lg(scoreStyle);
+    builder.pg(scoreStyle);
   }
   var inductionVariable = 0;
   var last = rows.length;
   while (inductionVariable < last) {
     var row = rows[inductionVariable];
     inductionVariable = inductionVariable + 1 | 0;
-    var tmp = row.text.df_1;
+    var tmp = row.text.hf_1;
     var tmp0_safe_receiver = row.value;
-    var tmp_0 = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.df_1;
+    var tmp_0 = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.hf_1;
     var tmp_1 = row.showScore;
     var tmp_2 = row.scoreStyle;
     var tmp1_safe_receiver = row.fallback;
-    builder.mg(new SidebarLine(tmp, tmp_0, tmp_1, tmp_2, tmp1_safe_receiver == null ? null : tmp1_safe_receiver.df_1));
+    builder.qg(new SidebarLine(tmp, tmp_0, tmp_1, tmp_2, tmp1_safe_receiver == null ? null : tmp1_safe_receiver.hf_1));
   }
-  this.rh_1 = builder.ng();
+  this.vh_1 = builder.rg();
 }
 protoOf(SidebarDefinition_0).frameAt = function (elapsedMillis, inputs, customValues) {
   var tmp = ensureNotNull(Number.isSafeInteger(elapsedMillis));
@@ -8317,20 +8353,20 @@ protoOf(SidebarDefinition_0).frameAt = function (elapsedMillis, inputs, customVa
     var message = 'Use safe integer milliseconds.';
     throw IllegalArgumentException$IllegalArgumentException_init_$Create$_0(toString_1(message));
   }
-  return this.rh_1.ch(numberToLong(elapsedMillis), inputs, customValues);
+  return this.vh_1.gh(numberToLong(elapsedMillis), inputs, customValues);
 };
 protoOf(SidebarDefinition_0).watch = function (playback, recipient, customValues, changed) {
-  var instance = this.rh_1.fh(playback.jf_1, recipient, customValues, new BrowserSidebar$sam$dev_tarkan_titlemanager_minecraft_hud_sidebar_SidebarListener$0(changed));
+  var instance = this.vh_1.jh(playback.nf_1, recipient, customValues, new BrowserSidebar$sam$dev_tarkan_titlemanager_minecraft_hud_sidebar_SidebarListener$0(changed));
   return new SidebarInstance_0(instance);
 };
 function SidebarInstance_0(instance) {
-  this.sh_1 = instance;
+  this.wh_1 = instance;
 }
-protoOf(SidebarInstance_0).ph = function () {
-  return this.sh_1.ph();
+protoOf(SidebarInstance_0).th = function () {
+  return this.wh_1.th();
 };
 protoOf(SidebarInstance_0).close = function () {
-  return this.sh_1.sb();
+  return this.wh_1.sb();
 };
 //region block: post-declaration
 protoOf(InternalHashMap).s4 = containsAllEntries;
@@ -8350,9 +8386,9 @@ protoOf(sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_0).pb =
 protoOf(sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_1).pb = startAt;
 protoOf(sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0_2).pb = startAt;
 protoOf(AnimationOwner$sam$dev_tarkan_titlemanager_engine_animation_PreparedAnimation$0).pb = startAt;
-defineProp(protoOf(ReactivePlayback), 'nextWakeMillis', protoOf(ReactivePlayback).xe);
-defineProp(protoOf(SidebarState), 'rowCount', protoOf(SidebarState).sf);
-defineProp(protoOf(SidebarInstance_0), 'current', protoOf(SidebarInstance_0).ph);
+defineProp(protoOf(ReactivePlayback), 'nextWakeMillis', protoOf(ReactivePlayback).bf);
+defineProp(protoOf(SidebarState), 'rowCount', protoOf(SidebarState).wf);
+defineProp(protoOf(SidebarInstance_0), 'current', protoOf(SidebarInstance_0).th);
 //endregion
 //region block: init
 Char$static_init_state = 1;
