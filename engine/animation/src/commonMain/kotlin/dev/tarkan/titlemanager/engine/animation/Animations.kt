@@ -71,12 +71,10 @@ private fun remaining(step: Long, elapsed: Long, hold: Int): Long? {
     return if (extra <= (Long.MAX_VALUE - delay) / step) delay + extra * step else null
 }
 
-private fun cycle(count: Int, step: Long, render: (Int) -> RichText, hold: (Int) -> Int): PreparedAnimation {
-    return PreparedAnimation { elapsed ->
-        require(elapsed >= 0) { "Elapsed time must be nonnegative." }
-        val index = (elapsed / step % count).toInt()
-        AnimationFrame(render(index), remaining(step, elapsed, hold(index)))
-    }
+private fun cycle(count: Int, step: Long, render: (Int) -> RichText, hold: (Int) -> Int): PreparedAnimation = PreparedAnimation { elapsed ->
+    require(elapsed >= 0) { "Elapsed time must be nonnegative." }
+    val index = (elapsed / step % count).toInt()
+    AnimationFrame(render(index), remaining(step, elapsed, hold(index)))
 }
 
 /** Sweep a three-unit highlight from left to right once. Explicit text styles take precedence. */
