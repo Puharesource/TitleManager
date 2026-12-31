@@ -14,10 +14,10 @@ tasks.register("verifyPortableDependencies") {
 
         "conformance" -> listOf("platform-conformance", "minecraft-sidebar", "minecraft-platform", "engine-playback", "engine-placeholder", "engine-animation", "engine-text")
 
-        "authoring", "json" -> listOf(
+        "authoring" -> listOf(
             "minecraft-authoring", "minecraft-time", "minecraft-expressions", "minecraft-formatting", "minecraft-sidebar", "minecraft-platform",
             "engine-playback", "engine-placeholder", "engine-animation", "engine-text",
-        ) + if (feature == "json") listOf("minecraft-json") else emptyList()
+        )
 
         "time" -> listOf("minecraft-time")
 

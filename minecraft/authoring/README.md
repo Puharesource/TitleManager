@@ -1,6 +1,6 @@
 # Validate a Minecraft design offline
 
-`minecraft-authoring` accepts source documents supplied by the host. [YAML](../yaml/README.md) and [JSON](../json/README.md) adapters are available separately. No server, filesystem, provider lookup or player session is required. Call the validator when the design or evidence changes.
+`minecraft-authoring` accepts source documents supplied by the host. Add the [YAML adapter](../yaml/README.md) to parse documents or build [Sidebar Definitions](../sidebar/README.md) directly in code. No server, filesystem, provider lookup or player session is required. Call the validator when the design or evidence changes.
 
 ```kotlin
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
@@ -87,20 +87,20 @@ check(ExtensionSettings(source, engine).diagnostics.single().code == "extension.
 
 The schema lists names, types, required flags and help text for completion. Refresh it when registrations change. Only providers visible to this engine contribute. Closing an owner revokes its sections and effects together. Previously decoded values belong to the caller. Read again after any registration change.
 
-The reader checks required fields, types and unknown keys before invoking the decoder. Validate nested mappings and sequences inside the decoder. Use `SourceValue.fail` at the offending field for a located Diagnostic. Return a typed model without activating anything. Keep the original source for saving, including data with no registered decoder. The [external JSON example](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) exercises registration, removal and reopening.
+The reader checks required fields, types and unknown keys before invoking the decoder. Validate nested mappings and sequences inside the decoder. Use `SourceValue.fail` at the offending field for a located Diagnostic. Return a typed model without activating anything. Keep the original source for saving, including data with no registered decoder. The [external YAML example](../../scripts/contracts/consumer/yaml/src/commonMain/kotlin/ShopDemo.kt) exercises registration, removal and reopening.
 
 ### Host integration
 
 - For Sidebar validation, use `DesignValidator(engine).sidebar { ... }`. It reports invalid settings and missing providers. It recognizes registered effects without invoking them. Select the expression grammar separately.
 - For other readers, allow `extensions` only at the root. Read `ExtensionSettings(source, engine)` once per document. Report its Diagnostics and catch `SourceException` before installing the design. Never include these subtrees in text discovery or migration. A missing provider gives a live `extension.unavailable` warning and its values stay opaque.
 - The Bukkit configuration loader accepts a host engine through `ConfigurationManager(resources, directory, engine)`. Read the model with `manager.extensionSettings[fileName]?.get(wave)`. Inside the loader call `readExtensions(file.name, source)` when moving a display to a shared reader. The standard plugin and CLI load without third-party decoders and report unavailable sections.
-- Editors can use the release schema for the envelope and `ExtensionSettings.schema(engine)` for known providers. Save changes against the original document. Preserve unedited YAML subtrees and use [JsonWriter](../json/README.md#validation-and-editing) for JSON. Combine two sections only when their identifiers differ. Validate the result before replacing a file.
+- Editors can use the release schema for the envelope and `ExtensionSettings.schema(engine)` for known providers. Save changes against the original document. Preserve unedited YAML subtrees. Combine two sections only when their identifiers differ. Validate the result before replacing a file.
 
 Loading scales with document size and the fields supplied. Only documents with sections require a second parse in the older Bukkit readers. Shared readers reuse the same source tree. No provider lookup or decoding belongs in a player update.
 
 ## Player list and Actionbar designs
 
-Use `PlayerListSource` or `ActionbarSource` with a document from `YamlReader.read`, `JsonReader.read` or a custom reader. Supply the global text mode to `resolve`. A file-level `textFormat` overrides that mode for every world and animation. Keep the resolved settings for playback. The original source remains available for editing.
+Use `PlayerListSource` or `ActionbarSource` with a document from `YamlReader.read` or a custom reader. Supply the global text mode to `resolve`. A file-level `textFormat` overrides that mode for every world and animation. Keep the resolved settings for playback. The original source remains available for editing.
 
 ```kotlin
 import dev.tarkan.titlemanager.minecraft.authoring.ActionbarSource
@@ -123,7 +123,7 @@ The installed plugin passes `inheritWorlds = true` for `schemaVersion: 1` in `co
 
 An Actionbar world inherits omitted settings. If several worlds enable the same inherited background, `activeFields` includes the authored text once at its original location. Named foreground messages remain available with the background disabled.
 
-Both update intervals count milliseconds. A named Actionbar duration accepts bare whole ticks, `20t` or elapsed units such as `1.5s`. Keep its `clock` when scheduling expiry. Omit the lifetime for native expiry or set `persistent: true` without a duration. [The packaged JSON example](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) checks both readers.
+Both update intervals count milliseconds. A named Actionbar duration accepts bare whole ticks, `20t` or elapsed units such as `1.5s`. Keep its `clock` when scheduling expiry. Omit the lifetime for native expiry or set `persistent: true` without a duration. [The external YAML examples](../../scripts/contracts/consumer/yaml/src/commonMain/kotlin) check both readers.
 
 ## Reusing a Definition in an installed display
 
@@ -142,13 +142,17 @@ Read both designs before starting a timer or replacing a display. For example, t
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarSource
 import dev.tarkan.titlemanager.minecraft.authoring.CountdownSource
 import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
-import dev.tarkan.titlemanager.minecraft.json.JsonReader
+import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 
-val events = JsonReader.read("events.json", """{"countdowns":{"race":{"duration":80}}}""")
+val events = YamlReader.read("events.yml", "countdowns: {race: {duration: 80}}")
 val clocks = CountdownSource(events).resolve()
-val document = JsonReader.read("bars.json", """
-    {"enabled":true,"bars":{"round":{"type":"controlled","text":"Race",
-      "progress":{"countdown":"race","follow":true}}}}
+val document = YamlReader.read("bars.yml", """
+    enabled: true
+    bars:
+      round:
+        type: controlled
+        text: Race
+        progress: {countdown: race, follow: true}
 """.trimIndent())
 val bars = BossBarSource(document).resolve(clocks)
 check(DesignValidator().expressions(bars.activeFields).isEmpty())
@@ -167,7 +171,7 @@ The installed host transfers configured timelines and their clock through `Count
 
 ## Resolve Welcomes and Announcements
 
-Give both readers one `MessageLibrary` per configuration. Pass the resolved Actionbars, Boss bars and Countdowns when messages refer to them. Use `MessageLibrary()` for standalone designs without references. The [JSON consumer](../../scripts/contracts/consumer/json/src/commonMain/kotlin/ShopDemo.kt) shows the whole setup.
+Give both readers one `MessageLibrary` per configuration. Pass the resolved Actionbars, Boss bars and Countdowns when messages refer to them. Use `MessageLibrary()` for standalone designs without references. The [YAML consumer](../../scripts/contracts/consumer/yaml/src/commonMain/kotlin/ShopDemo.kt) shows the whole setup.
 
 ```kotlin
 val library = MessageLibrary(actions, bars, clocks)
