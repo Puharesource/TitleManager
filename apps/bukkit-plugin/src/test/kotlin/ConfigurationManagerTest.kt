@@ -44,6 +44,20 @@ class ConfigurationManagerTest {
     }
 
     @Test
+    fun `a partial Sidebar can inherit legacy rows without the sunset palette`(@TempDir folder: Path) {
+        folder.resolve("config.yml").writeText("schemaVersion: 1\nformatting: {textFormat: legacy}")
+        folder.resolve("gradients.yml").writeText("gradients: {glacier: {colorSpace: HSL, precision: 4, colors: ['#ffcc00', '#ffaa77']}}")
+        val sidebar = folder.resolve("sidebar.yml")
+        sidebar.writeText("enabled: true")
+        val report = validateOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.toString())
+        ConfigurationManager(classpathResourceProvider(), folder)
+        assertEquals("enabled: true", sidebar.readText())
+        sidebar.writeText("rows: ['\${cycle:sunset}']")
+        assertTrue(validateOffline(folder).errors.any { "sunset" in it })
+    }
+
+    @Test
     fun `a protected unsupported Sidebar prevents both migration and installation of missing defaults`(@TempDir folder: Path) {
         val legacy = checkNotNull(javaClass.getResource("/config-2.3.6.yml")).readText()
         for (global in listOf(legacy, "schemaVersion: 1")) {

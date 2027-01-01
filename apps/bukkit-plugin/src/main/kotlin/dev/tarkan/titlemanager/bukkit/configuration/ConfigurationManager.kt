@@ -348,7 +348,7 @@ class ConfigurationManager private constructor(
 
         // Partial modern files use the shipped rows without importing example worlds or overriding explicit switches.
         val format = fields["textFormat"]?.text() ?: advancedConfiguration.textFormat.name.lowercase()
-        val defaults = resourceProvider.readDefaultConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy = format == "legacy")
+        val defaults = bundledConfiguration(SCOREBOARD_CONFIGURATION_FILE_NAME, legacy = format == "legacy")
         val rows = YamlReader.read(SCOREBOARD_CONFIGURATION_FILE_NAME, defaults).mapping().getValue("rows")
         return SidebarSource(SourceValue.Mapping(source.location, fields + ("rows" to rows)))
     }
@@ -381,18 +381,19 @@ class ConfigurationManager private constructor(
         return SourceValue.Mapping(root.location, root.entries - "extensions")
     }
 
+    private fun bundledConfiguration(path: String, legacy: Boolean): String {
+        val source = resourceProvider.readDefaultConfiguration(path, legacy)
+        if (legacy && path == SCOREBOARD_CONFIGURATION_FILE_NAME && gradientsConfiguration.findGradient("sunset") == null) {
+            return source.replace("\${cycle:sunset}", "&7")
+        }
+        return source
+    }
+
     private fun stageDefault(path: String, file: Path, legacy: Boolean) {
         if (path !in staged && path !in inputs.supplied && (!file.exists() || file.isEmptyConfiguration())) {
             val original = if (file.exists()) file.readText() else ""
-            val source = resourceProvider.readDefaultConfiguration(path, legacy)
-            val text = when {
-                !legacy -> defaults.adapt(path, source)
-
-                path == SCOREBOARD_CONFIGURATION_FILE_NAME && gradientsConfiguration.findGradient("sunset") == null ->
-                    source.replace("\${cycle:sunset}", "&7")
-
-                else -> source
-            }
+            val source = bundledConfiguration(path, legacy)
+            val text = if (legacy) source else defaults.adapt(path, source)
             staged[path] = if (original.isEmpty()) text else "$original\n$text"
         }
     }
