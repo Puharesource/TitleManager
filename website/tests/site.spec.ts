@@ -376,7 +376,7 @@ test("the homepage highlights server coverage and links to feature requirements"
   await page.goto("/")
   const range = await page.locator(".hook strong").innerText()
   const heading = await page
-    .getByRole("heading", { name: /Built for .* Minecraft versions/ })
+    .getByRole("heading", { name: /Targeting \d+ Minecraft versions/ })
     .innerText()
   await expect(page.locator("body")).not.toContainText("Native icons")
   await page.getByRole("link", { name: "Compare Minecraft versions" }).click()
@@ -1438,24 +1438,24 @@ test("touch controls adjust a scene and open a selection on mobile", async ({ br
 test.describe("frame inspection", () => {
   test.use({ hasTouch: true, viewport: { width: 375, height: 812 } })
   test("touch and keyboard follow the same paused timeline", async ({ page }) => {
-    for (const [path, container] of [
-      ["/showcase/", ".preview"],
-      ["/docs/animations/", ".sample"],
-    ]) {
+    for (const [path, container, start] of [
+      ["/showcase/", ".preview", 34],
+      ["/docs/animations/", ".sample", 0],
+    ] as const) {
       await page.goto(path)
       const panel = page.locator(container).first()
       const hud = panel.locator("[data-frame]")
-      await expect(hud).toHaveAttribute("data-frame", "0")
+      await expect(hud).toHaveAttribute("data-frame", String(start))
       const controls = await panel.locator("[data-frames]").boundingBox()
       const screen = await hud.boundingBox()
       expect(screen!.y + screen!.height).toBeLessThanOrEqual(controls!.y + 1)
       await panel.locator('[data-step="1"]').tap()
-      await expect(hud).toHaveAttribute("data-frame", "1")
+      await expect(hud).toHaveAttribute("data-frame", String(start + 1))
       await panel.locator('[data-step="-1"]').tap()
-      await expect(hud).toHaveAttribute("data-frame", "0")
+      await expect(hud).toHaveAttribute("data-frame", String(start))
       const play = panel.locator("[data-playback],#playback")
       await play.press("ArrowRight")
-      await expect(hud).toHaveAttribute("data-frame", "1")
+      await expect(hud).toHaveAttribute("data-frame", String(start + 1))
       await expect(play).toHaveAttribute("aria-label", /^Play preview/)
     }
   })

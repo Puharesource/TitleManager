@@ -15,6 +15,8 @@ test("the sitemap covers every page and each canonical URL resolves to distinct 
     expect(files.has(obsolete), obsolete).toBe(false)
   const locations = Array.from(read("sitemap.xml").matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1])
   const redirects = new Map([
+    ["docs/commands/playerlist/index.html", "/docs/commands/toggle/#playerlist"],
+    ["docs/commands/sidebar/index.html", "/docs/commands/toggle/#sidebar"],
     ["reference/scoreboard/index.html", "/reference/sidebar/"],
     ["reference/announcer/index.html", "/reference/announcements/"],
     ["reference/hooks/index.html", "/docs/migration/"],
