@@ -103,7 +103,8 @@ class AnimatedShadowTest {
             }
             assertEquals(6 * ranks.size, measure(animated = false, pulse = false))
             val baseline = measure(animated = true, pulse = false)
-            assertEquals(12 * ranks.size, baseline)
+            // The one-second provider cache spans two ten-tick animation frames.
+            assertEquals(6 * ranks.size, baseline)
             assertEquals(baseline, measure(animated = true, pulse = true), version)
         }
     }

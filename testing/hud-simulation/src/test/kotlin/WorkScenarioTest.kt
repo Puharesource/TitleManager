@@ -75,13 +75,9 @@ class WorkScenarioTest {
         }
         val list = trace.work(26L..85L, display = Display.PLAYER_LIST)
         val sidebar = trace.work(26L..85L, display = Display.SIDEBAR)
-        assertEquals(72, list.packets)
-        assertEquals(270, sidebar.packets)
-        assertEquals(0, list.lookups)
-        assertEquals(0, sidebar.lookups)
-        assertEquals(list.renders, list.conversions)
-        assertEquals(sidebar.renders, sidebar.conversions)
-        assertEquals(48, sidebar.renders)
+        // Equal rich frames are shared across players. Only actual visual changes need packets.
+        assertEquals(HudWork(renders = 4, conversions = 4, scheduled = 120, packets = 30, bytes = 14710), list)
+        assertEquals(HudWork(renders = 8, conversions = 8, scheduled = 120, packets = 18, bytes = 3340), sidebar)
     }
 
     @Test

@@ -366,8 +366,8 @@ internal class LegacyConfigurationMigrator(
             val count = maxOf(titles.size, bars.size)
             if (count == 0) continue
             schedules.appendLine("  ${quoted(name)}:")
-            // Automatic migration preserves the old Bukkit scheduler's twenty ticks per second.
-            schedules.appendLine("    interval: ${announcement.int("interval", 60) * 20L}t")
+            // 2.3.6 used scheduleAtFixedRate with TimeUnit.SECONDS, independent of server ticks.
+            schedules.appendLine("    interval: ${announcement.int("interval", 60)}s")
             schedules.appendLine("    messages:")
             // 2.3.6 advances one shared index, even for empty or unmatched slots.
             for (index in 0 until count) {

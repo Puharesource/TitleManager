@@ -45,7 +45,7 @@ Omit targeting options for a server-wide broadcast. To limit delivery, put one o
 
 The command sends nothing if the world is unknown, the radius has no origin or a target is malformed. Repeating an option or combining both targets also cancels delivery.
 Console commands such as `/tm bc -radius=10 Hello` used to reach everyone. They now send nothing.
-Use `/tm bc -world=arena Hello` from the console to reach one world.
+Use `/tm title broadcast -world=arena Hello` from the console to reach one world.
 
 ## Announcements
 
@@ -182,7 +182,7 @@ If the target cannot be resolved, the command fails.
 ## Boss bars
 
 On Minecraft 1.9 or later, [named Boss bars](/manual/configuration/#boss-barsyml) work with automatic bars off in versioned installations.
-Use `/tm bossbar` or `/tm bb`. Put flags before the player name or broadcast text.
+Use `/tm bossbar`. Put flags before the player name or broadcast text.
 
 ```text
 /tm bossbar list

@@ -1,4 +1,5 @@
 # The same greeting runs on first visits and return visits.
+textFormat: minimessage
 enabled: true
 delay: 1s
 timings: {fadeIn: 8t, stay: 32t, fadeOut: 10t}

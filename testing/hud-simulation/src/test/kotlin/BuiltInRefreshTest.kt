@@ -104,7 +104,9 @@ class BuiltInRefreshTest {
             }
         }
         assertEquals(HudWork(), trace.work(4L..200, "Alice"))
-        assertEquals(10, trace.work(4L..200, "Bob").lookups)
+        // One initial sample, then exactly one lookup per elapsed second from that first sample.
+        assertEquals((1L..200L step 20).toList(), (1L..200).filter { trace.work(it..it, "Bob").lookups > 0 })
+        assertEquals(10, trace.work(1L..200, "Bob").lookups)
     }
 
     @Test

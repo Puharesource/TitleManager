@@ -52,7 +52,7 @@ TitleManager leaves the global file unmarked when switching to the new format co
 
 A new `welcome.yml` combines the Title and Actionbar, including first visits. Each delay still counts server ticks. A populated `welcome.yml` takes priority. If only one split Welcome file exists, TitleManager fills the other half without hiding your edits. You can [preview a unified Welcome](/manual/configuration/#convert-split-welcomes) later.
 
-Each 2.3.6 Announcement becomes a schedule in `announcements.yml` with numbered messages. Titles and Actionbars keep their shared positions. The interval still counts elapsed seconds. At 10 TPS, a 20-tick Welcome takes two seconds while a one-second Announcement comes due after ten ticks.
+Each 2.3.6 Announcement becomes a schedule in `announcements.yml` with numbered messages. Titles and Actionbars keep their shared positions. The interval still counts elapsed seconds. At 10 TPS, a 20-tick Welcome takes two seconds while a one-second Announcement comes due after ten ticks. A pre-release 3.x `announcer.yml` counts 20 server ticks per second until you explicitly convert its legacy lists to elapsed schedules.
 
 If startup is interrupted, correct the reported problem and start again with the original file in place. To roll back, stop the server and restore the old JAR and complete data directory together. Restoring only `config.yml` leaves new files and saved state behind.
 

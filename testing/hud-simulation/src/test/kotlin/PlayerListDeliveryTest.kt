@@ -9,6 +9,30 @@ internal const val STYLED_PLAYER_LIST_REFERENCE =
 
 class PlayerListDeliveryTest {
     @Test
+    fun `adding global settings updates inheritance for an online player without editing the list`() {
+        val inputs = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "styles.yml" to "styles: {}",
+            "icons.yml" to "icons: {}",
+            "player-list.yml" to "header: Main\nfooter: Shared\nworlds: {island: {header: Island}}",
+        )
+        withScenarioFiles(inputs) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                changeWorld("Alice", "island")
+                advanceTo(5)
+                fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("Island", list().header)
+                kotlin.test.assertContains(list().footer, "World time:")
+                reload(ScenarioFiles(folder).read() + ("config.yml" to "schemaVersion: 1\nformatting: {textFormat: legacy}"))
+                advanceTo(10)
+                assertEquals("Island", list().header)
+                assertEquals("Shared", list().footer)
+            }
+        }
+    }
+
+    @Test
     fun `changing and clearing individual fields preserves the other field and both rosters`() {
         fun header(value: String) = IntegrationResponses(ranks = mapOf("Alice" to value))
         for ((version, adapter) in listOf("1.8.8" to null, "1.20.4" to null, "1.20.4" to "nms-v1_20_R3")) {
@@ -25,22 +49,22 @@ class PlayerListDeliveryTest {
                 }
                 updatePlayer("Alice", displayName = "&lBye")
                 api.playerLists.show(alice, "%hud_rank%", "%{nick}")
-                checkAt(1, "§aHello\n\nAlice", "§lBye")
+                checkAt(1, "&aHello\n\nAlice", "&lBye")
                 integrations(header("&bWelcome\n\nAlice"))
-                checkAt(22, "§bWelcome\n\nAlice", "§lBye")
+                checkAt(22, "&bWelcome\n\nAlice", "&lBye")
                 updatePlayer("Alice", displayName = "&lBack")
-                checkAt(42, "§bWelcome\n\nAlice", "§lBack")
+                checkAt(42, "&bWelcome\n\nAlice", "&lBack")
                 integrations(header(""))
-                checkAt(62, "", "§lBack")
+                checkAt(62, "", "&lBack")
                 integrations(header("&aHello\n\nAlice"))
-                checkAt(82, "§aHello\n\nAlice", "§lBack")
+                checkAt(82, "&aHello\n\nAlice", "&lBack")
                 updatePlayer("Alice", displayName = "")
-                checkAt(102, "§aHello\n\nAlice", "")
+                checkAt(102, "&aHello\n\nAlice", "")
                 assertEquals(listOf(1L, 21L, 42L, 61L, 81L, 102L), packets("Alice").filter { it.tick > 0 }.map { it.tick })
             }
             // Exclude the initial pair and the join roster. Each subsequent update
             // converts one field but writes both, even when one becomes empty.
-            val bytes = if (version == "1.8.8") 292L else 256L
+            val bytes = if (version == "1.8.8") 166L else 118L
             assertEquals(
                 HudWork(renders = 5, lookups = 5, formats = 2, conversions = 5, scheduled = 14, packets = 5, bytes = bytes),
                 trace.work(2L..102, "Alice", Display.PLAYER_LIST),

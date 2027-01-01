@@ -576,9 +576,9 @@ Turning off automatic bars leaves those requests running. A bar's own switch, pl
 Before migration, named requests still require `usingConfig: true` in `advanced.yml` and `enabled: true` in `boss-bars.yml`.
 Review those definitions before adopting the versioned global settings.
 
-The [bundled file](/manual/generated-defaults/#defaultconfigsboss-barsyml) includes two definitions you can start on demand. Run `/tm bb bc -bar=server-capacity` to show the
-animated online count with a segmented fill, then `/tm bb bc -bar=double-xp` to show a ten-minute timer
-above the count. Use `/tm bb remove server-capacity` when you no longer need the count.
+The [bundled file](/manual/generated-defaults/#defaultconfigsboss-barsyml) includes two definitions you can start on demand. Run `/tm bossbar broadcast -bar=server-capacity` to show the
+animated online count with a segmented fill, then `/tm bossbar broadcast -bar=double-xp` to show a ten-minute timer
+above the count. Use `/tm bossbar remove server-capacity` when you no longer need the count.
 
 The following alternative greeting uses MiniMessage.
 

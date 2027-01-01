@@ -218,12 +218,18 @@ class ScenarioTest {
     }
 
     @Test
-    fun `a conflicting animation cannot poison the next run`() {
+    fun `an authored countdown replaces the builtin only for this installation`() {
         val folder = createTempDirectory().toFile()
         try {
             folder.resolve("animations").mkdir()
             folder.resolve("animations/countdown.txt").writeText("[0;20;0]Conflict")
-            assertFailsWith<Exception> { scenario("1.8.8", dataDirectory = folder) {} }
+            scenario("1.8.8", dataDirectory = folder) {
+                join("Alice")
+                command("tm title send Alice \${countdown}")
+                advanceTo(1)
+                assertEquals("Conflict", client("Alice").title)
+            }
+            assertEquals("10", runTitle("1.8.8", "\${countdown:10}").client("Alice").title)
             assertEquals("Hello", runTitle("1.8.8", "Hello").client("Alice").title)
         } finally {
             folder.deleteRecursively()

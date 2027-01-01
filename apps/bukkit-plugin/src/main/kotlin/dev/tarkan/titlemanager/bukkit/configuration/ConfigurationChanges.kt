@@ -48,7 +48,7 @@ internal class ConfigurationChanges(previous: ConfigurationManager?, next: Confi
         previous.placeholderConfiguration != next.placeholderConfiguration || ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME in files ||
         ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME in files || ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME in files
 
-    val playerList = rendering || ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME in files
+    val playerList = rendering || (previous?.global == null) != (next.global == null) || ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME in files
     val sidebar = rendering || next.sidebarFile in files
     val actionbar = rendering || ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME in files
     private val timers = enabled || ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME in files

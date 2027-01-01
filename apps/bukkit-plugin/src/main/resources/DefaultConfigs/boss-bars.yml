@@ -1,4 +1,4 @@
-# Enable persistent bars here. Start the others with /tm bb bc -bar=server-capacity or -bar=double-xp.
+# Enable persistent bars here. Start the others with /tm bossbar broadcast -bar=server-capacity or -bar=double-xp.
 enabled: false
 bars:
   server-info:

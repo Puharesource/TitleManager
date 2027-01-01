@@ -432,6 +432,7 @@ formats: {}
 
 ```yaml
 # The same greeting runs on first visits and return visits.
+textFormat: minimessage
 enabled: true
 delay: 1s
 timings: {fadeIn: 8t, stay: 32t, fadeOut: 10t}
@@ -686,7 +687,7 @@ Set `actionbarSuspended` to true on a player step. Deadlines still advance while
 | `bars.*.worlds.*.effects.fog` | Boolean | — | no |
 
 ```yaml
-# Enable persistent bars here. Start the others with /tm bb bc -bar=server-capacity or -bar=double-xp.
+# Enable persistent bars here. Start the others with /tm bossbar broadcast -bar=server-capacity or -bar=double-xp.
 enabled: false
 bars:
   server-info:

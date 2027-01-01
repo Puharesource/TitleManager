@@ -30,6 +30,20 @@ import kotlin.test.assertTrue
 
 class ConfigurationManagerTest {
     @Test
+    fun `a generated legacy Sidebar uses static rules when the custom palette omits sunset`(@TempDir folder: Path) {
+        val palette = "gradients: {glacier: {colorSpace: HSL, precision: 4, colors: ['#ffcc00', '#ffaa77']}}"
+        folder.resolve("gradients.yml").writeText(palette)
+        val report = validateOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.toString())
+        ConfigurationManager(classpathResourceProvider(), folder)
+        assertEquals(palette, folder.resolve("gradients.yml").readText())
+        val sidebar = folder.resolve("sidebar.yml")
+        assertFalse("cycle:sunset" in sidebar.readText())
+        sidebar.writeText("rows: ['\${cycle:sunset}']")
+        assertTrue(validateOffline(folder).errors.any { "sunset" in it })
+    }
+
+    @Test
     fun `a protected unsupported Sidebar prevents both migration and installation of missing defaults`(@TempDir folder: Path) {
         val legacy = checkNotNull(javaClass.getResource("/config-2.3.6.yml")).readText()
         for (global in listOf(legacy, "schemaVersion: 1")) {
@@ -735,7 +749,7 @@ class ConfigurationManagerTest {
             assertTrue(tempDirectory.resolve("config.yml.legacy-backup").exists())
             assertTrue(configurationManager.announcerConfiguration.enabled)
             val schedule = configurationManager.announcements.schedules.getValue("legacy")
-            assertEquals("100t", schedule.interval.configString())
+            assertEquals("5000ms", schedule.interval.configString())
             assertEquals("legacy-1", schedule.messages.single().id)
             val message = configurationManager.announcements.messages.getValue("legacy-1").message
             assertEquals("1t", message.timings.fadeIn.configString())

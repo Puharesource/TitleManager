@@ -15,7 +15,7 @@ The profile uses one isolated Paper server throughout. The client JVM decodes pa
 | Phase | Checks |
 | --- | --- |
 | `setup`, `idle` | TitleManager starts in normal mode. Paper runs for six seconds without clients after settling. |
-| `join` | All 100 clients connect in a burst and pass the [Quick welcome checks](README.md#what-quick-verifies), including Title timing, Actionbar overlap and each player's own Sidebar. |
+| `join` | All 100 clients connect in a burst and pass the [Quick welcome checks](README.md#what-quick-verifies), including Title timing, the Actionbar tip following the Title and each player's own Sidebar. |
 | `warmup`, `steady` | After two seconds of warmup, sample six seconds of shipped defaults. Verify each player's name, the online count and progress of both animated displays. |
 | `reload-static`, `static` | Reload the [static fixture](fixtures/static) through the console. Verify the new Player list and all three Sidebar rows, then check they stay visible for six seconds. |
 | `reload-animated`, `animated` | Reload the [animated fixture](fixtures/animated). Check the Player list and all 15 Sidebar rows, including player, world and online placeholders, for six seconds. |

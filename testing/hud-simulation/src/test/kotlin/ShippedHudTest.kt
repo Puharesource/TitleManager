@@ -12,6 +12,20 @@ class ShippedHudTest {
     private fun String.plain() = replace(Regex("§."), "").trim()
 
     @Test
+    fun `generated Welcome keeps its own formatting when the server uses legacy text`(@TempDir folder: File) {
+        folder.resolve("config.yml").writeText("schemaVersion: 1\nformatting: {textFormat: legacy}")
+        scenario("1.20.4", folder) {
+            for ((index, name) in listOf("Alice", "Bob").withIndex()) {
+                if (index > 0) command("tm reload")
+                join(name)
+                advanceTo(34L * (index + 1))
+                assertEquals("Skyhaven", client(name).title?.plain())
+                assertEquals("Welcome, $name!", client(name).subtitle?.plain())
+            }
+        }
+    }
+
+    @Test
     fun `first start delivers the animated design with one visible count per viewer`(@TempDir folder: File) {
         ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
         val trace = scenario("1.20.4", folder) {
