@@ -94,16 +94,16 @@ private fun cipherGlyph(glyph: String, index: Int): String {
 }
 
 private fun previewSteps(motion: String, size: Int) = when (motion) {
-        "Still" -> 1
-        "Type" -> size * 2 + 8
-        "Wave" -> 32
-        "Aurora" -> 40
-        "Shine" -> SWEEP_FRAMES + 2
-        "Flare" -> 36
-        "Decode" -> size + 14
-        "Pulse" -> 32
-        else -> error("Unknown motion")
-    }
+    "Still" -> 1
+    "Type" -> size * 2 + 8
+    "Wave" -> 32
+    "Aurora" -> 40
+    "Shine" -> SWEEP_FRAMES + 2
+    "Flare" -> 36
+    "Decode" -> size + 14
+    "Pulse" -> 32
+    else -> error("Unknown motion")
+}
 
 private class GlyphPreview(
     private val text: String,
@@ -116,6 +116,7 @@ private class GlyphPreview(
     private val ends = graphemeEnds(text)
     private val glyphs = ends.mapIndexed { i, end -> text.substring(if (i == 0) 0 else ends[i - 1], end) }
     private val sampler = Gradient(colors, space)
+
     // Two pairs of stops can colour adjacent words independently under one highlight.
     private val split = splitAt in 1..glyphs.lastIndex && colors.size == 4
     private val rgb = IntArray(glyphs.size) { i ->
@@ -133,61 +134,60 @@ private class GlyphPreview(
     // names sample fewer positions across the whole loop, keeping its duration and endpoints.
     private val perLine = text.length + (14 + format.length) * if (motion == "Pulse") 1 else glyphs.size
     val count = minOf(steps, FILE_CHARACTERS / (perLine + 12))
+
     // On a sparsely sampled long name, keep adjacent highlights overlapping.
     private val radius = maxOf(if (motion == "Decode") 4.0 else LIGHT_RADIUS, glyphs.size * 2.0 / count)
     private fun sample(t: Double) = TitleManagerCoreApi.legacyRgbIntColorCode(sampler.sampleRgb(t))
 
-    fun line(phase: Double, progress: Double, step: Double): String {
-        return if (motion == "Pulse") {
-            sample((1 - cos(2 * PI * phase)) / 2) + format + text
-        } else {
-            buildString {
-                // Type holds the complete title at the seam and erases by whole graphemes.
-                val visible = if (motion == "Type") {
-                    EffectFrames.reveal(abs(step - (steps - 1) / 2.0).toLong() + 1, glyphs.size)
-                } else {
-                    glyphs.size
-                }
-                for (i in 0 until visible) {
-                    val glyph = glyphs[i]
-                    var letter = glyph
-                    val color = when (motion) {
-                        "Shine" -> {
-                            val center = EffectFrames.sweepCenter(progress, glyphs.lastIndex.toDouble(), radius)
-                            shineColor(rgb[i], i - center, radius)
-                        }
-
-                        "Flare" -> {
-                            // The light opens out from the middle, with four still steps at each end.
-                            val travel = ((step - 4) / (steps - 9)).coerceIn(0.0, 1.0)
-                            val middle = if (split) splitAt - 0.5 else glyphs.lastIndex / 2.0
-                            val reach = maxOf(middle, glyphs.lastIndex - middle)
-                            val front = EffectFrames.sweepCenter(travel, reach, radius)
-                            shineColor(rgb[i], abs(i - middle) - front, radius)
-                        }
-
-                        "Aurora" -> {
-                            val distance = abs(i - glyphs.lastIndex / 2.0) / glyphs.size
-                            sample((1 - cos(2 * PI * (distance - phase))) / 2)
-                        }
-
-                        "Wave" -> {
-                            val position = i.toDouble() / maxOf(1, glyphs.lastIndex) + 2 * phase
-                            sample(1 - abs(position % 2 - 1))
-                        }
-
-                        "Decode" -> {
-                            // One substitution per letter, then a soft reveal and time to read.
-                            val travel = (step / (steps - 7)).coerceAtMost(1.0)
-                            val distance = EffectFrames.sweepCenter(travel, glyphs.lastIndex.toDouble(), radius) - i
-                            if (distance in -2.0..<0.0) letter = cipherGlyph(glyph, i)
-                            shineColor(rgb[i], distance, radius)
-                        }
-
-                        else -> stops[i]
+    fun line(phase: Double, progress: Double, step: Double): String = if (motion == "Pulse") {
+        sample((1 - cos(2 * PI * phase)) / 2) + format + text
+    } else {
+        buildString {
+            // Type holds the complete title at the seam and erases by whole graphemes.
+            val visible = if (motion == "Type") {
+                EffectFrames.reveal(abs(step - (steps - 1) / 2.0).toLong() + 1, glyphs.size)
+            } else {
+                glyphs.size
+            }
+            for (i in 0 until visible) {
+                val glyph = glyphs[i]
+                var letter = glyph
+                val color = when (motion) {
+                    "Shine" -> {
+                        val center = EffectFrames.sweepCenter(progress, glyphs.lastIndex.toDouble(), radius)
+                        shineColor(rgb[i], i - center, radius)
                     }
-                    append(color).append(format).append(letter)
+
+                    "Flare" -> {
+                        // The light opens out from the middle, with four still steps at each end.
+                        val travel = ((step - 4) / (steps - 9)).coerceIn(0.0, 1.0)
+                        val middle = if (split) splitAt - 0.5 else glyphs.lastIndex / 2.0
+                        val reach = maxOf(middle, glyphs.lastIndex - middle)
+                        val front = EffectFrames.sweepCenter(travel, reach, radius)
+                        shineColor(rgb[i], abs(i - middle) - front, radius)
+                    }
+
+                    "Aurora" -> {
+                        val distance = abs(i - glyphs.lastIndex / 2.0) / glyphs.size
+                        sample((1 - cos(2 * PI * (distance - phase))) / 2)
+                    }
+
+                    "Wave" -> {
+                        val position = i.toDouble() / maxOf(1, glyphs.lastIndex) + 2 * phase
+                        sample(1 - abs(position % 2 - 1))
+                    }
+
+                    "Decode" -> {
+                        // One substitution per letter, then a soft reveal and time to read.
+                        val travel = (step / (steps - 7)).coerceAtMost(1.0)
+                        val distance = EffectFrames.sweepCenter(travel, glyphs.lastIndex.toDouble(), radius) - i
+                        if (distance in -2.0..<0.0) letter = cipherGlyph(glyph, i)
+                        shineColor(rgb[i], distance, radius)
+                    }
+
+                    else -> stops[i]
                 }
+                append(color).append(format).append(letter)
             }
         }
     }

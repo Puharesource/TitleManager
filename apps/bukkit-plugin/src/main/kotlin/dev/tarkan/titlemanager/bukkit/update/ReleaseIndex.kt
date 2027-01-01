@@ -34,8 +34,7 @@ internal fun latestRelease(json: String, track: ReleaseTrack, installed: String,
     return null
 }
 
-private fun isNewerBuild(comparison: Int, installed: Long?, build: Long) =
-    comparison > 0 || (comparison == 0 && installed != null && installed > 0 && build > installed)
+private fun isNewerBuild(comparison: Int, installed: Long?, build: Long) = comparison > 0 || (comparison == 0 && installed != null && installed > 0 && build > installed)
 
 internal class SemanticVersion private constructor(
     private val major: Long,
@@ -44,8 +43,7 @@ internal class SemanticVersion private constructor(
     val track: ReleaseTrack,
     private val ordinal: Long?,
 ) : Comparable<SemanticVersion> {
-    override fun compareTo(other: SemanticVersion): Int =
-        compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch }, { -it.track.ordinal }, { it.ordinal })
+    override fun compareTo(other: SemanticVersion): Int = compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch }, { -it.track.ordinal }, { it.ordinal })
 
     companion object {
         private const val NUMBER = "(0|[1-9][0-9]*)"

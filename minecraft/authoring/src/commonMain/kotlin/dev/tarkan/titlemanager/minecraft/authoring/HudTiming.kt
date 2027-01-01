@@ -4,12 +4,11 @@ import dev.tarkan.titlemanager.time.TitleManagerDuration
 
 internal val defaultInterval = TitleManagerDuration.milliseconds(50)
 
-internal fun Map<String, SourceValue>.updateInterval(): TitleManagerDuration? =
-    durationSetting("updateInterval", positive = true) {
-        long().also {
-            if (it <= 0) fail("duration.invalid", "Update interval must be greater than zero milliseconds", "Use a whole number above zero")
-        }
+internal fun Map<String, SourceValue>.updateInterval(): TitleManagerDuration? = durationSetting("updateInterval", positive = true) {
+    long().also {
+        if (it <= 0) fail("duration.invalid", "Update interval must be greater than zero milliseconds", "Use a whole number above zero")
     }
+}
 
 internal fun Map<String, SourceValue>.durationSetting(
     key: String,

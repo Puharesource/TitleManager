@@ -24,8 +24,7 @@ class TitleRecorder {
     private fun record(player: Player, title: Title) = Recording(player, title).also { active.put(player, it)?.close() }
 
     // Record source text and requested whole ticks without running animations or applying client overlap.
-    private fun Timing.source(text: RichText, subtitle: RichText?) =
-        Title(text, subtitle, (fadeInMilliseconds / 50u).toInt(), (stayMilliseconds / 50u).toInt(), (fadeOutMilliseconds / 50u).toInt())
+    private fun Timing.source(text: RichText, subtitle: RichText?) = Title(text, subtitle, (fadeInMilliseconds / 50u).toInt(), (stayMilliseconds / 50u).toInt(), (fadeOutMilliseconds / 50u).toInt())
 
     fun current(player: Player): Title? = active[player]?.title
 

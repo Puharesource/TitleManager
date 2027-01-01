@@ -24,17 +24,17 @@ import dev.tarkan.titlemanager.text.InlineObject
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
 import java.nio.file.StandardOpenOption.CREATE_NEW
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
+import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.readText
 import kotlin.io.path.walk
+import kotlin.io.path.writeText
 
 open class ConfigurationException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 
@@ -387,13 +387,14 @@ class ConfigurationManager private constructor(
             val source = resourceProvider.readDefaultConfiguration(path, legacy)
             val text = when {
                 !legacy -> defaults.adapt(path, source)
+
                 path == SCOREBOARD_CONFIGURATION_FILE_NAME && gradientsConfiguration.findGradient("sunset") == null ->
                     source.replace("\${cycle:sunset}", "&7")
+
                 else -> source
             }
             staged[path] = if (original.isEmpty()) text else "$original\n$text"
         }
-
     }
 
     private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Document) -> T): T {

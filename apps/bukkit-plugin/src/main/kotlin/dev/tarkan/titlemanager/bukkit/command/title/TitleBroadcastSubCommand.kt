@@ -3,8 +3,8 @@ package dev.tarkan.titlemanager.bukkit.command.title
 import dev.tarkan.titlemanager.bukkit.command.BroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
-import dev.tarkan.titlemanager.bukkit.command.scopeOptions
 import dev.tarkan.titlemanager.bukkit.command.CommandSuggestion
+import dev.tarkan.titlemanager.bukkit.command.scopeOptions
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak

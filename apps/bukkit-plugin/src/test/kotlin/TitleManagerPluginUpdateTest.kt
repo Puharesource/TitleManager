@@ -36,6 +36,7 @@ class TitleManagerPluginUpdateTest : TitleManagerPluginMockBukkitTestSupport() {
                             }
                             """[{"version":"9.0.0","track":"stable"}]"""
                         }
+
                         else -> {
                             replacement.countDown()
                             release.await(5, TimeUnit.SECONDS)

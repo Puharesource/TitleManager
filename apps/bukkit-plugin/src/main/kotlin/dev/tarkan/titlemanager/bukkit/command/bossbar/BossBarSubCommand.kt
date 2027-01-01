@@ -1,16 +1,16 @@
 package dev.tarkan.titlemanager.bukkit.command.bossbar
 
+import de.comahe.i18n4k.messages.MessageBundleLocalizedString
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandError
 import dev.tarkan.titlemanager.bukkit.command.CommandParameter
-import dev.tarkan.titlemanager.bukkit.command.looksLikeOption
-import de.comahe.i18n4k.messages.MessageBundleLocalizedString
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
-import dev.tarkan.titlemanager.bukkit.command.scopeOptions
 import dev.tarkan.titlemanager.bukkit.command.RootSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
 import dev.tarkan.titlemanager.bukkit.command.checkBroadcastMessage
+import dev.tarkan.titlemanager.bukkit.command.looksLikeOption
+import dev.tarkan.titlemanager.bukkit.command.scopeOptions
 import dev.tarkan.titlemanager.bukkit.command.targets
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
@@ -92,20 +92,20 @@ private class SendBar(
     }
 
     private fun candidates(prefix: String, sender: CommandSender, flags: CommandParameters) = when (prefix.substringBefore('=').lowercase()) {
-            "-bar" if !operation.show && '=' in prefix -> names.map { "-bar=$it" }
+        "-bar" if !operation.show && '=' in prefix -> names.map { "-bar=$it" }
 
-            "-world" if operation.broadcast && '=' in prefix && "radius" !in flags -> plugin.server.worlds.map { "-world=${it.name}" }
+        "-world" if operation.broadcast && '=' in prefix && "radius" !in flags -> plugin.server.worlds.map { "-world=${it.name}" }
 
-            "-color" if '=' in prefix -> BossBarColor.entries.map { "-color=${it.name.lowercase()}" }
+        "-color" if '=' in prefix -> BossBarColor.entries.map { "-color=${it.name.lowercase()}" }
 
-            "-progress" if '=' in prefix -> listOf("-progress=remaining", "-progress=elapsed")
+        "-progress" if '=' in prefix -> listOf("-progress=remaining", "-progress=elapsed")
 
-            else -> buildList {
-                addAll(listOf("-silent", "-duration", "-id", "-mandatory", "-color", "-progress"))
-                if (!operation.show) add("-bar")
-                if (operation.broadcast) addAll(flags.scopeOptions(sender))
-            }
+        else -> buildList {
+            addAll(listOf("-silent", "-duration", "-id", "-mandatory", "-color", "-progress"))
+            if (!operation.show) add("-bar")
+            if (operation.broadcast) addAll(flags.scopeOptions(sender))
         }
+    }
 
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         val (flags, rest) = parseFlags(parameters, args)

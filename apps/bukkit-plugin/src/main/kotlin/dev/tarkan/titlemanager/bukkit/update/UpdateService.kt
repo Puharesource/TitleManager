@@ -22,6 +22,7 @@ class UpdateService(
     }
 
     private val io by lazy { Dispatchers.IO.limitedParallelism(1) }
+
     @Volatile private var check: Check? = null
 
     val enabled: Boolean get() = check != null

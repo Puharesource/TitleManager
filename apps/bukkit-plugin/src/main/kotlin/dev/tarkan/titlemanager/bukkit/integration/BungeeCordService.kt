@@ -137,10 +137,12 @@ class BungeeCordService(private val plugin: TitleManagerPlugin) : Listener {
             DataInputStream(ByteArrayInputStream(message)).use { input ->
                 when (input.readUTF()) {
                     GET_SERVERS -> if (awaitingList) onGetServers(input.readUTF())
+
                     GET_SERVER -> if (awaitingName) {
                         name = input.readUTF().takeIf { it.isNotBlank() }
                         awaitingName = false
                     }
+
                     PLAYER_COUNT -> if (!recordCount(input.readUTF(), input.readInt())) return
                 }
             }

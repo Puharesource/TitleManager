@@ -5,6 +5,7 @@ import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.animation.ExtensionPoint
 
 private val identifier = Regex(AnimationEngine.IDENTIFIER_PATTERN)
+
 @OptIn(ExperimentalTitleManagerApi::class)
 private val sections = ExtensionPoint<ExtensionSection<*>>()
 

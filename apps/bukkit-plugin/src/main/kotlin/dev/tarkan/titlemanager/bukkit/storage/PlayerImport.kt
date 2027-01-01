@@ -46,8 +46,11 @@ private fun Statement.importPreferences() {
     val columns = columns("playerinfo")
     val sidebar = if ("is_sidebar_enabled" in columns) "is_sidebar_enabled" else "scoreboard_toggled"
     val optional = listOf(
-        "is_player_list_enabled", "is_welcome_title_enabled", "is_welcome_actionbar_enabled",
-        "is_background_actionbar_enabled", "is_boss_bar_enabled",
+        "is_player_list_enabled",
+        "is_welcome_title_enabled",
+        "is_welcome_actionbar_enabled",
+        "is_background_actionbar_enabled",
+        "is_boss_bar_enabled",
     )
     val fields = "uuid, is_sidebar_enabled, " + optional.joinToString()
     val values = "uuid, $sidebar, " + optional.joinToString { if (it in columns) it else "1" }

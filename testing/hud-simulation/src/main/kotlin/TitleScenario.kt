@@ -260,9 +260,11 @@ class Scenario internal constructor(
         val vaultChanged = server.integrations.install(values)
         // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
         if (vaultChanged) plugin.reload()
-        if (delayed) server.onlinePlayers.firstOrNull()?.let { player ->
-            server.integrations.reply(player, "GetServer")
-            server.integrations.reply(player, "GetServers")
+        if (delayed) {
+            server.onlinePlayers.firstOrNull()?.let { player ->
+                server.integrations.reply(player, "GetServer")
+                server.integrations.reply(player, "GetServers")
+            }
         }
     }
 

@@ -96,33 +96,33 @@ internal class LegacyConfigurationMigrator(
         modern: Boolean,
         warnings: MutableList<String>,
     ): Map<String, String> = buildMap {
-            if (modern) put(LEGACY_CONFIGURATION_FILE_NAME, buildGlobalConfiguration(legacyRoot, options))
-            val gradients = ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME
-            if (gradients !in inputs.supplied) put(gradients, resourceProvider.readDefaultConfiguration(gradients))
-            for (file in missing) {
-                when (file) {
-                    ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME -> if (!modern) put(file, buildAdvancedConfiguration(options))
+        if (modern) put(LEGACY_CONFIGURATION_FILE_NAME, buildGlobalConfiguration(legacyRoot, options))
+        val gradients = ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME
+        if (gradients !in inputs.supplied) put(gradients, resourceProvider.readDefaultConfiguration(gradients))
+        for (file in missing) {
+            when (file) {
+                ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME -> if (!modern) put(file, buildAdvancedConfiguration(options))
 
-                    ConfigurationFiles.PLACEHOLDERS_FILE_NAME -> if (modern) {
-                        put(file, "aliases: {}")
-                    } else {
-                        put(ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME, formatting(legacyRoot) + "\naliases: {}")
-                    }
-
-                    ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> put(file, buildWelcome(legacyRoot))
-
-                    ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeTitleConfiguration(legacyRoot))
-
-                    ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeActionbarConfiguration(legacyRoot))
-
-                    ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME -> put(file, buildPlayerListConfiguration(legacyRoot))
-
-                    ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME -> put(file, buildScoreboardConfiguration(legacyRoot, warnings))
-
-                    ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME -> put(file, buildAnnouncerConfiguration(legacyRoot))
+                ConfigurationFiles.PLACEHOLDERS_FILE_NAME -> if (modern) {
+                    put(file, "aliases: {}")
+                } else {
+                    put(ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME, formatting(legacyRoot) + "\naliases: {}")
                 }
+
+                ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> put(file, buildWelcome(legacyRoot))
+
+                ConfigurationFiles.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeTitleConfiguration(legacyRoot))
+
+                ConfigurationFiles.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> put(file, buildWelcomeActionbarConfiguration(legacyRoot))
+
+                ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME -> put(file, buildPlayerListConfiguration(legacyRoot))
+
+                ConfigurationFiles.SCOREBOARD_CONFIGURATION_FILE_NAME -> put(file, buildScoreboardConfiguration(legacyRoot, warnings))
+
+                ConfigurationFiles.ANNOUNCER_CONFIGURATION_FILE_NAME -> put(file, buildAnnouncerConfiguration(legacyRoot))
             }
         }
+    }
 
     fun commit(plan: Plan) {
         try {

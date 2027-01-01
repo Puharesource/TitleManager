@@ -28,12 +28,11 @@ internal fun convertPlaceholders(sources: Map<String, String>, placeholderFile: 
     }
 }
 
-private fun authoredField(name: String, placeholderFile: String, path: String, key: String) =
-    when (name) {
-        placeholderFile -> path.startsWith("aliases.")
-        ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME -> key in setOf("sprite", "head", "fallback")
-        else -> key in displayFields || key == "value"
-    }
+private fun authoredField(name: String, placeholderFile: String, path: String, key: String) = when (name) {
+    placeholderFile -> path.startsWith("aliases.")
+    ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME -> key in setOf("sprite", "head", "fallback")
+    else -> key in displayFields || key == "value"
+}
 
 private fun MappingNode.convertIntervals(): Boolean {
     var changed = false

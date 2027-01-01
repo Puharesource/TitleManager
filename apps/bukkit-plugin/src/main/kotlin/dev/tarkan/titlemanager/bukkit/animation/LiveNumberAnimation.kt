@@ -21,8 +21,7 @@ internal class LiveNumberAnimation(
 ) : TimelineAnimation<PlayerContext, HudFrame> by once {
     override val refreshWhileVisible = true
 
-    private fun refreshClock(context: PlayerContext, now: Long) =
-        if (interval.clock == TitleManagerDuration.Clock.TICKS) context.player.ticksLived.toLong() else now
+    private fun refreshClock(context: PlayerContext, now: Long) = if (interval.clock == TitleManagerDuration.Clock.TICKS) context.player.ticksLived.toLong() else now
 
     override fun singleIterationRenderers(context: PlayerContext, loop: Boolean): List<TimedItem<() -> HudFrame>> {
         if (!loop) return once.singleIterationRenderers(context, false)
