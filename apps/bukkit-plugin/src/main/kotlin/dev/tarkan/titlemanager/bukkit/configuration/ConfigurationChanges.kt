@@ -33,7 +33,7 @@ internal class ConfigurationChanges(previous: ConfigurationManager?, next: Confi
     private val after = next.advancedConfiguration
     private val enabled = before?.usingConfig != after.usingConfig
     val bungee = before?.usingBungeeCord != after.usingBungeeCord
-    val updates = before?.checkForUpdates != after.checkForUpdates
+    val updates = previous == null || previous.updateTrack != next.updateTrack
 
     private val files = ConfigurationFiles.acceptedNames.filterTo(mutableSetOf()) {
         previous == null || !next.sources.sameFile(previous.sources, it)

@@ -16,11 +16,11 @@ internal class UpdateNotificationListener(
 ) : TitleManagerListener(plugin, coroutineScopeManager) {
     init {
         registerEventExecutor<PlayerJoinEvent> { event ->
-            if (!updateService.isUpdateAvailable || !event.player.hasPermission("titlemanager.update.notify")) {
+            val latestVersion = updateService.availableVersion ?: return@registerEventExecutor
+            if (!event.player.hasPermission("titlemanager.update.notify")) {
                 return@registerEventExecutor
             }
 
-            val latestVersion = updateService.latestVersion ?: return@registerEventExecutor
             event.player.sendTitleManagerMessage(
                 VersionCommandMessages.updateAvailable.toComponent(
                     latestVersion,
