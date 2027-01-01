@@ -70,6 +70,40 @@ import kotlin.test.assertTrue
 class TitleManagerPluginWelcomeTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
+    fun `a world change during the Spigot preference read replaces the pending join greeting`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.toPath().resolve("welcome.yml").writeText(
+                """
+                title: Joined
+                worlds:
+                  lobby:
+                    onJoin: {title: Lobby join}
+                    onEnter: {title: Entering lobby}
+                """.trimIndent(),
+            )
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            server.addPlayer(player)
+            assertEquals("Joined", awaitNextTitle(player).title)
+            player.titles.clear()
+
+            val origin = player.world
+            val lobby = server.addSimpleWorld("lobby")
+            val context = plugin.playerContext(player)
+            plugin.loadJoiningPlayer(context)
+            assertTrue(context.awaitingPreferences)
+            player.setLocation(lobby.spawnLocation)
+            assertEquals("lobby", player.world.name)
+            server.pluginManager.callEvent(PlayerChangedWorldEvent(player, origin))
+            assertEquals("Entering lobby", awaitNextTitle(player).title)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `Welcome history follows surviving identifiers through reloads and resets strategy progress`() {
         val server = MockBukkit.mock()
         try {

@@ -23,9 +23,10 @@ internal class ReleaseIndexClient(
     private val timeout: Duration = Duration.ofSeconds(5),
 ) : UpdateClient {
     override fun releases(): String {
-        val request = HttpRequest.newBuilder(endpoint).build()
+        val request = HttpRequest.newBuilder(endpoint).timeout(timeout).build()
         val client = HttpClient.newBuilder().connectTimeout(timeout).build()
-        val pending = client.sendAsync(request) { IndexBody() }
+        val body = IndexBody()
+        val pending = client.sendAsync(request) { body }
         try {
             // The timeout covers the body even if the server sent headers immediately.
             val response = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
@@ -34,8 +35,12 @@ internal class ReleaseIndexClient(
         } catch (failure: TimeoutException) {
             throw HttpTimeoutException("Release index timed out").apply { initCause(failure) }
         } catch (failure: ExecutionException) {
+            val cause = failure.cause
+            if (cause is HttpTimeoutException) throw cause
             throw IOException("Cannot read the release index", failure)
         } finally {
+            // Java 11 does not propagate future cancellation to the HTTP exchange.
+            body.cancel()
             pending.cancel(true)
             (client as? AutoCloseable)?.close()
         }
@@ -47,18 +52,28 @@ internal class ReleaseIndexClient(
 private class IndexBody(
     private val delegate: BodySubscriber<String> = BodySubscribers.ofString(Charsets.UTF_8),
 ) : BodySubscriber<String> by delegate {
-    private lateinit var subscription: Flow.Subscription
+    private var subscription: Flow.Subscription? = null
+    private var cancelled = false
     private var remaining = 4L * 1024 * 1024
 
+    @Synchronized
     override fun onSubscribe(subscription: Flow.Subscription) {
+        if (cancelled) return subscription.cancel()
         this.subscription = subscription
         delegate.onSubscribe(subscription)
+    }
+
+    @Synchronized
+    fun cancel() {
+        cancelled = true
+        subscription?.cancel()
+        subscription = null
     }
 
     override fun onNext(item: List<ByteBuffer>) {
         remaining -= item.sumOf { it.remaining().toLong() }
         if (remaining < 0) {
-            subscription.cancel()
+            cancel()
             delegate.onError(IOException("Release index exceeds 4 MiB"))
         } else {
             delegate.onNext(item)

@@ -478,7 +478,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     internal fun loadJoiningPlayer(context: PlayerContext) {
         loadPreferences(context) {
-            configuredDisplays?.applyDisplays(context.player, joining = true)
+            configuredDisplays?.applyDisplays(context.player, joining = !context.enteredWorldWhileLoading)
             bossBars.join(context)
         }
     }
@@ -487,6 +487,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         val services = runtime
         val player = context.player
         val id = player.uniqueId
+        context.enteredWorldWhileLoading = false
         context.awaitingPreferences = true
         // Enqueue the read before a quit can retire this visit. Only the storage worker touches the store.
         services.workers.scope.launch(start = CoroutineStart.UNDISPATCHED) {

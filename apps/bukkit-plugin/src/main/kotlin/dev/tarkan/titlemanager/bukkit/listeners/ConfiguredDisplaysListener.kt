@@ -37,7 +37,10 @@ internal class ConfiguredDisplaysListener(
 
     internal fun applyDisplays(player: Player, joining: Boolean) {
         val context = contexts.getContext(player)
-        if (context.awaitingPreferences) return
+        if (context.awaitingPreferences) {
+            if (!joining) context.enteredWorldWhileLoading = true
+            return
+        }
         context.setConfigPlayerList()
         if (welcomes == null) {
             splitWelcome(context, joining)

@@ -208,6 +208,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     internal val uuid by lazy { player.uniqueId.toString() }
     private var snapshot: PlayerSnapshot? = null
+
     @Volatile private var external: ProviderSamples? = null
 
     // A provider-only refresh should not construct the lazy readers for every player attribute.
@@ -1652,6 +1653,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
     internal fun bossBarText(frame: HudFrame, format: TextFormat?) = delivery(frame.component(format), "Boss bar", plugin.paperComponents != null)
 
     internal var awaitingPreferences = false
+    internal var enteredWorldWhileLoading = false
 
     // An integration can request a bar before our join listener or while startup storage is pending.
     internal var optionalBossBarsVisible = playerStorage.cached(player.uniqueId)?.isBossBarEnabled == true

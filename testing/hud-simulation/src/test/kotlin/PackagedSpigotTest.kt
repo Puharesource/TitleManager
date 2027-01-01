@@ -11,6 +11,8 @@ import java.sql.Connection
 import java.util.jar.JarFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // Keep MockBukkit, Paper and the test runtime's modern Gson and SQLite off the server classpath.
@@ -64,13 +66,18 @@ class PackagedSpigotTest {
                 val connect = plugin.loadClass("dev.tarkan.titlemanager.bukkit.storage.SqliteDatabaseKt")
                     .getMethod("connectSqlite", File::class.java)
                 val snapshot = folder.resolve("snapshot.sqlite").toFile()
-                (connect.invoke(null, folder.resolve("source.sqlite").toFile()) as Connection).use { db ->
+                val connection = connect.invoke(null, folder.resolve("source.sqlite").toFile()) as Connection
+                val driver = connection.unwrap(Connection::class.java).javaClass.classLoader
+                val resource = "org/sqlite/jdbc4/JDBC4Connection.class"
+                assertNotNull(driver.getResource(resource))
+                connection.use { db ->
                     db.prepareStatement("VACUUM INTO ?").use {
                         it.setString(1, snapshot.absolutePath)
                         it.execute()
                     }
                 }
                 assertTrue(snapshot.length() > 0)
+                assertNull(driver.getResource(resource), "Closing the last database should release the plugin JAR")
             }
         }
     }

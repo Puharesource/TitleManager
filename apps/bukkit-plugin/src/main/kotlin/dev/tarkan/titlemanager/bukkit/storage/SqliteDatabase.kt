@@ -12,30 +12,67 @@ import java.util.Properties
 
 // A server-provided SQLite may lack native support or the VACUUM INTO used for backups.
 // Keep the JNI package intact and avoid registering a second global JDBC driver.
-private val isolatedConnection by lazy {
-    val plugin = SqlitePlayerStore::class.java
-    val jdbc = Class.forName("org.sqlite.JDBC", false, plugin.classLoader)
-    if (jdbc.classLoader === plugin.classLoader) {
-        null
-    } else {
-        val loader = URLClassLoader(arrayOf(plugin.protectionDomain.codeSource.location), ClassLoader.getPlatformClassLoader())
-        loader.loadClass("org.sqlite.jdbc4.JDBC4Connection").asSubclass(Connection::class.java)
-            .getConstructor(String::class.java, String::class.java, Properties::class.java)
-    }
-}
-
 internal fun connectSqlite(file: File): Connection {
     val url = "jdbc:sqlite:${file.absolutePath}"
-    val constructor = isolatedConnection
-    if (constructor != null) {
-        try {
-            return constructor.newInstance(url, file.absolutePath, Properties())
-        } catch (failure: InvocationTargetException) {
-            throw failure.targetException
-        }
+    val plugin = SqlitePlayerStore::class.java
+    val jdbc = Class.forName("org.sqlite.JDBC", false, plugin.classLoader)
+    if (jdbc.classLoader !== plugin.classLoader) {
+        return IsolatedSqlite.open(plugin.protectionDomain.codeSource.location, url, file)
     }
     Class.forName("org.sqlite.JDBC")
     return DriverManager.getConnection(url)
+}
+
+// Preference, history and timer stores can overlap during reload. Share one native
+// library while any connection is open and release the JAR when the last one drains.
+private object IsolatedSqlite {
+    private var loader: URLClassLoader? = null
+    private var users = 0
+
+    @Synchronized
+    private fun acquire(jar: java.net.URL): URLClassLoader {
+        val current = loader ?: URLClassLoader(arrayOf(jar), ClassLoader.getPlatformClassLoader()).also { loader = it }
+        users++
+        return current
+    }
+
+    @Synchronized
+    private fun release() {
+        if (--users == 0) {
+            val current = loader
+            loader = null
+            current?.close()
+        }
+    }
+
+    fun open(jar: java.net.URL, url: String, file: File): Connection {
+        val current = acquire(jar)
+        try {
+            val connection = current.loadClass("org.sqlite.jdbc4.JDBC4Connection").asSubclass(Connection::class.java)
+                .getConstructor(String::class.java, String::class.java, Properties::class.java)
+                .newInstance(url, file.absolutePath, Properties())
+            return OwnedConnection(connection)
+        } catch (failure: Throwable) {
+            val cause = (failure as? InvocationTargetException)?.targetException ?: failure
+            runCatching { release() }.onFailure(cause::addSuppressed)
+            throw cause
+        }
+    }
+
+    private class OwnedConnection(private val database: Connection) : Connection by database {
+        private var closed = false
+
+        @Synchronized
+        override fun close() {
+            if (closed) return
+            closed = true
+            try {
+                database.close()
+            } finally {
+                release()
+            }
+        }
+    }
 }
 
 /** Open on the owning worker. Close partial connections if schema creation or import fails. */
