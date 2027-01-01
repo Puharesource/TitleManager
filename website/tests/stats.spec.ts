@@ -102,3 +102,108 @@ test("both activity series follow one time range and each breakdown uses its own
   await expect(page.locator("#ranking .share")).toHaveText(["75%", "25%"])
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
+
+test("compatibility reports the selected population even when player history is unavailable", async ({
+  page,
+}) => {
+  await page.route(charts, (route) => {
+    const url = route.request().url()
+    if (url.includes("/players/")) return route.fulfill({ status: 503 })
+    if (url.includes("/servers/")) return route.fulfill({ json: [[now, 100]] })
+    if (url.includes("/javaVersion/"))
+      return route.fulfill({
+        json: {
+          seriesData: [
+            { name: "Java 21", y: 7 },
+            { name: "Java 17", y: 3 },
+          ],
+        },
+      })
+    return route.fulfill({
+      json: [{ name: url.includes("/pluginVersion/") ? "2.3.6" : "1.21.4", y: 90 }],
+    })
+  })
+  await page.goto("/stats/")
+  await expect(page.getByRole("heading", { name: "Reporting servers" })).toBeVisible()
+  await expect(page.locator("#servers strong")).toHaveText("100")
+  await expect(page.locator("#activity-status")).toContainText("players")
+  await expect(page.getByRole("meter", { name: "1.21.4" })).toBeVisible()
+  const menu = page.getByRole("combobox", { name: "Group servers by" })
+  await menu.press("Enter")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(page.locator("#group-status")).toContainText("10 servers")
+  const java = page.getByRole("meter", { name: "Java 21" })
+  await expect(java).toHaveAttribute("aria-valuetext", "7 of 10 servers (70%)")
+  await menu.click()
+  await page.getByRole("option", { name: "TitleManager version" }).click()
+  await expect(page.getByRole("meter", { name: "2.3.6" })).toBeVisible()
+})
+
+test("mobile feature charts show reported settings and keep a missing chart separate", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const requests: string[] = []
+  await page.route(charts, (route) => {
+    const url = route.request().url()
+    if (url.includes("maxElements")) return route.fulfill({ json: [[now, 100]] })
+    const chart = new URL(url).pathname.split("/").at(-2)!
+    requests.push(chart)
+    if (chart === "minecraftVersion") return route.fulfill({ json: [{ name: "1.21", y: 80 }] })
+    if (chart === "servers_using_welcomes") return route.fulfill({ status: 404 })
+    if (chart === "text_format")
+      return route.fulfill({
+        json: [
+          { name: "legacy", y: 1 },
+          { name: "minimessage", y: 3 },
+          { name: "mixed", y: 2 },
+        ],
+      })
+    return route.fulfill({
+      json: [
+        { name: "true", y: 2 },
+        { name: "false", y: 1 },
+      ],
+    })
+  })
+  await page.goto("/stats/")
+  await expect(page.getByRole("meter", { name: "1.21" })).toBeVisible()
+  expect(requests).toEqual(["minecraftVersion"])
+  const select = async (label: string) => {
+    await page.getByRole("combobox", { name: "Group servers by" }).click()
+    await page.getByRole("option", { name: label, exact: true }).click()
+  }
+  for (const [label, key, state] of [
+    ["Automatic displays", "config", "Enabled"],
+    ["Player list", "player_list", "Enabled"],
+    ["Sidebar", "scoreboard", "Enabled"],
+    ["Announcements", "announcer", "Enabled"],
+    ["BungeeCord", "bungeecord_features", "Enabled"],
+    ["Background Actionbar", "background_actionbar", "Enabled"],
+    ["Boss bars", "boss_bars", "Enabled"],
+    ["Countdowns", "countdowns", "Configured"],
+    ["PlaceholderAPI requests", "placeholderapi", "Configured"],
+    ["Vault placeholders", "vault", "Configured"],
+    ["Legacy configuration", "legacy_config", "Present"],
+    ["Custom animations", "custom_animations", "Configured"],
+  ]) {
+    await select(label)
+    await expect(page.getByRole("meter", { name: state, exact: true })).toHaveAttribute(
+      "aria-valuetext",
+      "2 of 3 servers (66.7%)",
+    )
+    expect(requests.at(-1)).toBe("servers_using_" + key)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  }
+  await select("Welcomes")
+  await expect(page.locator("#group-status")).toContainText("No data available for Welcomes")
+  await expect(page.getByRole("meter")).toHaveCount(0)
+  await expect(page.locator("#servers strong")).toHaveText("100")
+  await select("Text format")
+  await expect(page.locator("#group-status")).toContainText("6 servers")
+  await expect(page.getByRole("meter", { name: "MiniMessage" })).toHaveAttribute(
+    "aria-valuetext",
+    "3 of 6 servers (50%)",
+  )
+})

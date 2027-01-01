@@ -105,7 +105,11 @@ The home illustration is original vector artwork from the approved First light s
 
 ## Plugin stats
 
-The [stats page](https://titlemanager.tarkan.dev/stats/) reads the public [bStats API](https://bstats.org/docs/rest-api) for [TitleManager on Bukkit](https://bstats.org/plugin/bukkit/TitleManager/7318). The homepage requests one server reading when the stats link scrolls into view. The stats page requests 30 days of half-hour server and player counts and loads each breakdown on demand. Requests omit credentials and referrers. Counts reflect participating servers. Builds and automated tests need no bStats connection.
+The [stats page](https://titlemanager.tarkan.dev/stats/) reads the public [bStats API](https://bstats.org/docs/rest-api) for [TitleManager on Bukkit](https://bstats.org/plugin/bukkit/TitleManager/7318). The homepage requests one server reading when the stats link scrolls into view. The stats page requests 30 days of half-hour server and player counts and loads each breakdown on demand. Requests omit credentials and referrers. Builds and automated tests need no bStats connection.
+
+Each breakdown uses only the servers reporting that chart. Java uses the major version totals in `seriesData`. The patch versions in `drilldownData` count those same servers. Keep [custom chart IDs](../apps/bukkit-plugin/src/main/kotlin/dev/tarkan/titlemanager/bukkit/metrics/MetricsService.kt) stable to preserve history. A maintainer needs to register each new SimplePie on bStats before it can show data. Missing charts and empty results leave other charts available. See [what the plugin reports](manual/setup.mdx).
+
+From `website/`, run `bun run test tests/bstats.test.ts`, then `bun run build && bun x playwright test tests/stats.spec.ts`. Controlled responses cover a missing player history, a missing feature chart, recovery after an outage, keyboard navigation and screen reader labels. On a 375-pixel viewport, 2 of 3 reporting servers show 66.7% even when the activity chart shows 100 servers.
 
 ## Minecraft textures
 
