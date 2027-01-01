@@ -10,7 +10,11 @@ TitleManager uses the selected server's capabilities. When a feature is unavaila
 
 ## Publishing support for 3.0.0
 
-Retain the Minecraft 1.8 through 26.3 target range and Java 25 minimum, subject to [release verification](https://github.com/Puharesource/TitleManager/issues/839). An adapter selection test establishes which path TitleManager selects. Record live server builds, Java versions and delivery results separately.
+Target Minecraft 1.8 through 26.3 with one plugin JAR. Use Java 25 to build and test. Target Java 11 bytecode and APIs for the plugin because stock Spigot 1.13 caps the JVM at 11. Newer servers impose their own minimums. The direct 1.20 adapters can link to their host’s Java 17 records only on those hosts. Check the entire shaded JAR because older server scanners inspect dependencies before enable. Keep the published developer toolchain at JDK 25.
+
+Record each [verified server build and JVM](../compatibility-885.md) separately from the adapter selected for a Minecraft release. Promise the observed default displays on those combinations only. Other builds, JVMs and forks need verification. Keep unconfirmed revisions on the API fallback. A nearby patch or a redirected BuildTools alias cannot establish a live result.
+
+Generate the verified rows from the [packaged results](../compatibility-885.json). Marketplace APIs with one flat game-version list receive the verified Paper versions intersected with the destination catalog. Combining all Spigot and Paper versions in one list would advertise untested combinations. Include Spigot's own tested versions and Java requirements in the description.
 
 | Support | Meaning |
 | --- | --- |

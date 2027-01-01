@@ -180,9 +180,11 @@ private fun StringBuilder.compatibility(server: Server) {
     val selector = VersionModuleSelector.fromServiceLoader()
     val gold = TitleManagerCoreApi.legacyColorCode("#ffaa00")
     fun Boolean.answer() = if (this) "yes" else "no"
+    val modules = mutableMapOf<String, String>()
     val groups = releases.groupBy { release ->
         val version = RuntimeServerVersion(release.version, release.version, null, release.revision)
         val adapter = selector.select(server, version)
+        modules[release.version] = adapter.id
         fun available(feature: String) = adapter.capabilities.any {
             it.name == feature && it.status == RuntimeCapabilityStatus.AVAILABLE
         }
@@ -224,7 +226,13 @@ private fun StringBuilder.compatibility(server: Server) {
         for ((runtime, rows) in byJava.toSortedMap()) {
             val versions = rows.map { it.getValue("version").jsonPrimitive.content }
             check(runtime >= java.toInt() && versions.distinct() == versions)
-            check(versions.all { version -> releases.any { it.version == version } })
+            for (row in rows) {
+                val version = row.getValue("version").jsonPrimitive.content
+                val observed = row.getValue("module").jsonPrimitive.content
+                check(modules[version] == observed) {
+                    "$family $version ran $observed, but the selector chose ${modules[version]}"
+                }
+            }
             appendLine("Verified $family builds on Java $runtime for Minecraft ${versions.joinToString()}.")
         }
     }

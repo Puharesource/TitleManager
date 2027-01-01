@@ -20,10 +20,12 @@
 ## Requirements
 
 - **Server** — {{platforms}}
-- **Minecraft target** — {{minecraft}}
+- **Minecraft adapter target** — {{minecraft}}
 - **Runtime** — Java {{java}} or later
 
-Adapter selection by Minecraft release gives {{support}} matches for the default HUD. Partial support can mean missing displays or default Title timing. Unsupported builds have no maintained route. Check Java support and delivery on your live server. [Compare features by Minecraft version](https://titlemanager.tarkan.dev/reference/compatibility/).
+{{verified}}
+
+These lists cover the tested builds only. Check the exact build before upgrading. Other releases and forks remain unverified. Adapter selection by Minecraft release gives {{support}} matches for the default HUD. Partial support can mean missing displays or default Title timing. Unsupported builds have no maintained route. Check Java support and delivery on your live server. [Compare features by Minecraft version](https://titlemanager.tarkan.dev/reference/compatibility/).
 
 ## Optional integrations
 

@@ -32,7 +32,8 @@ class ListingTest(unittest.TestCase):
                 self.assertNotIn("/releases/", text)
                 self.assertNotIn("{{", text)
                 self.assertIn("Apache License 2.0", text)
-                self.assertIn("Bukkit, Spigot and Paper", text)
+                self.assertIn("Spigot and Paper", text)
+                self.assertNotIn("Bukkit, Spigot", text)
                 self.assertIn("/docs/commands/", text)
                 self.assertIn("/docs/placeholderapi/", text)
                 self.assertIn("/developers/getting-started/", text)
@@ -50,10 +51,13 @@ class ListingTest(unittest.TestCase):
     def test_compatibility_copy_distinguishes_selector_support_from_live_checks(self):
         text = listings.description()
         self.assertIn("1.8 through 26.3", text)
-        self.assertIn("Java 25 or later", text)
-        self.assertIn("61 full", text)
-        self.assertIn("14 partial", text)
+        self.assertIn("Java 11 or later", text)
+        self.assertIn("68 full", text)
+        self.assertIn("7 partial", text)
         self.assertIn("live server", text)
+        self.assertIn("Verified Spigot builds", text)
+        self.assertIn("Verified Paper builds", text)
+        self.assertIn("1.20.1, 1.20.2, 1.20.4", text)
 
     def test_only_voxel_shop_styles_link_labels(self):
         listings.render(self.output)
@@ -111,7 +115,7 @@ class ListingTest(unittest.TestCase):
         for file, value in (
             ("LICENSE.md", "Unknown"),
             ("gradle.properties", ""),
-            ("apps/bukkit-plugin/build.gradle.kts", ""),
+            (str(listings.GUIDE), ""),
             (listings.SOURCE, listings.local(listings.SOURCE) + "{{other}}"),
             (
                 listings.SOURCE,

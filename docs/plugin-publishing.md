@@ -126,7 +126,7 @@ python3 -B .github/scripts/test_listings.py
 python3 -B .github/scripts/listings.py build/listing-preview
 ```
 
-The Minecraft range and platform names come from the same inputs as the release metadata. The plugin toolchain supplies the Java requirement. A change away from the Apache 2.0 license in [LICENSE.md](../LICENSE.md) stops rendering for review. Check declared support separately from any tested-version fields.
+The Minecraft range and platform names come from the same inputs as the release metadata. The tagged `titleManagerPluginJava` property supplies the plugin minimum. Older tags use the toolchain. A change away from the Apache 2.0 license in [LICENSE.md](../LICENSE.md) stops rendering for review. Check declared support separately from any tested-version fields.
 
 ## Synchronize descriptions separately
 
@@ -155,7 +155,7 @@ Set the repository switch `ENABLE_PUBLISHING` and the selected site’s **produc
 A public `v3.x.y-alpha.N`, `v3.x.y-beta.N` or `v3.x.y` release starts independent jobs. Each checks the GitHub release channel, public notes, filename and SHA-256 before contacting the marketplace. The job summary shows the checksum, omitted Minecraft versions and outcome. A failed job leaves the other destinations running.
 
 - Hangar requires `create_version` and accepts snapshots as well. The publisher checks the Paper version catalog and compares existing uploads by SHA-256 or exact versioned URL and channel. It verifies the returned version after submission.
-- Modrinth and CurseForge receive Markdown notes and the original Alpha, Beta or Release channel. Their platform versions come from the [compatibility table](../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility), limited to the tagged Gradle range and the site's catalog. An empty intersection stops that site.
+- Modrinth and CurseForge receive Markdown notes and the original Alpha, Beta or Release channel. For 3.0.0, use the [verified Paper rows](../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) for flat version catalogs, limited to the tagged Gradle range and the site’s catalog. List the tested Spigot and Paper JVM combinations separately in the description. Review [the live evidence](compatibility-885.md) before updating the rows. An empty intersection stops that site.
 - Voxel Shop receives BBCode. An alpha keeps its full version number and uses Beta, as does a beta. Stable releases omit the beta flag. [postUpdate](https://voxel.shop/wiki/api) has no game version field. Check supported versions in the listing separately. Keep the switch off until the site approves the resource and the initial draft file has been handled. Its API can reject history checks for unapproved drafts. The workflow excludes `3.0.0-alpha.1` on this site.
 - Check **Files** in the CurseForge author dashboard before the first upload. Its [author API](https://support.curseforge.com/support/solutions/articles/9000197321) cannot confirm uploads made outside this workflow. Avoid uploading the same version manually. A returned file ID confirms submission and moderation can still be pending.
 

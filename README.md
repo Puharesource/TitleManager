@@ -33,7 +33,7 @@ The 3.x line is a modern rebuild of the classic TitleManager plugin: a safer con
 
 ## Supported servers
 
-TitleManager targets Minecraft **1.8 through 26.3**. The plugin requires **Java 25** or later, including on older servers. Check that your server build can run on Java 25 before upgrading.
+TitleManager targets Minecraft **1.8 through 26.3**. The plugin requires at least **Java 11**. Choose a Java version your server accepts. Modern servers require newer Java, and some older launchers reject it. Check the [verified server builds and JVMs](https://titlemanager.tarkan.dev/reference/compatibility/#verified-builds) before upgrading.
 
 - Minecraft 1.17+ prefers stable Bukkit/Paper APIs.
 - Minecraft 1.8 through 1.16 uses explicit per-version legacy NMS modules only where the API cannot cover the feature.

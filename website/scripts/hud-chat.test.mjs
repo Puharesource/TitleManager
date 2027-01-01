@@ -56,6 +56,7 @@ await test("the release reference retains every file for a fresh installation", 
 
 await test("the release reference covers a missing economy, old clients and a reversible focused edit", () => {
   const reference = artifact("reference.md")
+  assert.match(reference, /1\.14\.1, [^|]+\| yes \| yes \| legacy \| custom/u)
   for (const fact of [
     "/tm version",
     "Server version",
@@ -74,7 +75,8 @@ await test("the release reference covers a missing economy, old clients and a re
     "%{balance}",
     "%{online}",
     "15",
-    "1.14.1 | no | yes | legacy",
+    "1.8.9 | no | no | legacy",
+    "1.16 | no | yes | RGB",
     "firstJoin",
     "ticks",
     "mockup",

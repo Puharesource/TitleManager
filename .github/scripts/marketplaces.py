@@ -88,7 +88,36 @@ def compatibility(properties, guide):
     }
 
 
+def verified_builds(properties, guide):
+    # Historical tags predate packaged verification. Preserve their original metadata.
+    if "titleManagerServerEvidence=" not in properties:
+        return {}
+    levels = compatibility(properties, guide)
+    verified = {}
+    for family in ("Spigot", "Paper"):
+        rows = re.findall(
+            rf"^Verified {family} builds on Java ([0-9]+) for Minecraft ([0-9., ]+)\.$",
+            guide,
+            re.MULTILINE,
+        )
+        require(rows and len(dict(rows)) == len(rows), f"Invalid {family} runtimes.")
+        versions = [v for _, row in rows for v in row.split(", ")]
+        require(
+            len(set(versions)) == len(versions)
+            and all(levels.get(v) in ("Full", "Partial") for v in versions),
+            f"Invalid {family} verification.",
+        )
+        verified[family] = rows
+    return verified
+
+
 def supported(properties, guide):
+    # The upload APIs use a flat version list. Never cross-product the two families.
+    verified = verified_builds(properties, guide)
+    if verified:
+        return sorted(
+            {v for _, row in verified["Paper"] for v in row.split(", ")}, key=version_key
+        )
     return [
         v
         for v, level in compatibility(properties, guide).items()
@@ -105,6 +134,7 @@ class Release:
     jar: bytes
     versions: list[str]
     snapshot_version: str = ""
+    platforms: tuple[str, ...] = PLATFORMS
 
     @property
     def version(self):
@@ -168,6 +198,7 @@ def read_release(tag, preview=False, allow_snapshot=False):
         jar,
         supported(properties, read(GUIDE)),
         version if snapshot else "",
+        ("Paper",) if "titleManagerServerEvidence=" in properties else PLATFORMS,
     )
 
 
@@ -265,7 +296,7 @@ def metadata(site, project, release, catalog):
                     "version_type": release.channel,
                     "changelog": release.notes,
                     "game_versions": versions,
-                    "loaders": [platform.lower() for platform in PLATFORMS],
+                    "loaders": [platform.lower() for platform in release.platforms],
                     "dependencies": [],
                     "featured": False,
                     "file_parts": ["file"],

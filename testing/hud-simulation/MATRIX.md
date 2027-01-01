@@ -111,7 +111,7 @@ display and team layout changes.
 
 ## Publishing capabilities
 
-For [#852](https://github.com/Puharesource/TitleManager/issues/852) and [#842](https://github.com/Puharesource/TitleManager/issues/842), regenerate the [HUD Designer table](../../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) after changing a selector, release or fallback. Review the diff before publishing. The website and its AI reference use these rows. Marketplace listings count Full and Partial releases. Catalog uploads intersect the maintained rows with the tagged range and destination catalog.
+For [#852](https://github.com/Puharesource/TitleManager/issues/852) and [#842](https://github.com/Puharesource/TitleManager/issues/842), regenerate the [HUD Designer table](../../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) after changing a selector, release or fallback. Review the diff before publishing. The website and its AI reference use these rows. Marketplace listings count Full and Partial releases. Flat upload catalogs intersect the verified Paper rows with the tagged range and destination catalog.
 
 ```sh
 ./gradlew --offline :apps:bukkit-plugin:generateHudConfigurationGuide
@@ -123,13 +123,13 @@ python3 -B .github/scripts/test_spigot.py
 (cd website && bun install --frozen-lockfile && bun run test && bun run check && bun run build && bunx playwright test guides.spec.ts --grep 'the compatibility table and HUD|Minecraft picker|version pills|examples distinguish baseline')
 ```
 
-The 75 automatic selector cases give 61 Full and 14 Partial results. All 14 lack a Player list. Twelve also lack an Actionbar and custom Title timing. The 1.14.1 and 1.16 fallbacks keep both, with RGB only on the latter. The 1.7.10 negative control is unsupported. Record Java, server build and live startup and delivery in [#839](https://github.com/Puharesource/TitleManager/issues/839).
+The 75 automatic selector cases give 68 Full and seven Partial results. All seven fallbacks lack a Player list. Six also lack an Actionbar and custom Title timing. The 1.16 fallback keeps both and supports RGB. The 1.7.10 negative control is unsupported. See [the verified builds, JVMs and live delivery](../../docs/compatibility-885.md).
 
-Keep all 15 direct modules. The seven oldest restore timed Titles, Actionbars and Player lists. The next six restore Player lists. The complete Spigot and Bukkit routes still serve later versions. The two forced Paper routes match their own captures but differ from API bytes as shown above. [BukkitTitlesTest](src/test/kotlin/BukkitTitlesTest.kt) also observes five packets for a changing subtitle on direct 1.20.4 and six on the API. There is no separate 1.20.3 capture. Preserve these probes until equivalence is established.
-
-The changes for #852 affect documentation generation, tests and publishing only. The shipped plugin, dependencies, adapters and defaults are unchanged, so runtime benchmarks and Standard are exempt for this ticket.
+Keep all 15 direct modules. The seven oldest restore timed Titles, Actionbars and Player lists. The next six restore Player lists. The complete Spigot and Bukkit routes still serve later versions. The two forced Paper routes match their own captures but differ from API bytes as shown above. [BukkitTitlesTest](src/test/kotlin/BukkitTitlesTest.kt) also observes five packets for a changing subtitle on direct 1.20.4 and six on the API. Spigot 1.20.3 passed on the API. There is no separate forced 1.20.3 capture. Preserve these probes until equivalence is established.
 
 ## Server paths and gaps
+
+These are the reusable simulation fixtures. The [live checks](../../docs/compatibility-885.json) include additional patch releases. The Spigot system chat overlay is covered on protocols 765, 768 and 775. The client also accepts the dedicated 1.17 Actionbar packet.
 
 | Versions | Packaged NMS keys | Automatic behavior with a matching key | Missing coverage |
 |---|---|---|---|
@@ -139,10 +139,10 @@ The changes for #852 affect documentation generation, tests and publishing only.
 | 1.16.4–1.16.5 | None for v1_16_R3 | Spigot API including player list | 1.16.5 verified, 1.16.4 selector only |
 | 1.17–1.20.1 | None | Bukkit API | Spigot 1.17.1 and five shared Paper JSON cases. Other forks unverified |
 | 1.20.2 | v1_20_R2 | Bukkit API | All four surfaces checked on Paper through API and forced NMS |
-| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Both routes checked on Paper 1.20.4. No separate 1.20.3 run |
+| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Both routes checked on Paper 1.20.4. No forced 1.20.3 run |
 | 1.20.5–26.3 | None | Bukkit API | Eight shared Paper NBT cases. Native fork conversions unverified |
 
-The legacy fallback without a matching module is title-only for 1.8–1.11
+Without a matching legacy module, the API keeps Titles with default timing and the Sidebar on 1.8–1.11.2
 and lacks the player list for 1.12–1.16.1. The modern adapter calls
 `Player.sendTitle`, `setPlayerListHeaderFooter` and the Bukkit scoreboard
 API. It uses Paper's `sendActionBar` when available and Spigot's
@@ -151,8 +151,8 @@ API. It uses Paper's `sendActionBar` when available and Spigot's
 Revision inputs follow the [legacy Spigot list](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-legacy/),
 [Spigot 1.16 and later](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-1-16/)
 and [Bukkit artifact inventory](https://github.com/Rapha149/NMSVersions/blob/main/nms-versions.json).
-For 1.8.1–2, 1.8.4–7, 1.8.9, 1.9.1, 1.9.3, 1.10–1.10.1, 1.11.1,
-1.14.1 and 1.16 the key is unconfirmed. The selector test passes no key
+The live checks confirmed revision keys for 1.8.4–7, 1.10, 1.11.1 and 1.14.1.
+For 1.8.1–2, 1.8.9, 1.9.1, 1.9.3, 1.10.1 and 1.16 the key is unconfirmed. The selector test passes no key
 for these and for modern API-only releases from 1.20.5. Never infer a
 revision from a neighboring release.
 

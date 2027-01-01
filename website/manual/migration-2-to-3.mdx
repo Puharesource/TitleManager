@@ -4,6 +4,24 @@ title: Migrating from 2.x to 3.0
 description: Move from a single 2.x configuration to the split files in 3.0, check the migrated settings and keep a copy for rollback.
 ---
 
+## Upgrade a running server
+
+You can move directly from 2.3.6 to 3.0. Test a copy first and keep the live server stopped while you take the backup.
+
+1. Check the [verified server builds](/reference/compatibility/) and choose a JVM your server accepts (Java 11 minimum for the plugin). Confirm that every plugin using the old TitleManager API has a compatible replacement.
+2. Stop the server cleanly. Save the 2.x JAR and the entire `plugins/TitleManager/` directory together, including SQLite files, scripts and animations. Keep an untouched copy outside the server.
+3. Review the [2.x to 3.x permission table](/docs/commands/#permission-migration) for each group. TitleManager leaves grants unchanged. Players can use `/tm toggle` by default unless explicitly denied. The two Actionbar toggles share a permission. Replacing the old `abroadcast` grant can also allow clearing **everyone’s** foreground Actionbar.
+4. Replace the old JAR with one 3.0 JAR. Leave `config.yml` and `playerinfo.sqlite` in place. Start the server and check the log for import warnings, unresolved script references and errors loading TitleManager. A server reaching Done can still have a disabled plugin.
+5. Run `/tm diagnostics` as an operator. Look for normal mode, active SQLite and no validation errors. Check the selected displays. Test a returning player’s hidden Sidebar and a player without saved choices. Change a choice with `/tm toggle sidebar`, restart cleanly and verify that it persists.
+
+### Recover from a failed upgrade
+
+If a configuration file fails validation, fix the reported file and line, run `/tm reload` and check diagnostics again. A failed reload keeps the last working settings. An invalid first start can enter safe mode with no active displays.
+
+Check `data/backups/playerinfo.sqlite` after importing saved preferences. The new database is `data/titlemanager.sqlite`. If storage fails, stop the server, correct the reported input or write problem and restart with the original inputs in place. Completed imports are recorded and skipped. A degraded save needs a fresh change and verification after the repair. See [saved state and recovery](/manual/configuration/#back-up-and-restore-saved-state).
+
+To roll back, stop the server, set the upgraded directory aside and restore the old JAR, integrations and entire matching backup. Changes made after the backup will be absent.
+
 ## Java and Kotlin API imports
 
 TitleManager 3.0 breaks source and binary compatibility with the [2.3.6 v2 API](https://github.com/Puharesource/TitleManager/blob/2.3.6/src/main/kotlin/io/puharesource/mc/titlemanager/api/v2/TitleManagerAPI.kt). Server owners need a rebuilt version of each plugin that used it. Configuration migration cannot update plugins.
@@ -72,11 +90,11 @@ Review the reported paths under `messages` in your backup. The importer identifi
 
 ## Minecraft support floor
 
-Minecraft 1.7.10 support was removed. The 3.0 support floor is Minecraft 1.8.
+Minecraft 1.7.10 support was removed. Adapter coverage starts at 1.8. A partial adapter may lack the Player list, Actionbar or custom Title timing. Check the [server matrix](/reference/compatibility/) before upgrading.
 
 ## Documentation and releases
 
-Documentation is now built with Astro and published at `https://titlemanager.tarkan.dev`. Release channels use SemVer:
+When update checks are enabled, `general.updateTrack` defaults to `stable`. Choose `beta`, `alpha` or `snapshot` to include less stable builds. This controls notifications and never installs a JAR. The [download page](/download/) uses the same release index.
 
 - `vX.Y.Z` → Release
 - `vX.Y.Z-beta.N` → Beta

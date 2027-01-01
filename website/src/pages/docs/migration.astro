@@ -20,7 +20,9 @@ import Code from "../../components/Code.astro"
     <h2>Check for unsupported features</h2>
     <p>
       Check the <a href="/reference/compatibility/">Minecraft and Java requirements</a> and review
-      these migration warnings before you upgrade.
+      these migration warnings before you upgrade. A partial adapter can lose the Player list,
+      Actionbar or custom Title timing. The v2 API is incompatible with 3.x. Install rebuilt
+      integrations using the <a href="/developers/bukkit-service/">Bukkit service</a>.
     </p>
     <ul class="list-disc pl-5">
       <li>
@@ -44,19 +46,28 @@ import Code from "../../components/Code.astro"
     </ul>
     <p>
       <a href="/docs/commands/#permission-migration">Review the 2.x to 3.x permission table</a>
-      before granting access. Both Actionbar permissions now include clearing messages.
+      before granting access. Existing grants stay in place. Players can toggle displays by default
+      unless denied. Both Actionbar permissions now include clearing messages. Replacing the old
+      <code>abroadcast</code> grant can allow clearing the foreground Actionbar for everyone.
     </p>
     <h2>Run the conversion</h2>
     <ol>
       <li>
         Stop the server and back up the entire data directory and old JAR. Validate a copy with{" "}
-        <code>java -jar TitleManager.jar ./candidate</code>. Leave <code>config.yml</code> in place.
-        Replace the 2.x plugin JAR with the <a href="/docs/install/">3.x JAR</a> and restart the
-        server.
+        <code>java -jar TitleManager.jar ./candidate</code>. Leave <code>config.yml</code> and{" "}
+        <code>playerinfo.sqlite</code> in place. Replace the 2.x plugin JAR with the{" "}
+        <a href="/docs/install/">3.x JAR</a> and restart the server.
       </li>
       <li>
-        Run <Code inline lang="titlemanager" source="/tm diagnostics" /> and check for configuration
-        errors.
+        Run <Code inline lang="titlemanager" source="/tm diagnostics" /> and confirm normal mode,
+        active SQLite and no validation errors. Review import warnings and check the selected
+        displays.
+      </li>
+      <li>
+        Compare a returning player’s hidden Sidebar with a new player’s defaults. Change a choice
+        with <Code inline lang="titlemanager" source="/tm toggle sidebar" /> and verify it after a
+        clean restart. Check <code>general.checkForUpdates</code> and
+        <code>general.updateTrack</code> in <code>config.yml</code>. The default track is stable.
       </li>
     </ol>
     <p>
@@ -66,8 +77,16 @@ import Code from "../../components/Code.astro"
       existing switches or world layouts.
     </p>
     <p>
-      If startup is interrupted, fix the reported error and restart. To roll back, stop the server
-      and restore the whole data directory and old JAR together.
+      Check for the imported preferences in <code>data/titlemanager.sqlite</code> and the original
+      database backup in <code>data/backups/playerinfo.sqlite</code>. If storage fails, stop the
+      server, resolve the reported problem and restart with the inputs intact. Completed imports are
+      skipped. Verify a new save after repairing a failed write.
+    </p>
+    <p>
+      Invalid settings on first start can leave displays off in safe mode. Fix the reported file and
+      line, run <Code inline lang="titlemanager" source="/tm reload" /> and check diagnostics. A
+      failed reload keeps working settings. To roll back, stop the server, set aside the upgraded
+      directory and restore the old JAR, integrations and entire matching data directory together.
     </p>
     <p>
       The converter fills missing or empty feature files. If a feature file already contains

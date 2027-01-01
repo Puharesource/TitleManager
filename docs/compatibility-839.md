@@ -1,5 +1,7 @@
 # TitleManager 3.0.0 compatibility rehearsal
 
+> Historical Java 25 baseline. See [the follow-up verification](compatibility-885.md) for the current plugin and supported server JVMs.
+
 **Release blocked on [#885](https://github.com/Puharesource/TitleManager/issues/885).** [Phase 4](https://github.com/Puharesource/TitleManager/issues/839) verified the API and integration contracts. The live results do not support advertising Minecraft 1.8 through 26.3 on Java 25 across Bukkit, Spigot and Paper. Keep the Java 25 requirement and limit the initial claim to verified Paper builds unless older hosts are repaired and retested.
 
 Tested [a82f8a9a](https://github.com/Puharesource/TitleManager/commit/a82f8a9acdc967bb5269b8d74dc292ebdab4c925), Temurin 25.0.5.1+2 on macOS 27.2.1 ARM64. The release JAR matched [the installation rehearsal](install-upgrade-838.md) at SHA-256 `f4ba52b1440f0d099f7f1fde40cbc9c63325431cee2071a90d9689e0947fc6c6`. The [machine-readable matrix](compatibility-839.json) records every server build, SHA-256, selector result, observed outcome and applicable client decoder.

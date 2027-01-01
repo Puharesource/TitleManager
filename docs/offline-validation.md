@@ -1,6 +1,6 @@
 # Validate a configuration offline
 
-Use **Java 25 or later** and the plugin JAR from the [GitHub release](https://github.com/Puharesource/TitleManager/releases) you intend to deploy. Releases with this command run the validator directly, without a Minecraft installation, extra libraries or a source checkout. Rename the downloaded JAR to `TitleManager.jar` for this example.
+Use **Java 11 or later** and the plugin JAR from the [GitHub release](https://github.com/Puharesource/TitleManager/releases) you intend to deploy. Releases with this command run the validator directly, without a Minecraft installation, extra libraries or a source checkout. Rename the downloaded JAR to `TitleManager.jar` for this example.
 
 ```sh
 mkdir candidate

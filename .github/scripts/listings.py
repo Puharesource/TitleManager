@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from marketplace_api import require
-from marketplaces import GUIDE, PLATFORMS, compatibility, minecraft_range
+from marketplaces import GUIDE, PLATFORMS, compatibility, minecraft_range, verified_builds
 from release_notes import bbcode
 
 SOURCE = "docs/marketplace/listing.md"
@@ -28,11 +28,13 @@ def local(path):
 def description(read=local):
     properties = read("gradle.properties")
     lower, upper = minecraft_range(properties)
-    java = re.search(
-        r"^\s*jvmToolchain\((\d+)\)",
-        read("apps/bukkit-plugin/build.gradle.kts"),
-        re.MULTILINE,
-    )
+    java = re.search(r"^titleManagerPluginJava=(\d+)$", properties, re.MULTILINE)
+    if "titleManagerServerEvidence=" not in properties:
+        java = re.search(
+            r"^\s*jvmToolchain\((\d+)\)",
+            read("apps/bukkit-plugin/build.gradle.kts"),
+            re.MULTILINE,
+        )
     require(java, "Cannot identify the plugin Java requirement.")
     license_name = " ".join(read("LICENSE.md").split())
     require(
@@ -48,6 +50,14 @@ def description(read=local):
     text = read(SOURCE)
     if "{{support}}" in text:
         guide = read(str(GUIDE))
+        verified = verified_builds(properties, guide)
+        if verified:
+            values["platforms"] = " and ".join(verified)
+            values["verified"] = "\n".join(
+                f"- **Verified {name} builds on Java {runtime}** — {versions}"
+                for name, rows in verified.items()
+                for runtime, versions in rows
+            )
         levels = list(compatibility(properties, guide).values())
         require(None not in levels, "Missing support levels.")
         require(f"on Java {java[1]} or later" in guide, "Stale Java requirement.")

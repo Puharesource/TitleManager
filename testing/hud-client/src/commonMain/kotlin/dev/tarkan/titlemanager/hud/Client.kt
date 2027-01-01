@@ -192,9 +192,8 @@ class Client(private val version: String) {
 
                     wire.times -> input.timings()
 
-                    0x69 -> {
-                        // Protocol 765 Spigot sends system chat with the overlay bit instead.
-                        require(version == "1.20.4")
+                    wire.systemChat -> {
+                        // Spigot can deliver an Actionbar as system chat with the overlay bit.
                         val text = input.readText(nbt = true)
                         require(input.byte() == 1)
                         input.requireEnd()

@@ -6,14 +6,16 @@ import kotlin.test.assertFailsWith
 
 class ActionbarTest {
     @Test
-    fun spigot1203SystemChatMustHaveTheOverlayFlag() {
-        val client = Client("1.20.4") // Protocol 765 covers 1.20.3 and 1.20.4.
-        fun receive(flag: String) = client.receive(Packet(0, "Alice", 0x69, ("08000548656c6c6f" + flag).hexToByteArray()))
-        for (invalid in listOf("", "00", "02", "0100")) {
-            assertFailsWith<IllegalArgumentException> { receive(invalid) }
+    fun spigotSystemChatMustHaveTheOverlayFlag() {
+        for ((version, id) in mapOf("1.20.4" to 0x69, "1.21.3" to 0x73, "26.1.2" to 0x79)) {
+            val client = Client(version)
+            fun receive(flag: String) = client.receive(Packet(0, "Alice", id, ("08000548656c6c6f" + flag).hexToByteArray()))
+            for (invalid in listOf("", "00", "02", "0100")) {
+                assertFailsWith<IllegalArgumentException> { receive(invalid) }
+            }
+            assertEquals(ActionbarPacket("Hello", null), receive("01"))
+            assertEquals("Hello", client.actionbar)
         }
-        assertEquals(ActionbarPacket("Hello", null), receive("01"))
-        assertEquals("Hello", client.actionbar)
     }
 
     @Test

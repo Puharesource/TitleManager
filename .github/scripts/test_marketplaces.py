@@ -261,6 +261,19 @@ class MarketplaceTest(unittest.TestCase):
         }
         return sites.publish(site, self.tag, env)
 
+    def test_catalogs_do_not_combine_spigot_and_paper_ranges(self):
+        release = sites.read_release("v3.0.0", preview=True)
+        self.assertEqual(len(release.versions), 41)
+        self.assertEqual(release.versions[:3], ["1.12", "1.12.1", "1.13.1"])
+        self.assertEqual(release.versions[-1], "26.3")
+        self.assertNotIn("1.21.2", release.versions)
+        self.assertNotIn("26.1", release.versions)
+        catalog = {v: v for v in release.versions + ["1.8", "1.17.1", "1.21.2"]}
+        payload = sites.metadata("modrinth", "project", release, catalog)
+        data = json.loads(payload["data"])
+        self.assertEqual(data["loaders"], ["paper"])
+        self.assertEqual(data["game_versions"], release.versions)
+
     def test_only_maintained_paths_reach_marketplace_catalogs(self):
         properties = "titleManagerSupportedMinecraftVersions=1.8-1.9"
         guide = (

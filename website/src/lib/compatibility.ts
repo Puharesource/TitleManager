@@ -48,7 +48,7 @@ function displaySupport(name: string, key: (typeof patchFeatures)[number]) {
 // testing/hud-simulation/MODERN.md. A protocol threshold alone doesn't select an adapter.
 export const support = {
   minecraft: {
-    name: "Minecraft",
+    name: "Minecraft adapters",
     since: earliest,
     range: earliest + " – " + minecraftVersions.at(-1),
     detail:
@@ -58,7 +58,7 @@ export const support = {
     name: "Java",
     ...minimum(java),
     detail:
-      "The server must run on this Java version or newer. An older Minecraft build may have a matching adapter but be unable to start on this Java runtime.",
+      "This is the plugin minimum. Check the tested Java version for your server. Older launchers can reject newer JVMs, and recent servers can require a newer JVM.",
   },
   title: {
     name: "Titles",

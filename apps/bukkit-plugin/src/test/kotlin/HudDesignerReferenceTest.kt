@@ -163,7 +163,7 @@ class HudDesignerReferenceTest {
         }.substringAfter(" | ")
         assertEquals("yes | yes | legacy | custom | no | Full |", limits("1.8.8"))
         assertEquals("no | no | legacy | default | no | Partial |", limits("1.8.9"))
-        assertEquals("no | no | legacy | default | yes | Partial |", limits("1.11.1"))
+        assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.11.1"))
         assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.12"))
         assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.14.1"))
         assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.15.2"))

@@ -51,7 +51,7 @@ test("every advertised server has one range with the correct display and color s
 
 test("the version picker warns when a Title can only use default timing", () => {
   expect(support.minecraft.range).toBe("1.8 – 26.3")
-  expect(support.java.range).toBe("25+")
+  expect(support.java.range).toBe("11+")
   expect(support.titleTiming.detail).toContain("1.8.9")
   expect(fieldSupport("welcome.yml", "variants.*.timings.stay")).toEqual(["titleTiming"])
   const early = minecraftGroups.find((group) => group.value === "1.8")!

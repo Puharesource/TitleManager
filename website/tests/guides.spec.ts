@@ -648,7 +648,7 @@ test("version pills link the same display to the same requirements across the gu
     "turning on either effect turns on both",
   )
   await expect(page.locator("article :target")).toBeInViewport()
-  await expect(page.locator("#support-actionbar")).toContainText("1.11.2")
+  await expect(page.locator("#support-actionbar")).toContainText("1.10.2")
   await expect(page.locator("#support-playerList")).toContainText("1.16.1")
 })
 
@@ -724,7 +724,9 @@ test("the compatibility table and HUD Designer distinguish selection from live d
   const article = page.locator("article")
   await expect(article).toContainText("1.7.10 is unsupported")
   await expect(article).toContainText("Without a matching revision")
-  await expect(article.locator('a[href$="/issues/839"]')).toBeVisible()
+  await expect(article.locator('a[href$="/issues/885"]')).toBeVisible()
+  await expect(article).toContainText("Verified Spigot builds on Java 11")
+  await expect(article).toContainText("Verified Paper builds on Java 25")
   const partial = article.getByRole("row").filter({ hasText: "1.8.9" })
   await expect(partial).toContainText("default")
   await expect(partial).toContainText("Partial")

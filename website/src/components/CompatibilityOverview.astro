@@ -4,7 +4,7 @@ import SettingText from "./SettingText.astro"
 import VersionTags from "./VersionTags.astro"
 import { support, type Capability } from "../lib/compatibility"
 
-const [summary, fallbacks] = compatibility.split("\n\n")
+const [summary, fallbacks, verified, conditions] = compatibility.split("\n\n")
 const sections: Record<string, Capability[]> = {
   "Server requirements": ["minecraft", "java"],
   Displays: ["title", "titleTiming", "actionbar", "playerList", "bossBar", "effects"],
@@ -14,7 +14,19 @@ const sections: Record<string, Capability[]> = {
 }
 ---
 
-<a href="#server-versions">Check a specific server release</a>
+<h2 id="verified-builds">Verified server builds</h2>
+<p>{conditions.split("\n")[0]}</p>
+<ul class="list-disc pl-5">
+  {verified.split("\n").map((line) => (
+    <li>{line}</li>
+  ))}
+</ul>
+<p>
+  <a href="https://github.com/Puharesource/TitleManager/issues/885">
+    Review the exact builds and test results
+  </a>
+</p>
+<a href="#server-versions">Check adapter capabilities</a>
 {Object.entries(sections).map(([name, features]) => (
   <section>
     <h2>{name}</h2>
@@ -37,9 +49,7 @@ const sections: Record<string, Capability[]> = {
 <p>{fallbacks}</p>
 <p>
   The table shows which features TitleManager selects for known server revisions. Check your build
-  with <code>/tm diagnostics</code>. Follow
-  <a href="https://github.com/Puharesource/TitleManager/issues/839">live server verification</a>
-  for startup and delivery results.
+  with <code>/tm diagnostics</code>.
 </p>
 <style>
   section,

@@ -66,7 +66,7 @@ class SpigotTest(unittest.TestCase):
         self.downloads.update(
             {
                 base + listings.SOURCE: (
-                    "Tagged copy\n\n" + listings.local(listings.SOURCE)
+                    "Tagged copy\n\n" + listings.local(listings.SOURCE).replace("{{verified}}", "")
                 ).encode(),
                 base
                 + "gradle.properties": b"titleManagerSupportedMinecraftVersions=1.8-1.20.4\n",
