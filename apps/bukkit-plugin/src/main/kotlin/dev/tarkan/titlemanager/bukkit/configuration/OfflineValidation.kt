@@ -281,7 +281,7 @@ private class StagedConfiguration(
                 writeWelcome(candidate, split, value)
             } else {
                 try {
-                    candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = Conversion.PLACEHOLDERS in conversions || name == boardFile || name == newsFile || name == welcomeFile)
+                    candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = true)
                 } catch (failure: Exception) {
                     throw ConfigurationLoadException(name, failure)
                 }

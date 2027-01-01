@@ -411,11 +411,13 @@ class ValidatorCliTest {
     }
 
     @Test
-    fun `text preview is read only and explicit apply writes the greeting once`() {
+    fun `text preview is read only and apply backs up a split greeting exactly once`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("welcome-title.yml")
         val source = "title: '&b&lWelcome &f%{player}'"
         file.writeText(source)
+        candidate.resolve("welcome-title.yml.backup").writeText("Older design")
+        val before = contents(candidate)!!
         report(candidate, 0)
         val preview = report(candidate, 0, "--text-format=preview")
         val proposed = preview.getValue("textConversion").jsonObject.getValue("proposed").jsonObject
@@ -424,11 +426,12 @@ class ValidatorCliTest {
         assertContains(proposed, "textFormat: minimessage")
         assertEquals(source, file.readText())
         report(candidate, 2, "--text-format=auto")
+        assertEquals(before, contents(candidate))
         assertContains(invokeCli(candidate, 0, "--text-format=apply"), "Applied welcome-title.yml")
-        assertEquals(proposed, file.readText())
+        val applied = before + mapOf(Path("welcome-title.yml") to proposed, Path("welcome-title.yml.backup-1") to source)
+        assertEquals(applied, contents(candidate))
         assertTrue("textConversion" !in report(candidate, 0, "--text-format=apply"))
-        assertEquals(proposed, file.readText())
-        assertEquals(listOf(file), candidate.listDirectoryEntries())
+        assertEquals(applied, contents(candidate))
     }
 
     @Test

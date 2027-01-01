@@ -114,7 +114,9 @@ java -jar TitleManager.jar ./candidate --text-format=preview
 Review the proposed YAML or add `--json` to read `textConversion.proposed` by filename.
 The preview leaves the folder untouched. Stop here to cancel. To convert a single feature,
 copy its proposed edits into the working copy. To accept all unambiguous edits, run the
-command again with `--text-format=apply`. Validate and [replay the copy](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md)
+command again with `--text-format=apply`. Before replacing a file, the converter saves the
+original beside it with a `.backup` suffix. If that name is taken, it tries `.backup-1`,
+`.backup-2` and so on. Validate and [replay the copy](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md)
 before installing it. Reapplying skips converted text.
 
 For example, `&b&lWelcome &f%{player}` becomes
