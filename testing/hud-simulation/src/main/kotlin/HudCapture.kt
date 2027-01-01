@@ -47,7 +47,7 @@ fun main(args: Array<String>) {
     captureHud(File(args[0]), File(args[1]), args[2], args[3], args[4], args[5].toLong(), File(args[6]))
 }
 
-internal fun captureHud(design: File, script: File, recipient: String, server: String, client: String, tick: Long, output: File) {
+internal fun captureHud(design: File, script: File, recipient: String, server: String, client: String, tick: Long, output: File): Trace {
     require(tick >= 0) { "Tick must be non-negative." }
     require(server == client) { "Select matching server and client versions. Protocol translation is not simulated." }
     titleTarget(server)
@@ -110,4 +110,5 @@ internal fun captureHud(design: File, script: File, recipient: String, server: S
     val state = trace.client(recipient)
     state.playerListOpen = input.playerListOpen
     output.resolve("frame.json").writeText(state.websiteFrame().toString())
+    return trace
 }

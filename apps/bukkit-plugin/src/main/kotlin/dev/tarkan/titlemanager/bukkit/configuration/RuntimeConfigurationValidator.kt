@@ -258,7 +258,16 @@ class RuntimeConfigurationValidator(
             }
             when (available) {
                 null -> provider(key, "$file: Configured $label uses '%{$name}'. Verify $requirement.")
-                false -> provider(key, "$file: Configured $label uses unsupported legacy placeholder '%{$name}'. It requires $requirement. Remove or replace it if unavailable.", SupportLevel.UNAVAILABLE)
+
+                false -> {
+                    val help = if (key == "bungeecord") {
+                        "Remove or replace it if unavailable."
+                    } else {
+                        "Enable the provider or supply a default such as '%{$name|default:Unknown}'."
+                    }
+                    provider(key, "$file: Configured $label uses unsupported legacy placeholder '%{$name}'. It requires $requirement. $help", SupportLevel.UNAVAILABLE)
+                }
+
                 true -> Unit
             }
         }

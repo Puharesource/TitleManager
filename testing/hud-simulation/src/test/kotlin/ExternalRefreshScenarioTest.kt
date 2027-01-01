@@ -1,12 +1,44 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
+import dev.tarkan.titlemanager.hud.PlayerListPacket
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ExternalRefreshScenarioTest {
+    @Test
+    fun `a failed balance sample shares its refresh while a missing group stays optional`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true",
+            "scoreboard.yml" to "enabled: false",
+            "player-list.yml" to "header: '%{balance|default:N/A} %{money|default:unknown}'\nfooter: '%{group|default:Guest}'",
+        )
+        withScenarioFiles(files) { folder ->
+            fun economy(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
+            scenario("1.20.4", folder, integrations = economy(Double.NaN)) {
+                join("Alice")
+                advanceTo(5)
+                fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("N/A unknown", list().header)
+                assertEquals("Guest", list().footer)
+                assertEquals(1, balanceRequests)
+                val report = commandWithFeedback("tm diagnostics", null).message.orEmpty()
+                assertTrue("Vault=partial (economy=active, permissions=inactive)" in report, report)
+                assertTrue(report.lineSequence().any { "Vault balance" in it && "failed=1" in it }, report)
+                assertTrue(report.lineSequence().any { "Vault group" in it && "missing=1" in it }, report)
+                integrations(economy(0.0))
+                advanceTo(45)
+                assertEquals("0 0", list().header)
+                assertEquals("Guest", list().footer)
+                assertEquals(3, balanceRequests)
+                assertEquals(2, decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>().size)
+                assertEquals(0, placeholderRequests)
+            }
+        }
+    }
+
     @Test
     fun `a structured legacy row keeps its raw alias in sync with a transformed Sidebar value`() {
         val files = mapOf(

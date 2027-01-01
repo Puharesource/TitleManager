@@ -116,6 +116,20 @@ def render(output, media_url=None):
     preview = local("docs/marketplace/preview.html").replace(
         "<!-- listing -->", html(source if media.exists() else markdown(source))
     )
+    capture = output / "skyhaven/marketplace"
+    if capture.is_dir():
+        for name in ("frame.png", "packets.json", "evidence.txt"):
+            require((capture / name).is_file(), f"Missing Showcase evidence {name}")
+        preview = preview.replace(
+            "<main>",
+            """<details>
+  <summary>Simulated Showcase · shipped settings with sample data</summary>
+  <img src="skyhaven/marketplace/frame.png" alt="Welcome Title, Player list and Status Sidebar">
+  <a href="skyhaven/marketplace/evidence.txt">Reproduce this frame</a> ·
+  <a href="skyhaven/marketplace/packets.json">Packet stream</a>
+</details>
+<main>""",
+        )
     (output / "index.html").write_text(preview, encoding="utf-8")
 
 

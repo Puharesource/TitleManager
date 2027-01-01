@@ -91,7 +91,7 @@ TITLEMANAGER_RELEASE_TAG=snapshot-$(git rev-parse --short=7 HEAD) ./gradlew :app
 
 Edit [the shared description](marketplace/listing.md). CI prepares **listing-preview** without credentials. A push to main that changes only the listing files skips Publish and Docs. CI regenerates examples for review without changing the approved media.
 
-Extract the artifact and open **index.html**. Use **Show stills** to check the first frame of each animation. The preview uses local files. Review the text, timing and framing of each display at mobile and desktop widths. Check the banner and project logo separately.
+Extract the artifact and open **index.html**. Expand **Simulated Showcase** to inspect the shipped settings with sample data. Its image, Packet stream and reproduction instructions stay in the local preview. Use **Show stills** to check the first frame of each animation. The preview uses local files. Review the text, timing and framing of each display at mobile and desktop widths. Check the banner and project logo separately.
 
 The [capture script](../scripts/capture-listings.cjs) steps through the five examples in the [homepage hero](../website/src/pages/index.astro) using a local website build. The website uses the same HUD renderer as local capture and its own [item and player textures](../website/src/lib/minecraft-assets.ts). Each GIF keeps all 100 positions in its eight-second scene. The sky stays at the opening light so the loop restarts smoothly. Append `--moving-sky` to the capture command to include the full daylight changes. These are simulated previews.
 
@@ -104,10 +104,11 @@ The [capture script](../scripts/capture-listings.cjs) steps through the five exa
 
 The local renderer omits images by default. Use the site's image uploader for the reviewed files in `media/`, following the order in the preview. Use `logo.png` as the project icon. If the banner and five GIFs are already hosted together, pass their HTTPS directory to `listings.py` with `--media-url` to embed them. Check the site's own preview before saving. Keep the drafts private or unlisted until launch.
 
-To rebuild the artifact locally, use Node, Bun, Python 3 and FFmpeg.
+To rebuild the artifact locally, use Node, Bun, Python 3, FFmpeg and [the offline capture prerequisites](../website/README.md#shipped-showcase).
 
 ```sh
 (cd website && bun install --frozen-lockfile && bun run build && ./node_modules/.bin/playwright install chromium --only-shell)
+bun website/verify-showcase.ts build/listing-preview/skyhaven
 NODE_PATH="$PWD/website/node_modules" node scripts/capture-listings.cjs build/listing-preview
 python3 -B .github/scripts/listings.py build/listing-preview
 ```
