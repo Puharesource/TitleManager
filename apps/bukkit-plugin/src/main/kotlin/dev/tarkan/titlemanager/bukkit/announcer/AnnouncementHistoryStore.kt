@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.bukkit.announcer
 import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqliteWriter
 import dev.tarkan.titlemanager.bukkit.storage.importOnce
+import dev.tarkan.titlemanager.bukkit.storage.saveOrVerify
 import dev.tarkan.titlemanager.selection.SelectionHistory
 import dev.tarkan.titlemanager.selection.SelectionStrategy
 import kotlinx.serialization.Serializable
@@ -76,12 +77,8 @@ internal class AnnouncementHistoryStore(folder: File, logger: Logger, schedules:
                 require(history.seededDraws >= 0) { "Invalid Announcement history for '$id': negative draw count" }
                 statement.setString(1, id)
                 statement.setString(2, Json.encodeToString(Saved(history)))
-                if (statement.executeUpdate() == 0) {
-                    check(importing)
-                    prepareStatement("SELECT 1 FROM announcements WHERE schedule = ?").use {
-                        it.setString(1, id)
-                        it.executeQuery().use { result -> check(result.next()) { "Incomplete Announcement import for $id" } }
-                    }
+                statement.saveOrVerify(importing, "SELECT 1 FROM announcements WHERE schedule = ?") {
+                    setString(1, id)
                 }
             }
         }

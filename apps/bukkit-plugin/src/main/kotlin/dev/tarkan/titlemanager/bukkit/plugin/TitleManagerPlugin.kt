@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementHistoryStore
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
@@ -42,6 +43,7 @@ import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.context.SharedAnimationFrames
 import dev.tarkan.titlemanager.bukkit.context.StaticHudText
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownStore
 import dev.tarkan.titlemanager.bukkit.countdown.OwnedCountdowns
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
@@ -280,25 +282,28 @@ open class TitleManagerPlugin : JavaPlugin() {
             previous.staticText
         }
         val frames = if (previous == null || changes.rendering) lazy { SharedAnimationFrames(this, playback) } else previous.frames
-        services.settings = PlayerContext.Runtime(
-            services, configurationManager, serverTime, parser, variables, animations, playback, animationFiles, staticText, frames,
-            lazy {
-                RuntimeDiagnosticsService(
-                    this,
-                    configurationManager,
-                    animations,
-                    runtimeCapabilityRegistry,
-                    RuntimeAnimationDiagnostics(animationFiles.size),
-                    services.updates,
-                    services.metrics,
-                )
-            },
-        )
-        if (services.inputs.isInitialized()) services.inputs.value.configure(variables, advancedConfiguration, serverTime)
-        if (!starting && formatter.isInitialized()) hudFormatting.resetWarnings()
-        reportConfiguration(configurationManager, runtimeVersionModule.id)
-        configureIntegrations(configurationManager, changes)
-        configureDisplays(configurationManager, runtimeCapabilities, changes, clock, starting)
+        PendingStores().use { stores ->
+            stores.prepare(configurationManager, changes)
+            services.settings = PlayerContext.Runtime(
+                services, configurationManager, serverTime, parser, variables, animations, playback, animationFiles, staticText, frames,
+                lazy {
+                    RuntimeDiagnosticsService(
+                        this,
+                        configurationManager,
+                        animations,
+                        runtimeCapabilityRegistry,
+                        RuntimeAnimationDiagnostics(animationFiles.size),
+                        services.updates,
+                        services.metrics,
+                    )
+                },
+            )
+            if (services.inputs.isInitialized()) services.inputs.value.configure(variables, advancedConfiguration, serverTime)
+            if (!starting && formatter.isInitialized()) hudFormatting.resetWarnings()
+            reportConfiguration(configurationManager, runtimeVersionModule.id)
+            configureIntegrations(configurationManager, changes)
+            configureDisplays(configurationManager, runtimeCapabilities, changes, clock, starting, stores)
+        }
 
         val command = commands(configurationManager, animations)
         getCommand("titlemanager")?.setExecutor(command)
@@ -392,12 +397,47 @@ open class TitleManagerPlugin : JavaPlugin() {
         }
     }
 
+    /** Acquire imports before publishing settings. Each service takes ownership only on success. */
+    private inner class PendingStores : AutoCloseable {
+        private var history: AnnouncementHistoryStore? = null
+        private var timers: CountdownStore? = null
+
+        fun prepare(candidate: ConfigurationManager, changes: ConfigurationChanges) {
+            if (!candidate.advancedConfiguration.usingConfig) return
+            if (changes.announcements && activeAnnouncer?.hasStore != true) {
+                val schedules = candidate.announcements.schedules.filterValues { it.persistSelection }.keys
+                if (schedules.isNotEmpty()) {
+                    history = open("announcement-history.json") { AnnouncementHistoryStore(dataFolder, logger, schedules, saves) }
+                }
+            }
+            if (changes.countdowns && activeCountdowns?.hasStore != true &&
+                (candidate.countdownsConfiguration.definitions.values.any { it.persistent } || dataFolder.resolve("countdown-state.json").isFile)
+            ) {
+                timers = open("countdown-state.json") { CountdownStore(dataFolder.toPath(), logger, saves) }
+            }
+        }
+
+        private fun <T> open(source: String, load: () -> T): T = try {
+            load()
+        } catch (failure: Exception) {
+            throw ConfigurationException("Cannot load saved state. Check $source and data/titlemanager.sqlite.", failure)
+        }
+
+        fun takeHistory() = history.also { history = null }
+        fun takeTimers() = timers.also { timers = null }
+
+        override fun close() {
+            timers.use { history?.close() }
+        }
+    }
+
     private fun configureDisplays(
         configurationManager: ConfigurationManager,
         runtimeCapabilities: RuntimeCapabilities,
         changes: ConfigurationChanges,
         clock: Clock,
         starting: Boolean,
+        stores: PendingStores,
     ) {
         val advancedConfiguration = configurationManager.advancedConfiguration
         val playerContextManager = runtime.contexts
@@ -412,7 +452,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (starting) {
             runtime.connections = PlayerContextListener(this, runtime.workers, playerContextManager, runtime.storage, runtime.inputs)
         }
-        if (changes.countdowns) configureTimers(configurationManager, clock)
+        if (changes.countdowns) configureTimers(configurationManager, clock, stores.takeTimers())
         val playerStorage = runtime.storage
         configureWelcomes(configurationManager, playerContextManager, playerStorage, changes.welcome)
         if (starting) {
@@ -425,7 +465,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             if (starting) loadOnlinePlayer(context, changes) else reloadPlayer(context, changes)
         }
         if (advancedConfiguration.usingConfig) {
-            if (changes.announcements) announcer.start() else announcer.restartLegacy()
+            if (changes.announcements) announcer.start(stores.takeHistory()) else announcer.restartLegacy()
         }
     }
 
@@ -489,7 +529,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         bossBars.configure(configuredBars.takeIf { supported && it.acceptsRequests }, playerContextManager)
     }
 
-    private fun configureTimers(configurationManager: ConfigurationManager, clock: Clock) {
+    private fun configureTimers(configurationManager: ConfigurationManager, clock: Clock, prepared: CountdownStore?) {
         // A mode change retires configured timers only. Other plugins own independent timelines.
         val current = activeCountdowns
         val timers = current?.takeIf { configurationManager.requestsEnabled && it.apiOnly == configurationManager.apiOnly }
@@ -499,7 +539,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
         timers?.detach(configurationManager.countdownsConfiguration)
         val definitions = configurationManager.countdownsConfiguration.definitions
-        fun startTimers() = CountdownService(this, configurationManager, announcer, clock, timers).also { service ->
+        fun startTimers() = CountdownService(this, configurationManager, announcer, clock, timers, prepared).also { service ->
             if (definitions.values.any { it.scope == CountdownScope.PLAYER }) {
                 server.pluginManager.registerEvents(service, this)
             }

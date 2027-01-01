@@ -52,14 +52,14 @@ class AnnouncerService internal constructor(
     private val tasks = mutableListOf<BukkitTask>()
     private val indexesByAnnouncement = mutableMapOf<String, Int>()
 
-    fun start() {
+    internal val hasStore get() = store != null
+
+    internal fun start(prepared: AnnouncementHistoryStore? = null) {
+        if (prepared != null) store = prepared
         // Rebuild in file order. Dropped schedules stop updating without closing visible displays.
         val previous = active.toMap()
         active.clear()
         val persistent = catalog.schedules.filterValues { it.persistSelection }.keys
-        if (persistent.isNotEmpty() && store == null) {
-            store = AnnouncementHistoryStore(plugin.dataFolder, plugin.logger, persistent, plugin.saves)
-        }
         store?.retain(persistent)
         if (!configuration.enabled) {
             return

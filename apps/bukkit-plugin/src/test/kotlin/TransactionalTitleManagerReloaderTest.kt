@@ -16,6 +16,53 @@ import kotlin.test.assertSame
 
 class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
+    fun `failed first imports preserve the live rotation and the same candidate can be retried`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val folder = plugin.dataFolder
+            folder.mkdirs()
+            val announcements = folder.resolve("announcements.yml")
+            val rotation = """
+                enabled: true
+                schedules:
+                  news:
+                    initialDelay: 5t
+                    interval: 10t
+                    persistSelection: false
+                    messages: [{chat: [First]}, {chat: [Second]}]
+            """.trimIndent()
+            announcements.writeText(rotation)
+            val history = folder.resolve("announcement-history.json")
+            history.writeText("broken")
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Bob")
+            server.scheduler.performTicks(5)
+            assertEquals("First", player.nextMessage())
+            announcements.writeText(rotation.replace("false", "true").replace("First", "New"))
+            assertFailsWith<ConfigurationException> { plugin.reload() }
+            server.scheduler.performTicks(10)
+            assertEquals("Second", player.nextMessage())
+            history.writeText("{}")
+            val timers = folder.resolve("countdown-state.json")
+            timers.writeText("broken")
+            folder.resolve("countdowns.yml").writeText("countdowns: {gate: {duration: 50t, persistent: true}}")
+            assertFailsWith<ConfigurationException> { plugin.reload() }
+            server.scheduler.performTicks(10)
+            assertEquals("First", player.nextMessage())
+            timers.writeText("[]")
+            plugin.reload()
+            server.scheduler.performTicks(10)
+            assertEquals("Second", player.nextMessage())
+            server.scheduler.performTicks(10)
+            assertEquals("New", player.nextMessage())
+            assertNull(player.nextMessage())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `startup and reload require providers only in reachable animation frames`() {
         val server = MockBukkit.mock()
         try {

@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.PreparedStatement
 
 /** Open on the owning worker. Close partial connections if schema creation or import fails. */
 internal fun openDatabase(dataFolder: File, initialize: Connection.() -> Unit): Connection {
@@ -59,5 +60,15 @@ private fun File.backup(snapshot: (File, File) -> Unit): File {
         return Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE).toFile()
     } finally {
         Files.deleteIfExists(temp)
+    }
+}
+
+/** A skipped insert is valid only when a previously saved row already owns the same key. */
+internal fun PreparedStatement.saveOrVerify(importing: Boolean, query: String, bindKey: PreparedStatement.() -> Unit) {
+    if (executeUpdate() != 0) return
+    check(importing) { "Expected to save a row" }
+    connection.prepareStatement(query).use { lookup ->
+        lookup.bindKey()
+        lookup.executeQuery().use { check(it.next()) { "Incomplete import: no row for the skipped key" } }
     }
 }

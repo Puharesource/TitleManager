@@ -6,6 +6,7 @@ import dev.tarkan.titlemanager.bukkit.configuration.validCountdownId
 import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqliteWriter
 import dev.tarkan.titlemanager.bukkit.storage.importOnce
+import dev.tarkan.titlemanager.bukkit.storage.saveOrVerify
 import dev.tarkan.titlemanager.time.Countdown
 import dev.tarkan.titlemanager.time.CountdownCheckpoint
 import dev.tarkan.titlemanager.time.CountdownClock
@@ -112,13 +113,9 @@ internal class CountdownStore(folder: Path, private val logger: Logger, saves: S
                 statement.setString(1, run.id)
                 statement.setString(2, run.player.orEmpty())
                 statement.setString(3, Json.encodeToString(run))
-                if (statement.executeUpdate() == 0) {
-                    check(importing)
-                    prepareStatement("SELECT 1 FROM countdowns WHERE id = ? AND player = ?").use { lookup ->
-                        lookup.setString(1, run.id)
-                        lookup.setString(2, run.player.orEmpty())
-                        lookup.executeQuery().use { check(it.next()) { "Incomplete Countdown import for ${run.id}" } }
-                    }
+                statement.saveOrVerify(importing, "SELECT 1 FROM countdowns WHERE id = ? AND player = ?") {
+                    setString(1, run.id)
+                    setString(2, run.player.orEmpty())
                 }
             }
         }

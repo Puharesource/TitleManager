@@ -22,12 +22,13 @@ import org.bukkit.scheduler.BukkitTask
 import java.time.Clock
 import java.util.UUID
 
-class CountdownService(
+class CountdownService internal constructor(
     private val plugin: TitleManagerPlugin,
     manager: ConfigurationManager,
     announcer: AnnouncerService,
     wallClock: Clock,
-    previous: CountdownService? = null,
+    previous: CountdownService?,
+    prepared: CountdownStore?,
 ) : Listener,
     AutoCloseable {
     internal class ServerClock(private val plugin: TitleManagerPlugin, private val wallClock: Clock) : CountdownClock {
@@ -52,13 +53,9 @@ class CountdownService(
     private val delivery: AnnouncerService.CountdownDelivery = previous?.delivery ?: announcer.CountdownDelivery(clock)
 
     // Manual runs in API-only mode never restore or overwrite the standard mode checkpoints.
-    private val store: CountdownStore? = previous?.store ?: if (!apiOnly &&
-        (configuration.definitions.values.any { it.persistent } || plugin.dataFolder.resolve("countdown-state.json").isFile)
-    ) {
-        CountdownStore(plugin.dataFolder.toPath(), plugin.logger, plugin.saves)
-    } else {
-        null
-    }
+    private val store: CountdownStore? = previous?.store ?: prepared
+    internal val hasStore get() = store != null
+
     private inner class Checkpoint(val id: String, val player: UUID?, val policy: DisconnectPolicy) {
         fun save(timer: Countdown) = checkNotNull(store).checkpoint(id, player, timer)
     }
