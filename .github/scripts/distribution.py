@@ -91,7 +91,7 @@ def comparison(target, candidate):
             ]
         )
     else:
-        lines.extend(["", "No dependency changes."])
+        lines.extend(["", "No dependency changes on the Bukkit classpaths."])
     added = set(candidate["shipped"]) - set(target["shipped"])
     if candidate["bytes"] > target["bytes"] or added:
         lines.extend(

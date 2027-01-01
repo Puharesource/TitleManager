@@ -135,6 +135,8 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             )
             val economy = mockk<Economy>()
             val permissions = mockk<Permission>()
+            every { permissions.isEnabled } returns true
+            every { economy.isEnabled } returns true
             every { economy.getBalance(any<Player>()) } returns 1234.5
             every { permissions.hasGroupSupport() } returns true
             every { permissions.getPrimaryGroup(any<Player>()) } returns "§aAdmin&c"

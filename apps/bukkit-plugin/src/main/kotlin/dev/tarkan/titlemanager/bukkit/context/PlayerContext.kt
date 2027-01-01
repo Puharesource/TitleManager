@@ -53,6 +53,7 @@ import dev.tarkan.titlemanager.bukkit.plugin.PlayerVariable
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.BossBarSupport
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.ExternalLookupCosts
+import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.ExternalLookupCosts.Outcome
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.playerAnimationParser
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.sendLegacySpigotChat
@@ -82,6 +83,7 @@ import dev.tarkan.titlemanager.text.toMinecraft
 import dev.tarkan.titlemanager.text.toPortable
 import dev.tarkan.titlemanager.time.Timing
 import dev.tarkan.titlemanager.time.TitleManagerDuration
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -771,9 +773,11 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         if (start != CoroutineStart.UNDISPATCHED || this !is TimelineAnimation) return this
         if ("\${" in source) return snapshotVariables(this@PlayerContext)
         // Capture authored raw tokens in the same server turn as the direct variables.
-        return StaticAnimation(singleIterationFramesWithTimings(this@PlayerContext).map {
-            it.copy(item = it.item.expandPlaceholders())
-        })
+        return StaticAnimation(
+            singleIterationFramesWithTimings(this@PlayerContext).map {
+                it.copy(item = it.item.expandPlaceholders())
+            },
+        )
     }
 
     // Keep formatting and packet preparation off the server thread. A mixed
@@ -1073,30 +1077,50 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     private fun lookup(token: String, provider: String = ExternalLookupCosts.providerName(token)) = sampleProvider(token, provider).display
 
+    // Cache a failed sample for the same refresh as a successful one. A broken
+    // expansion must not cancel the display or throw again for each occurrence.
+    private inline fun providerCall(read: () -> PlaceholderValue): PlaceholderValue? = try {
+        read()
+    } catch (failure: CancellationException) {
+        throw failure
+    } catch (_: Exception) {
+        null
+    } catch (_: LinkageError) {
+        null
+    }
+
     private fun sampleProvider(token: String, provider: String = ExternalLookupCosts.providerName(token)) = playerSnapshot().external(token) {
-        measure(provider) {
+        val start = System.nanoTime()
+        var outcome = Outcome.SUCCESS
+        val value = providerCall {
             when (token) {
                 "%{balance}", "%{group}" -> {
                     plugin.hudObserver?.lookup()
                     val variable = variables[token.substring(2, token.lastIndex)] as PlayerVariable
-                    variable.value(null, this)
+                    variable.value(null, this).also { if (!it.available) outcome = Outcome.MISSING }
                 }
 
                 else -> {
-                    val text = externalPlaceholderIntegration.replace(player, token)
-                    PlaceholderValue(text, available = token != text)
+                    val text = externalPlaceholderIntegration.resolve(player, token)
+                    outcome = when {
+                        text == null -> Outcome.MISSING
+                        text.isEmpty() || text == token -> Outcome.UNRESOLVED
+                        else -> Outcome.SUCCESS
+                    }
+                    PlaceholderValue(text ?: token, available = outcome == Outcome.SUCCESS)
                 }
             }
+        } ?: run {
+            outcome = Outcome.FAILED
+            val fallback = when (token) {
+                "%{balance}" -> "no-econ"
+                "%{group}" -> "no-perms"
+                else -> token
+            }
+            PlaceholderValue(fallback, available = false)
         }
-    }
-
-    private inline fun <T> measure(provider: String, action: () -> T): T {
-        val start = System.nanoTime()
-        try {
-            return action()
-        } finally {
-            diagnostics.externalCosts.record(provider, System.nanoTime() - start)
-        }
+        diagnostics.externalCosts.record(provider, System.nanoTime() - start, outcome)
+        value
     }
 
     // One-shot messages resolve fresh values and deliver in the same server turn.

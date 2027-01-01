@@ -1,6 +1,26 @@
 # Reviewing dependency changes
 
-Check for updates to Gradle dependencies, GitHub Actions and the Bun website manually. Review the resolved versions, new transitive dependencies and packaged changes before merging. No workflow approves checksums or removes dependencies.
+From a clean candidate checkout with JDK 25 and Python 3.11 or newer, point the review at a clean checkout of the actual PR target.
+
+```sh
+python3 -B .github/scripts/dependency_review.py /path/to/target
+```
+
+The [review](../.github/scripts/dependency_review.py) builds both release JARs with the [distribution collector](tooling-review.md#compare-the-bukkit-distribution). Keep its Markdown output with the revisions in PR Evidence. Gradle writes build outputs and caches. The command leaves dependency declarations and verification metadata alone.
+
+- **Download and graph.** Compare compressed bytes, ZIP overhead and added or removed Bukkit dependencies by scope. Follow the parent coordinates in **Via** for transitive changes.
+- **Legacy Spigot.** Compare the resolved Gradle identifier, JAR manifest `Implementation-Version`, selected Maven repository URL and SHA-256 per legacy adapter and simulation fixture. Gradle exposes the selected repository through an internal accessor. If it disappears, the report marks the source unavailable. It never guesses from repository order.
+- **Upgrades.** Check Maven metadata at the selected repositories for the candidate's direct Bukkit application dependencies, including tests. Compare numeric releases and Paper stable builds. Missing metadata, unsupported version formats and failed requests appear as unavailable. Use `--offline` for cached Gradle inputs and local Maven repositories only. A failed build stops the comparison.
+- **Usage.** Inspect duplicate class paths across external JARs on the main compile classpath. Review direct dependencies with no matching Java or Kotlin package imports. This heuristic can miss fully qualified references, generated code, resource loading, services, reflection and shading. For example, check SQLite JDBC and SLF4J NOP at runtime before considering removal.
+- **Verification.** Compare counts of resolved external Bukkit and legacy JARs matching explicit SHA-256 entries by coordinate and filename. Review missing entries and mismatches individually. Exemptions do not count as digest matches. This inventory excludes POMs, build plugins and non-JVM targets.
+
+Two builds today can resolve the same mutable snapshot even if yesterday's bytes were different. Preserve the observed baseline when reviewing a known build by adding `--save /path/to/baseline.json` (omit the target to capture only). Pass that file in place of the target directory on a later run. A saved inventory is evidence of what Gradle resolved at capture time. No digest is approved. Use a fresh filename for each capture.
+
+Replay the changed, unchanged and unavailable cases in [#842](https://github.com/Puharesource/TitleManager/issues/842) with `python3 -B .github/scripts/test_dependency_review.py` and `python3 -B .github/scripts/test_distribution.py`. The fixtures use disposable local repositories and release archives. The review runs outside the plugin and changes no shipped dependency or default, so the review tooling itself is exempt from runtime benchmarks and Paper. Apply the [performance requirements](agents/performance.md) to actual dependency changes.
+
+## Other update checks
+
+Review GitHub Actions, Gradle build tooling and the Bun website separately.
 
 - Check the programmatic catalog in `settings.gradle.kts`, versions from properties and nonstandard build logic. Review vulnerabilities separately from version updates.
 - Match the wrapper JAR and `distributionSha256Sum` in [wrapper properties](../gradle/wrapper/gradle-wrapper.properties) to the [published Gradle checksums](https://gradle.org/release-checksums/). Both matched 9.9.4 in the pilot. Review changes to the scripts and distribution URL too. Keep existing Gradle setup in CI.

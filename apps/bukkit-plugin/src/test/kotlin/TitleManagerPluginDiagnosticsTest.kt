@@ -456,6 +456,8 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val economy = mockk<Economy>()
             val permissions = mockk<Permission>()
+            every { permissions.isEnabled } returns true
+            every { economy.isEnabled } returns true
             every { permissions.hasGroupSupport() } returns true
             server.servicesManager.register(Economy::class.java, economy, plugin, ServicePriority.Normal)
             server.servicesManager.register(Permission::class.java, permissions, plugin, ServicePriority.Normal)

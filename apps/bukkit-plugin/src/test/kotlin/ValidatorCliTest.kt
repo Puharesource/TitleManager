@@ -1586,6 +1586,25 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `partial Vault evidence suggests a default and leaves expansion results unchecked`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val list = candidate.resolve("player-list.yml")
+        val evidence = arrayOf("--vault-economy=available", "--vault-groups=unavailable")
+        fun configure(group: String) = list.writeText(
+            "header: '%{money} $group'\nfooter: '%{papi:hud_rank|default:Guest}'",
+        )
+
+        configure("%{group-name}")
+        val error = report(candidate, 1, *evidence).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "Vault permission")
+        assertContains(error, "%{group-name|default:Unknown}")
+        configure("%{group-name|default:Unknown}")
+        val checks = report(candidate, 0, *evidence).getValue("runtimeChecks").toString()
+        assertContains(checks, "%{papi:hud_rank}")
+        assertTrue("Vault" !in checks)
+    }
+
+    @Test
     fun `Vault provider requirements are specific to enabled placeholders and supplied evidence`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("player-list.yml").writeText("header: '%{balance}'\nfooter: '%{group-name}'")

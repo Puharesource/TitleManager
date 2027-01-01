@@ -93,6 +93,8 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         arrayOf(Economy::class.java),
     ) { proxy, method, args ->
         when (method.name) {
+            "isEnabled" -> true
+
             "getBalance" -> {
                 check(server.isPrimaryThread()) { "Vault called outside the server thread" }
                 balanceRequests++

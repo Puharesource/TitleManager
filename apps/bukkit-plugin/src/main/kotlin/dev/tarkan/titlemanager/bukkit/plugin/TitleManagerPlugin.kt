@@ -49,6 +49,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
+import dev.tarkan.titlemanager.bukkit.integration.VaultSupport
 import dev.tarkan.titlemanager.bukkit.lifecycle.TitleManagerReloader
 import dev.tarkan.titlemanager.bukkit.listeners.BossBarFeatureListener
 import dev.tarkan.titlemanager.bukkit.listeners.ConfiguredDisplaysListener
@@ -119,11 +120,6 @@ open class TitleManagerPlugin : JavaPlugin() {
     internal var versionModuleSelectorFactory: () -> VersionModuleSelector = { VersionModuleSelector.fromServiceLoader() }
     internal var metricsFactory = { MetricsService(this, sharedMetricsConfiguration()) }
     internal var updateClientFactory: () -> UpdateClient = { ReleaseIndexClient() }
-
-    companion object {
-        private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"
-        private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
-    }
 
     private val ownedTimers = lazy { OwnedCountdowns(this, serverClock()) }
     internal val ownedCountdowns by ownedTimers
@@ -250,12 +246,11 @@ open class TitleManagerPlugin : JavaPlugin() {
         val runtimeCapabilityRegistry = RuntimeCapabilityRegistry(runtimeVersionModule)
         val runtimeCapabilities = runtimeCapabilityRegistry.normalRuntime(server)
         if (starting) configurationFailureRuntimeCapabilities = runtimeCapabilities
-        val isVaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS)
-        val isVaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()
+        val vaultSupport = VaultSupport(server)
 
         val validator = RuntimeConfigurationValidator(
-            vaultEconomyAvailable = isVaultEconomyAvailable,
-            vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
+            vaultEconomyAvailable = vaultSupport.hasEconomy,
+            vaultPermissionGroupsAvailable = vaultSupport.hasGroups,
         )
         validator.validate(configurationManager, runtimeCapabilities)
 
@@ -267,8 +262,8 @@ open class TitleManagerPlugin : JavaPlugin() {
             configurationManager,
             serverTime,
             { hudFormatting },
-            isVaultEconomyAvailable,
-            isVaultPermissionGroupsAvailable,
+            vaultSupport.hasEconomy,
+            vaultSupport.hasGroups,
             onWarning = logger::warning,
             bungee = lazy { runtime.network.value },
             vault = lazy { VaultIntegration(this, configurationManager.placeholderConfiguration) },
@@ -646,27 +641,6 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     @Suppress("DEPRECATION")
     private fun pluginDescriptionVersion(): String = description.version
-
-    @Suppress("UNCHECKED_CAST")
-    private fun isServicePresent(className: String): Boolean = try {
-        val serviceClass = Class.forName(className, false, javaClass.classLoader) as Class<Any>
-        server.servicesManager.getRegistration(serviceClass) != null
-    } catch (_: ClassNotFoundException) {
-        false
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun hasVaultPermissionGroupSupport(): Boolean {
-        return try {
-            val serviceClass = Class.forName(VAULT_PERMISSION_CLASS, false, javaClass.classLoader) as Class<Any>
-            val provider = server.servicesManager.getRegistration(serviceClass)?.provider ?: return false
-            provider.javaClass.getMethod("hasGroupSupport").invoke(provider) == true
-        } catch (_: ClassNotFoundException) {
-            false
-        } catch (_: ReflectiveOperationException) {
-            false
-        }
-    }
 
     private fun closeRuntimeResources() {
         runtime.updates.configure(null)

@@ -4,6 +4,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
+import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
+import dev.tarkan.titlemanager.bukkit.integration.VaultSupport
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
@@ -109,14 +111,10 @@ class RuntimeDiagnosticsService(
                 DiagnosticsStatus("Metrics", metricsStatus, "bStats"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
-                    if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
-                    "plugin lookup",
+                    if (ExternalPlaceholderIntegration.available(server)) "active" else "inactive",
+                    "plugin and API class",
                 ),
-                DiagnosticsStatus(
-                    "Vault",
-                    if (server.hasService(VAULT_ECONOMY_CLASS) || server.hasService(VAULT_PERMISSION_CLASS)) "active" else "inactive",
-                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}",
-                ),
+                VaultSupport(server).diagnostics(),
             ),
             validationErrors = emptyList(),
         )
@@ -143,46 +141,12 @@ class RuntimeDiagnosticsService(
                 DiagnosticsStatus("BungeeCord", "inactive", "safe mode"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
-                    if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
-                    "plugin lookup",
+                    if (ExternalPlaceholderIntegration.available(server)) "active" else "inactive",
+                    "plugin and API class",
                 ),
-                DiagnosticsStatus(
-                    "Vault",
-                    if (server.hasService(VAULT_ECONOMY_CLASS) || server.hasService(VAULT_PERMISSION_CLASS)) "active" else "inactive",
-                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}",
-                ),
+                VaultSupport(server).diagnostics(),
             ),
             validationErrors = listOf(validationError),
         )
-
-        private fun Server.serviceStatus(className: String): String = if (hasService(className)) "active" else "inactive"
-
-        private fun Server.hasService(className: String): Boolean = try {
-            @Suppress("UNCHECKED_CAST")
-            val serviceClass = Class.forName(className) as Class<Any>
-            servicesManager.getRegistration(serviceClass) != null
-        } catch (_: ClassNotFoundException) {
-            false
-        }
-
-        private fun Server.permissionStatus(): String {
-            return try {
-                @Suppress("UNCHECKED_CAST")
-                val serviceClass = Class.forName(VAULT_PERMISSION_CLASS) as Class<Any>
-                val provider = servicesManager.getRegistration(serviceClass)?.provider ?: return "inactive"
-                if (provider.javaClass.getMethod("hasGroupSupport").invoke(provider) == true) {
-                    "active/groups"
-                } else {
-                    "active/no-groups"
-                }
-            } catch (_: ClassNotFoundException) {
-                "inactive"
-            } catch (_: ReflectiveOperationException) {
-                "active/unknown-groups"
-            }
-        }
-
-        private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"
-        private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
     }
 }
