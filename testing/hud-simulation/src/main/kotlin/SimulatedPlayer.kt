@@ -35,6 +35,14 @@ open class SimulatedPlayer(server: ServerMock, name: String, send: (Packet) -> U
     var absorptionReads = 0
         private set
 
+    override fun sendPluginMessage(source: Plugin, channel: String, message: ByteArray) {
+        if (channel == "BungeeCord") {
+            (server as SimulatedServer).integrations.request(this, message)
+        } else {
+            super.sendPluginMessage(source, channel, message)
+        }
+    }
+
     override fun getPlayerProfile() = super.getPlayerProfile().also { profileReads++ }
     override fun getHealth() = super.getHealth().also { healthReads++ }
 

@@ -1364,7 +1364,8 @@ class ReplaySessionTest {
             val client = Client("1.20.4")
             message("Alice").packets().filter { it.recipient == "Alice" }.forEach { client.receive(it) }
             assertEquals("%hud_rank% no-econ", client.title)
-            assertEquals("0", client.subtitle)
+            // The proxy count remains confirmed until a refresh goes unanswered.
+            assertEquals("31", client.subtitle)
         } finally {
             folder.deleteRecursively()
         }

@@ -101,7 +101,6 @@ open class ServerScenario internal constructor(
         player.returning = returning ?: (name in disconnectedAt)
         player.setLocation(world(world).spawnLocation)
         server.addPlayer(player)
-        server.integrations.sendLobbyCount()
         if (roster) {
             for (other in server.onlinePlayers) {
                 if (other != player) player.playerInfo(PlayerInfo.ADD, other as SimulatedPlayer)
@@ -218,6 +217,7 @@ class Scenario internal constructor(
     internal fun context(player: org.bukkit.entity.Player) = plugin.playerContext(player)
     val placeholderRequests get() = server.integrations.placeholderRequests
     val balanceRequests get() = server.integrations.balanceRequests
+    val proxyRequests get() = server.integrations.proxyRequests
     val hudWarning get() = (
         listOfNotNull(plugin.hudWarning) +
             plugin.welcomeWarnings
@@ -256,10 +256,14 @@ class Scenario internal constructor(
     }
 
     fun integrations(values: IntegrationResponses) {
+        val delayed = server.integrations.responses.lobbyCount == null && values.lobbyCount != null
         val vaultChanged = server.integrations.install(values)
         // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
         if (vaultChanged) plugin.reload()
-        server.integrations.sendLobbyCount()
+        if (delayed) server.onlinePlayers.firstOrNull()?.let { player ->
+            server.integrations.reply(player, "GetServer")
+            server.integrations.reply(player, "GetServers")
+        }
     }
 
     fun command(line: String, sender: CommandSender = server.consoleSender) {
@@ -287,7 +291,6 @@ class Scenario internal constructor(
         server.dataDirectory = null
         plugin.observeWork()
         plugin.reload()
-        simulation.integrations.sendLobbyCount()
     }
 }
 

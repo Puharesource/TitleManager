@@ -347,9 +347,10 @@ fun run() = scenario("1.20.4", folder, integrations = initial) {
     command(message)
     advanceTo(2)
     assertEquals("Guide 81", client("Alice").title)
-    at(9, initial.copy(lobbyCount = 70))
+    at(199, initial.copy(lobbyCount = 70))
+    advanceTo(201)
     command(message)
-    advanceTo(10)
+    advanceTo(203)
     assertEquals("70", client("Alice").subtitle)
 }
 run().assertMatches(run())
@@ -364,9 +365,18 @@ values. Player names match exactly.
   using `placeholder.yml`. A missing account returns zero. Setting `balances`
   to `null` removes the economy service and produces `no-econ`. Changing
   service availability triggers a TitleManager reload.
-- Bukkit delivers a BungeeCord `PlayerCount` response for `lobby` through an
-  online player on join, reload or response change. A missing server counts
-  as zero. The simulation requires no live proxy or expansion downloads.
+- The simulated proxy answers `GetServer`, `GetServers` and `PlayerCount` for
+  `lobby` through one online player. Omit `lobbyCount` or set it to `null` to
+  withhold replies. Supply a count later to deliver a delayed response.
+  Changing a confirmed count takes effect at the next 200-tick poll. A
+  confirmed zero is distinct from a missing response.
+
+Run `./gradlew :testing:hud-simulation:test --tests '*IntegrationScenarioTest.BungeeCord*'`
+to check the proxy requests and the resulting Titles. Two players share
+three requests for one responding server. A missing proxy receives two
+requests per poll. With no players or the integration off, the request count
+stays unchanged. The expiry Scenario checks the previous values at tick 203
+and the fallback at tick 403 after a missed refresh.
 
 ### Compare placeholder refresh cost
 
