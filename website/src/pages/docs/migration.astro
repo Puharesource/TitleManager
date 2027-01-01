@@ -66,8 +66,10 @@ import Code from "../../components/Code.astro"
       <li>
         Compare a returning player’s hidden Sidebar with a new player’s defaults. Change a choice
         with <Code inline lang="titlemanager" source="/tm toggle sidebar" /> and verify it after a
-        clean restart. Check <code>general.checkForUpdates</code> and
-        <code>general.updateTrack</code> in <code>config.yml</code>. The default track is stable.
+        clean restart. In a modern <code>config.yml</code>, review
+        <code>general.checkForUpdates</code>. The optional <code>general.updateTrack</code>
+        defaults to stable. Retained split layouts use <code>checkForUpdates</code> in
+        <code>advanced.yml</code> and always follow stable releases.
       </li>
     </ol>
     <p>

@@ -233,7 +233,12 @@ private fun StringBuilder.compatibility(server: Server) {
                     "$family $version ran $observed, but the selector chose ${modules[version]}"
                 }
             }
-            appendLine("Verified $family builds on Java $runtime for Minecraft ${versions.joinToString()}.")
+            for ((launch, group) in rows.groupBy { it["launch"]?.jsonPrimitive?.content }) {
+                val names = group.joinToString { it.getValue("version").jsonPrimitive.content }
+                append("Verified $family builds on Java $runtime for Minecraft $names.")
+                if (launch != null) append(" $launch")
+                appendLine()
+            }
         }
     }
     appendLine()

@@ -263,8 +263,8 @@ class MarketplaceTest(unittest.TestCase):
 
     def test_catalogs_do_not_combine_spigot_and_paper_ranges(self):
         release = sites.read_release("v3.0.0", preview=True)
-        self.assertEqual(len(release.versions), 41)
-        self.assertEqual(release.versions[:3], ["1.12", "1.12.1", "1.13.1"])
+        self.assertEqual(len(release.versions), 39)
+        self.assertEqual(release.versions[:3], ["1.13.1", "1.14", "1.14.1"])
         self.assertEqual(release.versions[-1], "26.3")
         self.assertNotIn("1.21.2", release.versions)
         self.assertNotIn("26.1", release.versions)

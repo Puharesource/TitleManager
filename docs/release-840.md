@@ -25,6 +25,6 @@ Both 3.x digests matched their public checksum assets. Generate the same input w
 
 ## Marketplace previews
 
-Reviewed the [listing copy](marketplace/listing.md), [banner, icon and five animated captures](marketplace/media/) and the four gallery examples. Regenerated listing media matched the tracked files byte for byte. All 20 distinct website destinations in the listing and the four in the release notes resolved in the staged site. The preview uses the tested Spigot and Paper combinations in the description, with 41 Paper versions for flat upload catalogs, subject to each destination’s availability.
+Reviewed the [listing copy](marketplace/listing.md), [banner, icon and five animated captures](marketplace/media/) and the four gallery examples. Regenerated listing media matched the tracked files byte for byte. All 20 distinct website destinations in the listing and the four in the release notes resolved in the staged site. The preview uses the tested Spigot and Paper combinations in the description, with 39 Paper versions that passed standard startup for flat upload catalogs, subject to each destination’s availability.
 
 Use the [local preview commands](plugin-publishing.md) to render the Markdown, HTML and BBCode descriptions, private preview page and mock Hangar, Modrinth, CurseForge and Voxel Shop payloads. The previews use version 3.0.0 with the snapshot JAR. Repeat with the actual release assets and live destination catalogs at publication. Keep the drafts private until release.

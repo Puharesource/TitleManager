@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from marketplace_api import require
-from marketplaces import GUIDE, PLATFORMS, compatibility, minecraft_range, verified_builds
+from marketplaces import GUIDE, PLATFORMS, compatibility, minecraft_range, server_evidence, verified_builds
 from release_notes import bbcode
 
 SOURCE = "docs/marketplace/listing.md"
@@ -29,7 +29,7 @@ def description(read=local):
     properties = read("gradle.properties")
     lower, upper = minecraft_range(properties)
     java = re.search(r"^titleManagerPluginJava=(\d+)$", properties, re.MULTILINE)
-    if "titleManagerServerEvidence=" not in properties:
+    if not server_evidence(properties):
         java = re.search(
             r"^\s*jvmToolchain\((\d+)\)",
             read("apps/bukkit-plugin/build.gradle.kts"),
@@ -50,13 +50,14 @@ def description(read=local):
     text = read(SOURCE)
     if "{{support}}" in text:
         guide = read(str(GUIDE))
-        verified = verified_builds(properties, guide)
+        verified = verified_builds(properties, guide, read)
         if verified:
             values["platforms"] = " and ".join(verified)
             values["verified"] = "\n".join(
-                f"- **Verified {name} builds on Java {runtime}** — {versions}"
+                f"- **Verified {name} builds on Java {runtime}** — {', '.join(versions)}."
+                + (" " + launch if launch else "")
                 for name, rows in verified.items()
-                for runtime, versions in rows
+                for (runtime, launch), versions in sorted(rows.items())
             )
         levels = list(compatibility(properties, guide).values())
         require(None not in levels, "Missing support levels.")

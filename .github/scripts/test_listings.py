@@ -57,6 +57,8 @@ class ListingTest(unittest.TestCase):
         self.assertIn("live server", text)
         self.assertIn("Verified Spigot builds", text)
         self.assertIn("Verified Paper builds", text)
+        self.assertIn("patched JAR directly", text)
+        self.assertIn("external classpath", text)
         self.assertIn("1.20.1, 1.20.2, 1.20.4", text)
 
     def test_only_voxel_shop_styles_link_labels(self):

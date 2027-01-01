@@ -14,7 +14,7 @@ Target Minecraft 1.8 through 26.3 with one plugin JAR. Use Java 25 to build and 
 
 Record each [verified server build and JVM](../compatibility-885.md) separately from the adapter selected for a Minecraft release. Promise the observed default displays on those combinations only. Other builds, JVMs and forks need verification. Keep unconfirmed revisions on the API fallback. A nearby patch or a redirected BuildTools alias cannot establish a live result.
 
-Generate the verified rows from the [packaged results](../compatibility-885.json). Marketplace APIs with one flat game-version list receive the verified Paper versions intersected with the destination catalog. Combining all Spigot and Paper versions in one list would advertise untested combinations. Include Spigot's own tested versions and Java requirements in the description.
+Generate the verified rows from the [packaged results](../compatibility-885.json). Marketplace APIs with one flat game-version list receive the verified Paper versions with standard startup intersected with the destination catalog. Combining all Spigot and Paper versions in one list would advertise untested combinations. Include Spigot's own tested versions and Java requirements in the description.
 
 | Support | Meaning |
 | --- | --- |

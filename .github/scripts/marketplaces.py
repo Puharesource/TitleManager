@@ -88,36 +88,47 @@ def compatibility(properties, guide):
     }
 
 
-def verified_builds(properties, guide):
+def server_evidence(properties):
     # Historical tags predate packaged verification. Preserve their original metadata.
-    if "titleManagerServerEvidence=" not in properties:
+    return re.search(r"^titleManagerServerEvidence=(.+)$", properties, re.MULTILINE)
+
+
+def verified_builds(properties, guide, read):
+    source = server_evidence(properties)
+    if not source:
         return {}
     levels = compatibility(properties, guide)
-    verified = {}
-    for family in ("Spigot", "Paper"):
-        rows = re.findall(
-            rf"^Verified {family} builds on Java ([0-9]+) for Minecraft ([0-9., ]+)\.$",
-            guide,
-            re.MULTILINE,
-        )
-        require(rows and len(dict(rows)) == len(rows), f"Invalid {family} runtimes.")
-        versions = [v for _, row in rows for v in row.split(", ")]
+    verified = {"Spigot": {}, "Paper": {}}
+    seen = set()
+    for row in json.loads(read(source[1]))["servers"]:
+        if row["result"] != "delivered":
+            continue
+        family, runtime, version = row["server"], row["java"], row["version"]
+        key = family, runtime, version
         require(
-            len(set(versions)) == len(versions)
-            and all(levels.get(v) in ("Full", "Partial") for v in versions),
-            f"Invalid {family} verification.",
+            family in verified and key not in seen and levels.get(version) in ("Full", "Partial"),
+            f"Invalid server verification: {key}",
         )
-        verified[family] = rows
+        seen.add(key)
+        group = runtime, row.get("launch", "")
+        verified[family].setdefault(group, []).append(version)
+    for family, groups in verified.items():
+        require(groups, f"No verified {family} builds.")
+        for (runtime, launch), versions in groups.items():
+            line = f"Verified {family} builds on Java {runtime} for Minecraft {', '.join(versions)}."
+            if launch:
+                line += " " + launch
+            require(line in guide.splitlines(), f"Stale {family} verification.")
     return verified
 
 
-def supported(properties, guide):
-    # The upload APIs use a flat version list. Never cross-product the two families.
-    verified = verified_builds(properties, guide)
+def supported(properties, guide, read=None):
+    # Flat catalogs cannot express per-host versions or nonstandard launch steps.
+    verified = verified_builds(properties, guide, read)
     if verified:
-        return sorted(
-            {v for _, row in verified["Paper"] for v in row.split(", ")}, key=version_key
-        )
+        versions = {v for (_, launch), rows in verified["Paper"].items() if not launch for v in rows}
+        require(versions, "No verified Paper builds with standard startup.")
+        return sorted(versions, key=version_key)
     return [
         v
         for v, level in compatibility(properties, guide).items()
@@ -196,9 +207,9 @@ def read_release(tag, preview=False, allow_snapshot=False):
         notes,
         digest,
         jar,
-        supported(properties, read(GUIDE)),
+        supported(properties, read(GUIDE), read),
         version if snapshot else "",
-        ("Paper",) if "titleManagerServerEvidence=" in properties else PLATFORMS,
+        ("Paper",) if server_evidence(properties) else PLATFORMS,
     )
 
 

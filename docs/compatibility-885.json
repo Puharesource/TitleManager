@@ -1,6 +1,6 @@
 {
-  "revision": "a9468088bb533ef43ff37e17cf5885497dd9fdb5",
-  "pluginSha256": "79b04a1c6a22e129bffcd6065b7cc2688ca8807fb80ad6dd96bab0068d78a2f4",
+  "revision": "517440ba4a4d5d0938edf1b7d7d5be28a124b391",
+  "pluginSha256": "59f560c821f7de8ad05a9e6d01186639b109f3e54accb7a846dac014f3e89947",
   "runtimes": {
     "11": "Zulu 11.0.33.1+1",
     "16": "Zulu 16.0.2+7",
@@ -20,7 +20,8 @@
       "result": "delivered",
       "decoder": "1.12.2 (IDs +1 from 0x3a)",
       "module": "legacy-direct-nms-v1_12_R1",
-      "hostNote": "Launched Paperclip patched JAR directly"
+      "hostNote": "Launched Paperclip patched JAR directly",
+      "launch": "Start the patched JAR directly. The old Paperclip launcher rejects this JVM."
     },
     {
       "server": "Paper",
@@ -32,7 +33,8 @@
       "result": "delivered",
       "decoder": "1.12.2",
       "module": "legacy-direct-nms-v1_12_R1",
-      "hostNote": "Launched Paperclip patched JAR directly"
+      "hostNote": "Launched Paperclip patched JAR directly",
+      "launch": "Start the patched JAR directly. The old Paperclip launcher rejects this JVM."
     },
     {
       "server": "Paper",
@@ -716,7 +718,8 @@
       "result": "delivered",
       "decoder": "1.20.4",
       "module": "bukkit-api",
-      "hostNote": "External server library classpath"
+      "hostNote": "External server library classpath",
+      "launch": "Requires an external classpath with matching server libraries."
     },
     {
       "server": "Spigot",

@@ -111,7 +111,7 @@ display and team layout changes.
 
 ## Publishing capabilities
 
-For [#852](https://github.com/Puharesource/TitleManager/issues/852) and [#842](https://github.com/Puharesource/TitleManager/issues/842), regenerate the [HUD Designer table](../../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) after changing a selector, release or fallback. Review the diff before publishing. The website and its AI reference use these rows. Marketplace listings count Full and Partial releases. Flat upload catalogs intersect the verified Paper rows with the tagged range and destination catalog.
+For [#852](https://github.com/Puharesource/TitleManager/issues/852) and [#842](https://github.com/Puharesource/TitleManager/issues/842), regenerate the [HUD Designer table](../../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) after changing a selector, release or fallback. Review the diff before publishing. The website and its AI reference use these rows. Marketplace listings count Full and Partial releases. For flat upload catalogs, include only verified Paper versions with standard startup inside both the tagged range and the destination catalog.
 
 ```sh
 ./gradlew --offline :apps:bukkit-plugin:generateHudConfigurationGuide
@@ -155,6 +155,19 @@ The live checks confirmed revision keys for 1.8.4–7, 1.10, 1.11.1 and 1.14.1.
 For 1.8.1–2, 1.8.9, 1.9.1, 1.9.3, 1.10.1 and 1.16 the key is unconfirmed. The selector test passes no key
 for these and for modern API-only releases from 1.20.5. Never infer a
 revision from a neighboring release.
+
+### Independent Actionbar references
+
+These captures used a separate probe plugin, no TitleManager and no simulation. In a fresh loopback session, schedule one send to HudProbe 20 server ticks after join. Read the uncompressed clientbound Play stream in order, ignoring unrelated packets. Each capture below produced one matching packet. The client elapsed ticks are estimates from the connection clock. They do not measure scheduling cost.
+
+| Server build | Protocol | Client tick | Hex ID | Payload after ID |
+| --- | ---: | ---: | --- | --- |
+| Paper 1.17 build 79 | 755 | 19 | 41 | `107b2274657874223a2248656c6c6f227d` |
+| Spigot 1.20.3 3952-Spigot-9d72885-8232a74 | 765 | 19 | 69 | `08000548656c6c6f01` |
+| Spigot 1.21.2 dev-Spigot-a084d85-690a402 | 768 | 17 | 73 | `08000548656c6c6f01` |
+| Spigot 26.1 dev-Spigot-facb0a1-690a402 | 775 | 17 | 79 | `08000548656c6c6f01` |
+
+On Paper issue `minecraft:title HudProbe actionbar {"text":"Hello"}` from the console. On Spigot call `player.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent("Hello"))`. Only the latter encodes a system chat overlay. The [decoder tests](../hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/ActionbarTest.kt) reject a missing, false or invalid overlay flag. See [the host setup](../../docs/compatibility-885.md) for the exact builds.
 
 ## Wire boundaries
 
