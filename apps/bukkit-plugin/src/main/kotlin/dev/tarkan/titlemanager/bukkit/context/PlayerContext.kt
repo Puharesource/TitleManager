@@ -208,6 +208,25 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     internal val uuid by lazy { player.uniqueId.toString() }
     private var snapshot: PlayerSnapshot? = null
+    @Volatile private var external: ProviderSamples? = null
+
+    // A provider-only refresh should not construct the lazy readers for every player attribute.
+    @Synchronized
+    private fun providerSamples(): ProviderSamples {
+        val tick = player.ticksLived
+        return external?.takeIf { it.tick == tick } ?: ProviderSamples(tick).also { external = it }
+    }
+
+    private class ProviderSamples(val tick: Int) {
+        private val values = LinkedHashMap<String, PlaceholderValue>(4)
+
+        @Synchronized
+        fun value(token: String, resolve: () -> PlaceholderValue): PlaceholderValue {
+            values[token]?.let { return it }
+            if (values.size >= 64) values.remove(values.keys.first())
+            return resolve().also { values[token] = it }
+        }
+    }
 
     @Synchronized
     internal fun playerSnapshot(): PlayerSnapshot {
@@ -763,7 +782,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     private fun messageStart(delay: Long, first: String, second: String = "") = if (delay == 0L && ("%{" in first || "%{" in second) && Bukkit.isPrimaryThread()) {
         // A new explicit application can follow a provider change in this same server tick.
-        snapshot?.expireExternal()
+        external = null
         CoroutineStart.UNDISPATCHED
     } else {
         CoroutineStart.DEFAULT
@@ -1095,7 +1114,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         else -> token
     }
 
-    private fun sampleProvider(token: String, provider: String = ExternalLookupCosts.providerName(token)) = playerSnapshot().external(token) {
+    private fun sampleProvider(token: String, provider: String = ExternalLookupCosts.providerName(token)) = providerSamples().value(token) {
         val start = System.nanoTime()
         var outcome = Outcome.SUCCESS
         val value = providerCall {
@@ -1648,7 +1667,10 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
 
     internal fun reload(changes: ConfigurationChanges) {
         runtime = plugin.runtime.settings
-        if (changes.rendering) snapshot = null
+        if (changes.rendering) {
+            snapshot = null
+            external = null
+        }
         if (changes.changedFonts.isNotEmpty()) installedSidebar?.refreshFonts(changes.changedFonts)
         if (awaitingPreferences) return
         // An unseen unified Welcome is withdrawn. Split-file messages already

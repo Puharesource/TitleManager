@@ -864,13 +864,14 @@ class IntegrationScenarioTest {
 
     @Test
     fun `health shorthand and the qualified provider round the same raw points`() {
-        scenario("1.20.4") {
+        val trace = scenario("1.20.4") {
             join("Alice")
             updatePlayer("Alice", health = 15.75)
             command("tm msg Alice %{health:1} %{builtin:health|round:1} %{health}")
             advanceTo(2)
             assertEquals("15.8 15.8 15.75", client("Alice").title)
         }
+        assertEquals(1, trace.operations.count { it.kind == HudOperation.Kind.PLAYER_SNAPSHOT })
     }
 
     @Test

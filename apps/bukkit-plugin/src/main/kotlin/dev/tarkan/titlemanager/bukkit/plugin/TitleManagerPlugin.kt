@@ -107,6 +107,7 @@ interface HudObserver {
     fun lookup()
     fun pendingHandoffs(count: Int) {}
     fun sample() {}
+    fun playerSnapshot() {}
     fun countdownPulse() {}
     fun countdownWake() {}
     fun formatInput() {}

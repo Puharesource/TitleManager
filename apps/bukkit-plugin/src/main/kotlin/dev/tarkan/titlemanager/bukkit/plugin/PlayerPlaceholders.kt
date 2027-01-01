@@ -58,19 +58,8 @@ private val directions = listOf("South", "Southwest", "West", "Northwest", "Nort
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
-    private var externalValues: MutableMap<String, PlaceholderValue>? = null
-
-    @Synchronized
-    fun expireExternal() {
-        externalValues?.clear()
-    }
-
-    @Synchronized
-    fun external(token: String, resolve: () -> PlaceholderValue): PlaceholderValue {
-        val values = externalValues ?: mutableMapOf<String, PlaceholderValue>().also { externalValues = it }
-        values[token]?.let { return it }
-        if (values.size >= 64) values.remove(values.keys.first())
-        return resolve().also { values[token] = it }
+    init {
+        context.plugin.hudObserver?.playerSnapshot()
     }
 
     val location by lazy { context.player.location }

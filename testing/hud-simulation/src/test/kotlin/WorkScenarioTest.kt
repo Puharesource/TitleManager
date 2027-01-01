@@ -8,6 +8,20 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `external refresh shares rank across displays without sampling unrelated player state`() {
+        val trace = benchmarkWorkloads(2).single { it.name == "placeholders" }.run { files ->
+            reload(files)
+            advanceTo(25)
+            val initial = placeholderRequests
+            advanceTo(85)
+            assertEquals(6, placeholderRequests - initial)
+        }
+        val measured = 26L..85L
+        assertEquals(HudWork(renders = 12, lookups = 66, conversions = 12, scheduled = 60, packets = 12, bytes = 900, formats = 3), trace.work(measured))
+        assertEquals(0, trace.operations.count { it.tick in measured && it.kind == HudOperation.Kind.PLAYER_SNAPSHOT })
+    }
+
+    @Test
     fun `live input does not extend the pulse cycle and spinner reads the selected location`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
