@@ -1,11 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption.APPEND
 import kotlin.io.path.fileSize
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import kotlin.io.path.outputStream
 import kotlin.io.path.readText
 import kotlin.io.path.useLines
 
@@ -76,11 +74,11 @@ internal object ConfigurationFiles {
 }
 
 /** Snapshot before migration or default creation. Retired names still participate in conflict detection. */
-internal class ConfigurationInputs(folder: Path) {
+internal class ConfigurationInputs(folder: Path, staged: Set<String> = emptySet()) {
     private val populated = ConfigurationFiles.inputNames.mapNotNull { name ->
         val historical = ConfigurationFiles.historicalNames[name]
-        val current = folder.resolve(name).hasSettings()
-        val previous = historical != null && folder.resolve(historical).hasSettings()
+        val current = name in staged || folder.resolve(name).hasSettings()
+        val previous = historical != null && (historical in staged || folder.resolve(historical).hasSettings())
         when {
             current && previous -> throw ConfigurationException("Both $name and $historical contain settings. Keep settings in one file.")
             current -> name to name
@@ -89,7 +87,7 @@ internal class ConfigurationInputs(folder: Path) {
         }
     }.toMap()
 
-    val modern = folder.resolve(ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME).hasGlobalSettings()
+    val modern = ConfigurationFiles.GLOBAL_FILE_NAME in staged || folder.resolve(ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME).hasGlobalSettings()
 
     val supplied get() = populated.values
     operator fun get(name: String): String = populated[name] ?: name
@@ -120,15 +118,6 @@ internal fun Path.isEmptyConfiguration(): Boolean {
     if (fileSize() == 0L) return true
     if (!isRenamedConfigurationFile(name)) return false
     return useLines { lines -> lines.all { it.isBlank() || it.trimStart().startsWith('#') } }
-}
-
-internal fun ConfigurationResourceProvider.copyDefaultConfiguration(fileName: String, target: Path, legacy: Boolean, defaults: HudDefaults? = null) {
-    val source = readDefaultConfiguration(fileName, legacy)
-    val contents = defaults?.adapt(fileName, source) ?: source
-    target.outputStream(APPEND).use { output ->
-        if (target.fileSize() > 0) output.write('\n'.code)
-        output.write(contents.toByteArray())
-    }
 }
 
 internal fun ConfigurationResourceProvider.readDefaultConfiguration(fileName: String, legacy: Boolean = false): String {

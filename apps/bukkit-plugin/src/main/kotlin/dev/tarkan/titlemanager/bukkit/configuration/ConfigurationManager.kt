@@ -25,7 +25,9 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.createFile
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.isDirectory
@@ -80,6 +82,7 @@ class ConfigurationManager private constructor(
     }
 
     internal val sources = ConfigurationSources()
+    private val staged = mutableMapOf<String, String>()
     internal val transformationIds = transformations?.identities().orEmpty()
     internal val inputs: ConfigurationInputs
     internal val sidebarFile: String
@@ -117,18 +120,20 @@ class ConfigurationManager private constructor(
 
     init {
         val initial = ConfigurationInputs(dataFolder)
-        val migration = LegacyConfigurationMigrator(resourceProvider, dataFolder).migrateIfNeeded(initial)
-        inputs = if (migration is LegacyConfigurationMigrationResult.Migrated) ConfigurationInputs(dataFolder) else initial
+        val migrator = LegacyConfigurationMigrator(resourceProvider, dataFolder)
+        val migration = migrator.prepare(initial)
+        if (migration != null) staged.putAll(migration.files)
+        inputs = if (migration != null) ConfigurationInputs(dataFolder, staged.keys) else initial
         sidebarFile = inputs[SCOREBOARD_CONFIGURATION_FILE_NAME]
         announcementsFile = inputs[ANNOUNCER_CONFIGURATION_FILE_NAME]
 
-        val existing = inputs.supplied.isNotEmpty() || migration is LegacyConfigurationMigrationResult.Migrated ||
+        val existing = inputs.supplied.isNotEmpty() || migration != null ||
             dataFolder.resolve("animations").let { it.isDirectory() && it.listDirectoryEntries("*.txt").isNotEmpty() }
         val welcome = dataFolder.resolve(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME)
         val styles = dataFolder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         val fresh = !existing && !(styles.isRegularFile() && styles.fileSize() > 0)
         val split = WELCOME_TITLE_CONFIGURATION_FILE_NAME in inputs.supplied || WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME in inputs.supplied
-        val unified = fresh || (inputs.modern && !split) || (welcome.exists() && welcome.fileSize() > 0)
+        val unified = fresh || welcome.name in staged || (inputs.modern && !split) || (welcome.exists() && welcome.fileSize() > 0)
         val globals = if (inputs.modern || fresh) {
             readConfiguration(ConfigurationFiles.GLOBAL_FILE_NAME, false) { GlobalSettings(settings(it)) }
         } else {
@@ -177,10 +182,10 @@ class ConfigurationManager private constructor(
         if (global?.mode == InstalledMode.STANDARD) {
             for (file in listOf(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME, ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME)) {
                 val target = dataFolder.resolve(file)
-                if (!target.exists()) resourceProvider.copyDefaultConfiguration(file, target.createFile(), false)
+                if (!target.exists()) staged[file] = resourceProvider.readDefaultConfiguration(file)
             }
         }
-        namedStyles = NamedStyles(dataFolder, advanced) { settings(document(it)) }
+        namedStyles = NamedStyles(dataFolder, advanced) { if (it.name in staged || it.exists()) settings(document(it)) else null }
         advancedConfiguration = advanced.copy(fontFallbacks = namedStyles.fallbacks)
         val legacy = advancedConfiguration.textFormat == TextFormat.LEGACY
         val mode = TextMode.valueOf(advancedConfiguration.textFormat.name)
@@ -256,7 +261,7 @@ class ConfigurationManager private constructor(
         }
         warnings = buildList {
             legacyScriptWarning(dataFolder)?.let(::add)
-            if (migration is LegacyConfigurationMigrationResult.Migrated) addAll(migration.warnings)
+            if (migration != null) addAll(migration.warnings)
             addAll(defaults.notices)
             addAll(formattingWarnings(dataFolder))
             addAll(announcements.warnings)
@@ -272,6 +277,27 @@ class ConfigurationManager private constructor(
                 add("$announcementsFile: Scheduled Boss bars are skipped. Set enabled: true in boss-bars.yml to show them.")
             }
         }
+        // Decode the entire candidate, including protected files, before the first installation write.
+        if (limit == null) {
+            if (migration != null) {
+                migrator.commit(migration)
+                staged.keys.removeAll(migration.files.keys)
+            }
+            for ((file, text) in staged) {
+                val target = dataFolder.resolve(file)
+                try {
+                    if (target.exists()) {
+                        require(target.isEmptyConfiguration()) { "File changed during validation. Retry installation." }
+                        target.replaceValidated(target.readText(), text)
+                    } else {
+                        target.writeText(text, options = arrayOf(CREATE_NEW))
+                    }
+                } catch (failure: Exception) {
+                    throw ConfigurationLoadException(file, failure)
+                }
+            }
+        }
+        staged.clear()
     }
 
     internal fun retiredWarnings(warned: MutableSet<String> = mutableSetOf()): List<String> = buildList {
@@ -329,7 +355,7 @@ class ConfigurationManager private constructor(
 
     private class Document(val name: String, val text: String)
 
-    private fun document(file: Path) = Document(file.name, sources.read(file))
+    private fun document(file: Path) = Document(file.name, sources.read(file, staged[file.name] ?: file.readText()))
 
     // Keep requests available without silently installing example messages, bars or schedules.
     private fun absentDocument(path: String) = Document(
@@ -367,12 +393,11 @@ class ConfigurationManager private constructor(
                 return decode(absentDocument(path))
             }
 
-            if (!configurationFile.exists()) {
-                configurationFile.createFile()
-            }
-
-            if (path !in inputs.supplied && configurationFile.isEmptyConfiguration()) {
-                resourceProvider.copyDefaultConfiguration(path, configurationFile, legacy, defaults.takeUnless { legacy })
+            if (path !in staged && path !in inputs.supplied && (!configurationFile.exists() || configurationFile.isEmptyConfiguration())) {
+                val original = if (configurationFile.exists()) configurationFile.readText() else ""
+                val source = resourceProvider.readDefaultConfiguration(path, legacy)
+                val text = if (legacy) source else defaults.adapt(path, source)
+                staged[path] = if (original.isEmpty()) text else "$original\n$text"
             }
 
             return decode(document(configurationFile))

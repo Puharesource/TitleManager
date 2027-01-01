@@ -21,7 +21,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.nio.file.Path
 import kotlin.io.path.name
-import kotlin.io.path.notExists
 
 @Serializable
 internal class IconsConfiguration(val icons: Map<String, NamedIcon>)
@@ -112,11 +111,10 @@ internal class NamedIcon(
     }
 }
 
-internal fun loadIcons(folder: Path, settings: (Path) -> SourceValue.Mapping): Map<String, NamedIcon> {
+internal fun loadIcons(folder: Path, settings: (Path) -> SourceValue.Mapping?): Map<String, NamedIcon> {
     val file = folder.resolve(ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME)
-    if (file.notExists()) return emptyMap()
     try {
-        val icons = settings(file).decodeSettings<IconsConfiguration>().icons
+        val icons = settings(file)?.decodeSettings<IconsConfiguration>()?.icons.orEmpty()
         for ((name, icon) in icons) icon.validate("icons.$name")
         return icons
     } catch (error: Exception) {

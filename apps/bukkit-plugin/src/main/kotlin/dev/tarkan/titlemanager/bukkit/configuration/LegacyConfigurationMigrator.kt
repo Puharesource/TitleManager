@@ -1,14 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
-import dev.tarkan.titlemanager.minecraft.authoring.AnnouncementSource
-import dev.tarkan.titlemanager.minecraft.authoring.MessageLibrary
-import dev.tarkan.titlemanager.minecraft.authoring.PlayerListSource
-import dev.tarkan.titlemanager.minecraft.authoring.SidebarSource
 import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
-import dev.tarkan.titlemanager.minecraft.authoring.WelcomeSource
-import dev.tarkan.titlemanager.minecraft.formatting.TextMode
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
-import dev.tarkan.titlemanager.minecraft.yaml.internal.readSettingsYaml
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -21,29 +14,39 @@ import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
-class LegacyConfigurationMigrator(
+internal class LegacyConfigurationMigrator(
     private val resourceProvider: ConfigurationResourceProvider,
     private val dataFolder: Path,
 ) {
-    fun migrateIfNeeded(): LegacyConfigurationMigrationResult = migrateIfNeeded(ConfigurationInputs(dataFolder))
+    internal class Plan(
+        val original: String,
+        val files: Map<String, String>,
+        val warnings: List<String>,
+    )
 
-    internal fun migrateIfNeeded(inputs: ConfigurationInputs): LegacyConfigurationMigrationResult {
+    private val source = dataFolder.resolve(LEGACY_CONFIGURATION_FILE_NAME)
+
+    fun prepare(inputs: ConfigurationInputs): Plan? {
+        if (inputs.modern || !source.exists() || source.fileSize() == 0L) return null
+        val missing = missingTargets(inputs)
+        if (missing.isEmpty()) return null
+        val original = source.readText()
         try {
-            return migrate(inputs)
-        } catch (exception: ConfigurationException) {
-            throw exception
-        } catch (exception: Exception) {
-            throw ConfigurationMigrationException(exception)
+            val root = loadYaml(original)
+            rejectEnabledUnsupportedFeatures(root)
+            val options = options(root)
+            val modern = options.usingConfig && canVersionGlobal(inputs)
+            val warnings = warnings(root)
+            val files = convert(root, options, inputs, missing, modern, warnings)
+            return Plan(original, files, warnings)
+        } catch (failure: Exception) {
+            // Preserve a malformed legacy source for manual recovery.
+            runCatching { createBackup(source) }.onFailure(failure::addSuppressed)
+            throw ConfigurationMigrationException(failure)
         }
     }
 
-    private fun migrate(inputs: ConfigurationInputs): LegacyConfigurationMigrationResult {
-        val legacyConfigFile = dataFolder.resolve(ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME)
-
-        if (inputs.modern || !legacyConfigFile.exists() || legacyConfigFile.fileSize() == 0L) {
-            return LegacyConfigurationMigrationResult.NoMigrationNeeded
-        }
-
+    private fun missingTargets(inputs: ConfigurationInputs): List<String> {
         val targets = buildList {
             add(ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME)
             add(ConfigurationFiles.PLACEHOLDERS_FILE_NAME)
@@ -56,15 +59,10 @@ class LegacyConfigurationMigrator(
                 if (split.any { it in inputs.supplied }) addAll(split) else add(welcome.name)
             }
         }
-        val missing = targets.filter { inputs[it] !in inputs.supplied }
-        if (missing.isEmpty()) return LegacyConfigurationMigrationResult.NoMigrationNeeded
+        return targets.filter { inputs[it] !in inputs.supplied }
+    }
 
-        val backupFile = createBackup(legacyConfigFile)
-        val original = backupFile.readText()
-        val legacyRoot = loadYaml(original)
-        val modern = canVersionGlobal(inputs, legacyRoot)
-        rejectEnabledUnsupportedFeatures(legacyRoot)
-
+    private fun warnings(legacyRoot: Map<String, Any?>): MutableList<String> {
         val warnings = mutableListOf<String>()
         for (hook in legacyRoot["hooks"].asStringMap().keys) {
             warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x hook 'hooks.$hook' was skipped. The original remains in the backup."
@@ -73,12 +71,23 @@ class LegacyConfigurationMigrator(
         for (key in legacyRoot.keys - knownSettings) {
             warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x setting '$key' was skipped. The original remains in the backup."
         }
-        val migratedFiles = buildMap {
+        return warnings
+    }
+
+    private fun convert(
+        legacyRoot: Map<String, Any?>,
+        options: AdvancedConfiguration,
+        inputs: ConfigurationInputs,
+        missing: List<String>,
+        modern: Boolean,
+        warnings: MutableList<String>,
+    ): Map<String, String> = buildMap {
+            if (modern) put(LEGACY_CONFIGURATION_FILE_NAME, buildGlobalConfiguration(legacyRoot, options))
             val gradients = ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME
             if (gradients !in inputs.supplied) put(gradients, resourceProvider.readDefaultConfiguration(gradients))
             for (file in missing) {
                 when (file) {
-                    ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME -> if (!modern) put(file, buildAdvancedConfiguration(legacyRoot))
+                    ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME -> if (!modern) put(file, buildAdvancedConfiguration(options))
 
                     ConfigurationFiles.PLACEHOLDERS_FILE_NAME -> if (modern) {
                         put(file, "aliases: {}")
@@ -100,20 +109,19 @@ class LegacyConfigurationMigrator(
                 }
             }
         }
-        val global = if (modern) buildGlobalConfiguration(legacyRoot) else null
-        if (global != null) {
-            GlobalSettings(readSettingsYaml(legacyConfigFile.name, global))
-        }
-        validateMigratedFiles(migratedFiles)
 
-        for ((fileName, contents) in migratedFiles) {
-            val target = dataFolder.resolve(fileName)
-            installMissing(target, contents)
+    fun commit(plan: Plan) {
+        try {
+            val backup = createBackup(source)
+            require(backup.readText() == plan.original) { "Legacy config.yml changed during validation. Retry migration." }
+            for ((file, contents) in plan.files) {
+                if (file != LEGACY_CONFIGURATION_FILE_NAME) installMissing(dataFolder.resolve(file), contents)
+            }
+            // A failed import can resume from the unmarked source.
+            plan.files[LEGACY_CONFIGURATION_FILE_NAME]?.let { source.replaceValidated(plan.original, it) }
+        } catch (failure: Exception) {
+            throw ConfigurationMigrationException(failure)
         }
-
-        // Commit the version marker last. A failed import can still resume from the unmarked source.
-        if (global != null) legacyConfigFile.replaceValidated(original, global)
-        return LegacyConfigurationMigrationResult.Migrated(backupFile, warnings)
     }
 
     private fun createBackup(legacyConfigFile: Path): Path {
@@ -162,9 +170,8 @@ class LegacyConfigurationMigrator(
         }
     }
 
-    private fun canVersionGlobal(inputs: ConfigurationInputs, root: Map<String, Any?>): Boolean {
+    private fun canVersionGlobal(inputs: ConfigurationInputs): Boolean {
         // Existing switch and world semantics require an explicit conversion.
-        if (!root.booleanAny(listOf("using-config", "usingConfig"), true)) return false
         if (ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME in inputs.supplied ||
             ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME in inputs.supplied ||
             ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME in inputs.supplied
@@ -183,33 +190,34 @@ class LegacyConfigurationMigrator(
         return sidebar !in inputs.supplied || "rows" in loadYaml(dataFolder.resolve(sidebar).readText())
     }
 
-    private fun buildGlobalConfiguration(root: Map<String, Any?>): String {
-        val updates = root.boolean("check-for-updates", root.map("updater").boolean("check-automatically", false))
-        return """
-            schemaVersion: $GLOBAL_SCHEMA_VERSION
-            configVersion: ${root.int("config-version", 0)}
-            mode: standard
-            general:
-              debug: ${root.boolean("debug", false)}
-              checkForUpdates: $updates
-            integrations:
-              bungeeCord: ${root.boolean("using-bungeecord", false)}
-            formatting:
-              textFormat: legacy
-        """.trimIndent() + "\n" + formatting(root).prependIndent("  ")
-    }
+    private fun options(root: Map<String, Any?>) = AdvancedConfiguration(
+        configVersion = root.int("config-version", 0),
+        debug = root.boolean("debug", false),
+        usingConfig = root.booleanAny(listOf("using-config", "usingConfig"), true),
+        usingBungeeCord = root.boolean("using-bungeecord", false),
+        checkForUpdates = root.boolean("check-for-updates", root.map("updater").boolean("check-automatically", false)),
+    )
 
-    private fun buildAdvancedConfiguration(legacyRoot: Map<String, Any?>): String {
-        val updaterSection = legacyRoot.map("updater")
+    private fun buildGlobalConfiguration(root: Map<String, Any?>, options: AdvancedConfiguration): String = """
+        schemaVersion: $GLOBAL_SCHEMA_VERSION
+        configVersion: ${options.configVersion}
+        mode: standard
+        general:
+          debug: ${options.debug}
+          checkForUpdates: ${options.checkForUpdates}
+        integrations:
+          bungeeCord: ${options.usingBungeeCord}
+        formatting:
+          textFormat: legacy
+    """.trimIndent() + "\n" + formatting(root).prependIndent("  ")
 
-        return """
-            configVersion: ${legacyRoot.int("config-version", 0)}
-            debug: ${legacyRoot.boolean("debug", false)}
-            usingConfig: ${legacyRoot.booleanAny(listOf("using-config", "usingConfig"), true)}
-            usingBungeeCord: ${legacyRoot.boolean("using-bungeecord", false)}
-            checkForUpdates: ${legacyRoot.boolean("check-for-updates", updaterSection.boolean("check-automatically", false))}
-        """.trimIndent()
-    }
+    private fun buildAdvancedConfiguration(options: AdvancedConfiguration): String = """
+        configVersion: ${options.configVersion}
+        debug: ${options.debug}
+        usingConfig: ${options.usingConfig}
+        usingBungeeCord: ${options.usingBungeeCord}
+        checkForUpdates: ${options.checkForUpdates}
+    """.trimIndent()
 
     private fun buildPlayerListConfiguration(legacyRoot: Map<String, Any?>): String {
         val section = legacyRoot.mapAny("player-list", "tabmenu")
@@ -384,23 +392,6 @@ class LegacyConfigurationMigrator(
         }
     }
 
-    private fun validateMigratedFiles(files: Map<String, String>) {
-        for ((fileName, contents) in files) {
-            val source = YamlReader.read(fileName, contents)
-            when (fileName) {
-                ConfigurationManager.ADVANCED_CONFIGURATION_FILE_NAME -> source.decodeSettings<AdvancedConfiguration>()
-                ConfigurationManager.PLAYER_LIST_CONFIGURATION_FILE_NAME -> PlayerListSource(source).resolve(TextMode.LEGACY)
-                ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME -> source.decodeSettings<PlaceholderConfiguration>()
-                ConfigurationManager.WELCOME_TITLE_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(source).titles()
-                ConfigurationManager.WELCOME_ACTIONBAR_CONFIGURATION_FILE_NAME -> SplitWelcomeSource(source).actionbars()
-                ConfigurationManager.SCOREBOARD_CONFIGURATION_FILE_NAME -> SidebarSource(source).resolve()
-                ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME -> source.decodeSettings<GradientsConfiguration>()
-                ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME -> WelcomeSource(source).resolve(MessageLibrary())
-                ConfigurationManager.ANNOUNCER_CONFIGURATION_FILE_NAME -> AnnouncementSource(source).resolve(MessageLibrary())
-            }
-        }
-    }
-
     private fun installMissing(target: Path, contents: String) {
         if (target.exists()) {
             require(target.isRegularFile() && target.isEmptyConfiguration()) { "Cannot fill ${target.name}. Check the target file and retry." }
@@ -548,12 +539,6 @@ class LegacyConfigurationMigrator(
             "scoreboard", "announcer", "hooks", "messages",
         )
     }
-}
-
-sealed class LegacyConfigurationMigrationResult {
-    data object NoMigrationNeeded : LegacyConfigurationMigrationResult()
-
-    data class Migrated(val backupFile: Path, val warnings: List<String>) : LegacyConfigurationMigrationResult()
 }
 
 class ConfigurationMigrationException(cause: Throwable) :

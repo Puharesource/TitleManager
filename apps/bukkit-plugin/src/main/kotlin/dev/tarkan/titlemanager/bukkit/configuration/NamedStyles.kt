@@ -21,7 +21,6 @@ import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import java.nio.file.Path
 import kotlin.io.path.name
-import kotlin.io.path.notExists
 
 private val styleName = Regex("[a-zA-Z0-9._-]+")
 
@@ -86,7 +85,7 @@ internal class NamedStyle(
 }
 
 /** Compile once per reload. All players and features share the same immutable tags. */
-internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settings: (Path) -> SourceValue.Mapping) {
+internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settings: (Path) -> SourceValue.Mapping?) {
     val icons = loadIcons(folder, settings)
     val parser: MiniMessage
     val validationTags: TagResolver
@@ -96,11 +95,7 @@ internal class NamedStyles(folder: Path, advanced: AdvancedConfiguration, settin
     init {
         val file = folder.resolve(ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME)
         try {
-            val styles = if (file.notExists()) {
-                emptyMap()
-            } else {
-                settings(file).decodeSettings<StylesConfiguration>().styles
-            }
+            val styles = settings(file)?.decodeSettings<StylesConfiguration>()?.styles.orEmpty()
             val rules = advanced.fontFallbacks.toMutableMap()
             val tags = styles.mapValues { (name, style) ->
                 val path = "styles.$name"

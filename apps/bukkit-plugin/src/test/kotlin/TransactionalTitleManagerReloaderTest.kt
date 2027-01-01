@@ -65,6 +65,9 @@ class TransactionalTitleManagerReloaderTest : TitleManagerPluginMockBukkitTestSu
         val adapters = mutableListOf<ThreadRecordingRuntimeModule>()
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.mkdirs()
+            plugin.dataFolder.resolve("config.yml").writeText("schemaVersion: 1")
+            plugin.dataFolder.resolve("sidebar.yml").writeText("enabled: true\nrows: [Ready]")
             plugin.versionModuleSelectorFactory = {
                 val missing = DiagnosticsStatus(RuntimeCapability.SIDEBAR, RuntimeCapabilityStatus.UNAVAILABLE, "No Sidebar")
                 val adapter = ThreadRecordingRuntimeModule(capabilities = ThreadRecordingRuntimeModule.runtimeCapabilities(sidebar = missing))

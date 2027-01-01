@@ -11,8 +11,7 @@ internal class ConfigurationSources {
     private val files = mutableMapOf<String, String>()
     private var animations = emptyMap<String, String>()
 
-    fun read(file: Path): String {
-        val text = file.readText()
+    fun read(file: Path, text: String = file.readText()): String {
         files[file.name] = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).toHexString()
         return text
     }

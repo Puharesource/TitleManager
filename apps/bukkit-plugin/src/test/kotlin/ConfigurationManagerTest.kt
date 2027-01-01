@@ -30,6 +30,19 @@ import kotlin.test.assertTrue
 
 class ConfigurationManagerTest {
     @Test
+    fun `a protected unsupported Sidebar prevents both migration and installation of missing defaults`(@TempDir folder: Path) {
+        val legacy = checkNotNull(javaClass.getResource("/config-2.3.6.yml")).readText()
+        for (global in listOf(legacy, "schemaVersion: 1")) {
+            val supplied = mapOf("config.yml" to global, "sidebar.yml" to "schemaVersion: 2\nrows: []")
+            for ((file, source) in supplied) folder.resolve(file).writeText(source)
+            val failure = assertFailsWith<ConfigurationLoadException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            assertEquals("sidebar.yml", failure.fileName)
+            assertTrue("schemaVersion" in failure.message.orEmpty())
+            assertEquals(supplied, folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+    }
+
+    @Test
     fun `invalid global formatting identifies config yml before creating reusable defaults`(@TempDir folder: Path) {
         for (invalid in listOf("fontFallbacks: {Bad: {text: Hi}}", "dateFormat: invalid")) {
             val text = "schemaVersion: 1\nformatting: {$invalid}"
