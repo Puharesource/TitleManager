@@ -16,6 +16,8 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.time.Clock
 import kotlin.math.roundToInt
 
+private fun networkValue(value: String?) = PlaceholderValue(value ?: "unavailable", available = value != null)
+
 /**
  * The standalone validator registers placeholders without Bukkit on its classpath.
  * Lazy providers keep even the integration classes unloaded until a live render.
@@ -33,13 +35,17 @@ internal fun variablePlaceholders(
     addWithContextNoData("max-players", "max") {
         it.plugin.server.maxPlayers.toString()
     }
-    addWithContext("online-players", "online") { data, context ->
-        if (data.isNullOrBlank() || !configurationManager.advancedConfiguration.usingBungeeCord) {
-            context.plugin.server.onlinePlayers.size.toString()
-        } else {
-            bungee.value.playerCount(data)
-        }
-    }
+    add(
+        "online-players",
+        "online",
+        placeholder = PlayerVariable("online-players") { data, context ->
+            if (data.isNullOrBlank() || !configurationManager.advancedConfiguration.usingBungeeCord) {
+                PlaceholderValue(context.plugin.server.onlinePlayers.size.toString())
+            } else {
+                networkValue(bungee.value.playerCount(data)?.toString())
+            }
+        },
+    )
 
     addWithContextNoData("safe-online", "safe-online-players") {
         it.plugin.server.onlinePlayers.count { onlinePlayer -> it.player.canSee(onlinePlayer) }.toString()
@@ -49,16 +55,17 @@ internal fun variablePlaceholders(
         "bungeecord-online",
         "bungeecord-online-players",
         placeholder = PlayerVariable("bungeecord-online", cacheTime = 5u) { _, _ ->
-            PlaceholderValue(
-                bungee.value.onlinePlayers.toString(),
-                available = configurationManager.advancedConfiguration.usingBungeeCord,
-            )
+            networkValue(if (configurationManager.advancedConfiguration.usingBungeeCord) bungee.value.onlinePlayers?.toString() else null)
         },
     )
 
-    addWithContextNoData("server", "server-name") {
-        bungee.value.currentServer.orEmpty()
-    }
+    add(
+        "server",
+        "server-name",
+        placeholder = PlayerVariable("server") { _, _ ->
+            networkValue(if (configurationManager.advancedConfiguration.usingBungeeCord) bungee.value.currentServer else null)
+        },
+    )
 
     add(
         "balance",

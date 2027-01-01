@@ -498,10 +498,22 @@ The offline validator leaves live checks open. Use `--vault-economy=available` a
 for example, to check a server with economy support only. Verify each PlaceholderAPI expansion with a player
 on the server.
 
-`%{server}`, `%{server-name}`, `%{bungeecord-online}`, and `%{bungeecord-online-players}` require BungeeCord integration
-to be enabled in `advanced.yml` unless they have an explicit fallback. Enabled config-driven text that uses those placeholders without BungeeCord or a fallback is
-rejected during startup validation. `%{online:Server}` remains valid with BungeeCord disabled and falls back to the local
-online-player count, matching legacy TitleManager behavior.
+### BungeeCord replies
+
+Enable `integrations.bungeeCord: true` in `config.yml` or `usingBungeeCord: true` in an existing `advanced.yml`.
+With the integration off, enabled designs need a fallback for `%{server}`, `%{server-name}`, `%{bungeecord-online}`
+and `%{bungeecord-online-players}`. For compatibility, `%{online:lobby}` counts local players when the integration
+is off. `%{online}` always counts local players.
+
+Use `%{online:lobby|default:Unknown}` to display `Unknown` until the proxy confirms a count. A confirmed zero
+displays `0`. A sum such as `%{online:hub,lobby}` needs both replies. The network total needs the complete
+server list and a count for every listed server. Missing values display `unavailable` without a fallback.
+
+Check `/tm diagnostics` with a player online. `BungeeCord=waiting` means no reply has arrived, `partial`
+means some information is missing and `active` includes the confirmed total. TitleManager polls every
+200 server ticks through one player. If a refresh goes unanswered until the next poll, the expired values
+become unavailable and diagnostics report `stale`. Disabling the integration or losing the connection
+clears the stored names and counts. Polling pauses while the server is empty (`idle`).
 
 ## Refresh external placeholders
 
