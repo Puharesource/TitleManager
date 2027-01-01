@@ -183,7 +183,8 @@ class HudDesignerMigrationTest {
         assertEquals(0, report.exitCode, report.errors.joinToString())
         assertContains(report.warnings.joinToString(), "player-list.yml: worlds.lobby.footer")
         assertContains(report.warnings.joinToString(), "actionbar.yml: text")
-        assertEquals(before - welcome.name, contents(folder) - welcome.name)
+        val backup = "welcome-title.yml.backup" to before.getValue(welcome.name)
+        assertEquals((before - welcome.name) + backup, contents(folder) - welcome.name)
         val result = ConfigurationManager(resources, folder).welcomeTitleConfiguration
         assertEquals("<green><bold>A</bold></green><red>B</red>C \\<team>", result.title)
         assertEquals("<#123456><italic>Hi %{player}</italic></#123456>", result.subtitle)
