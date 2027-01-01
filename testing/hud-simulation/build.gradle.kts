@@ -89,6 +89,9 @@ tasks.test {
     failOnNoDiscoveredTests = true
     testLogging.exceptionFormat = TestExceptionFormat.FULL
     workingDir = layout.buildDirectory.dir("test-server").get().asFile
+    val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
+    inputs.file(pluginJar)
+    systemProperty("hud.plugin", pluginJar.get().asFile.absolutePath)
     inputs.files(sidebarServers.values, paper, paperJson)
     doFirst {
         workingDir.mkdirs()

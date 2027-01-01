@@ -2,7 +2,6 @@ package dev.tarkan.titlemanager.bukkit.storage
 
 import java.io.File
 import java.sql.Connection
-import java.sql.DriverManager
 import java.sql.Statement
 
 internal fun Connection.initializePlayers(folder: File) {
@@ -28,7 +27,7 @@ internal fun Connection.initializePlayers(folder: File) {
 
 // Include committed WAL pages without copying an inconsistent database and sidecars.
 private fun snapshotPlayers(source: File, backup: File) {
-    DriverManager.getConnection("jdbc:sqlite:${source.absolutePath}").use { db ->
+    connectSqlite(source).use { db ->
         db.prepareStatement("VACUUM INTO ?").use {
             it.setString(1, backup.absolutePath)
             it.execute()

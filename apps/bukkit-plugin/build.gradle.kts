@@ -73,6 +73,7 @@ tasks {
             include(dependency("org.jetbrains.kotlinx:.*"))
             include(dependency("org.bstats:.*"))
             include(dependency("net.kyori:.*"))
+            include(dependency("com.google.code.gson:gson:.*"))
             include(dependency("it.krzeminski:.*"))
             include(dependency("net.thauvin.erik.urlencoder:.*"))
             include(dependency("com.squareup.okio:.*"))
@@ -102,6 +103,7 @@ tasks {
         relocate("org.apache.commons.logging", "dev.tarkan.titlemanager.shaded.org.apache.commons.logging")
         // SQLite stays bundled under org.sqlite. Its JNI symbols require the original package.
         relocate("org.slf4j", "dev.tarkan.titlemanager.shaded.org.slf4j")
+        relocate("com.google.gson", "dev.tarkan.titlemanager.shaded.com.google.gson")
         relocate("net.kyori", "dev.tarkan.titlemanager.shaded.net.kyori")
         doLast {
             val archive = archiveFile.get().asFile

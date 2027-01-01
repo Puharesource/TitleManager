@@ -3,7 +3,15 @@ package dev.tarkan.titlemanager.bukkit.diagnostics
 import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
+import net.kyori.adventure.text.serializer.json.JSONOptions
 import org.bukkit.entity.Player
+
+// The legacy server parser rejects top-level string literals, including an empty field.
+val packetJson by lazy {
+    GsonComponentSerializer.builder()
+        .editOptions { it.value(JSONOptions.EMIT_COMPACT_TEXT_COMPONENT, false) }
+        .build()
+}
 
 /**
  * One display session. Keep just the last rendered and immutable adapter value
@@ -50,7 +58,7 @@ class RuntimePlayerList<T : Any>(
         // Compare and reuse immutable JSON. Native packet components can be mutable
         // and must still be constructed on the adapter's delivery thread.
         fun json(parse: (String) -> Component, deliver: (Player, String, String) -> Unit): RuntimePlayerList<String> {
-            val serializer = GsonComponentSerializer.gson()
+            val serializer = packetJson
             return RuntimePlayerList({ text ->
                 val component = parse(text)
                 val canonical = hudTextSerializer.serialize(component)

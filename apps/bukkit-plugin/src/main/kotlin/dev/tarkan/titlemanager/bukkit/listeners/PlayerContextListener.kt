@@ -23,12 +23,24 @@ internal class PlayerContextListener(
     inputs: Lazy<BuiltInPlaceholders>,
 ) : TitleManagerListener(plugin, coroutineScopeManager) {
     init {
-        registerEventExecutor<AsyncPlayerPreLoginEvent>(priority = EventPriority.HIGHEST) { event ->
-            playerStorage.load(event.uniqueId)
+        // Only preload when even a connection abandoned before join has a cleanup event.
+        val preload = try {
+            Class.forName("com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent", false, plugin.javaClass.classLoader)
+            true
+        } catch (_: ClassNotFoundException) {
+            false
         }
-
-        registerEventExecutor<PlayerConnectionCloseEvent> { event ->
-            playerStorage.unload(event.playerUniqueId)
+        if (preload) {
+            registerEventExecutor<AsyncPlayerPreLoginEvent>(priority = EventPriority.HIGHEST) { event ->
+                playerStorage.load(event.uniqueId)
+            }
+            registerEventExecutor<PlayerConnectionCloseEvent> { event ->
+                playerStorage.unload(event.playerUniqueId)
+            }
+        } else {
+            registerEventExecutor<PlayerJoinEvent>(priority = EventPriority.LOWEST) { event ->
+                plugin.loadJoiningPlayer(playerContextManager.getContext(event.player))
+            }
         }
 
         registerEventExecutor<PluginDisableEvent> { event ->
@@ -86,7 +98,7 @@ internal class PlayerContextListener(
         registerEventExecutor<PlayerQuitEvent> { event ->
             if (inputs.isInitialized()) inputs.value.rosterChanged()
             plugin.activeOwnedCountdowns?.connectionChanged(event.player.uniqueId, online = false)
-            if (playerContextManager.current(event.player)?.awaitingPreferences == true) playerStorage.unload(event.player.uniqueId)
+            if (!preload || playerContextManager.current(event.player)?.awaitingPreferences == true) playerStorage.unload(event.player.uniqueId)
             playerContextManager.removeContext(event.player)
         }
     }

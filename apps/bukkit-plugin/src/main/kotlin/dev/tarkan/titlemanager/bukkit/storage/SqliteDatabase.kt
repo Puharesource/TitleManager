@@ -1,18 +1,41 @@
 package dev.tarkan.titlemanager.bukkit.storage
 
 import java.io.File
+import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.PreparedStatement
+import java.util.Properties
+
+// Spigot 1.11 and 1.12 delegate to an obsolete SQLite bundled with the server.
+// Keep the JNI package intact and avoid registering a second global JDBC driver.
+private val isolatedConnection by lazy {
+    val plugin = SqlitePlayerStore::class.java
+    val jdbc = Class.forName("org.sqlite.JDBC", false, plugin.classLoader)
+    if (jdbc.classLoader === plugin.classLoader || !java.lang.reflect.Modifier.isAbstract(org.sqlite.jdbc4.JDBC4Connection::class.java.modifiers)) {
+        null
+    } else {
+        val loader = URLClassLoader(arrayOf(plugin.protectionDomain.codeSource.location), ClassLoader.getPlatformClassLoader())
+        loader.loadClass("org.sqlite.jdbc4.JDBC4Connection").asSubclass(Connection::class.java)
+            .getConstructor(String::class.java, String::class.java, Properties::class.java)
+    }
+}
+
+internal fun connectSqlite(file: File): Connection {
+    val url = "jdbc:sqlite:${file.absolutePath}"
+    val constructor = isolatedConnection
+    if (constructor != null) return constructor.newInstance(url, file.absolutePath, Properties())
+    Class.forName("org.sqlite.JDBC")
+    return DriverManager.getConnection(url)
+}
 
 /** Open on the owning worker. Close partial connections if schema creation or import fails. */
 internal fun openDatabase(dataFolder: File, initialize: Connection.() -> Unit): Connection {
-    Class.forName("org.sqlite.JDBC")
     val file = dataFolder.resolve("data/titlemanager.sqlite")
     Files.createDirectories(file.parentFile.toPath())
-    val connection = DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}")
+    val connection = connectSqlite(file)
     try {
         connection.createStatement().use { it.executeUpdate("CREATE TABLE IF NOT EXISTS imports (source TEXT PRIMARY KEY)") }
         connection.initialize()

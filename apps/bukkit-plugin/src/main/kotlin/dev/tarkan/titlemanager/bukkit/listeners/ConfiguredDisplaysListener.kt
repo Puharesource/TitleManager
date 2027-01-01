@@ -35,7 +35,7 @@ internal class ConfiguredDisplaysListener(
         if (welcomes != null) registerEventExecutor<PlayerQuitEvent> { welcomes.leave(it.player) }
     }
 
-    private fun applyDisplays(player: Player, joining: Boolean) {
+    internal fun applyDisplays(player: Player, joining: Boolean) {
         val context = contexts.getContext(player)
         if (context.awaitingPreferences) return
         context.setConfigPlayerList()

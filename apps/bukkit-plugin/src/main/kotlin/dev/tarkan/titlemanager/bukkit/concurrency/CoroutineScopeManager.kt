@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.bukkit.Bukkit
 import java.io.Closeable
+import java.util.concurrent.Executor
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -28,8 +29,9 @@ class CoroutineScopeManager(
     private val syncJob = SupervisorJob()
     private val asyncJob = SupervisorJob()
 
-    private val batch = BukkitBatch(plugin)
-    val syncContext = plugin.server.scheduler.getMainThreadExecutor(plugin).asCoroutineDispatcher()
+    private val mainThread = Executor { plugin.server.scheduler.runTask(plugin, it) }
+    private val batch = BukkitBatch(plugin, mainThread)
+    val syncContext = mainThread.asCoroutineDispatcher()
 
     internal suspend fun <T> onMain(action: suspend () -> T) = batch.call(action)
 
@@ -64,8 +66,10 @@ class CoroutineScopeManager(
 // Enqueue the operation before entering Bukkit's dispatcher. This lets a
 // replacement unlink its obsolete work without ever running a Bukkit
 // continuation on a worker, even during cancellation.
-private class BukkitBatch(private val plugin: TitleManagerPlugin) : CoroutineDispatcher() {
-    private val bukkit = plugin.server.scheduler.getMainThreadExecutor(plugin)
+private class BukkitBatch(
+    private val plugin: TitleManagerPlugin,
+    private val bukkit: Executor,
+) : CoroutineDispatcher() {
 
     // A full 100-player Sidebar and Player list can submit 1,700 operations.
     // Suspend excess producers in their own sessions, never block Bukkit.

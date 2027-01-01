@@ -41,6 +41,18 @@ val publicModules = setOf(
 )
 
 subprojects {
+    // Paper scans the entire shaded JAR with its own ASM before the Java 25 VM loads it.
+    // Keep the class format readable by Paper 1.20.2 without changing the toolchain.
+    if (!path.startsWith(":testing:")) {
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
+            if (name !in setOf("compileKotlin", "compileKotlinJvm")) return@configureEach
+            // Production sources are Kotlin only. Java's target governs Paper API resolution
+            // and published JVM requirements. Check the actual class versions in the JAR.
+            jvmTargetValidationMode.set(org.jetbrains.kotlin.gradle.dsl.jvm.JvmTargetValidationMode.IGNORE)
+            compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        }
+    }
+
     pluginManager.withPlugin("maven-publish") {
         check(path in publicModules) { "Review publication of $path before adding it to publicModules" }
         @OptIn(ExperimentalAbiValidation::class)

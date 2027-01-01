@@ -463,7 +463,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (changes.bossBars) configureBossBars(configurationManager, runtimeCapabilities, playerContextManager)
         for (player in server.onlinePlayers) {
             val context = playerContextManager.getContext(player)
-            if (starting) loadOnlinePlayer(context, changes) else reloadPlayer(context, changes)
+            if (starting) loadPreferences(context) { reloadPlayer(context, changes) } else reloadPlayer(context, changes)
         }
         if (advancedConfiguration.usingConfig) {
             if (changes.announcements) announcer.start(stores.takeHistory()) else announcer.restartLegacy()
@@ -475,7 +475,14 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (changes.bossBars && !context.awaitingPreferences) bossBars.join(context)
     }
 
-    private fun loadOnlinePlayer(context: PlayerContext, changes: ConfigurationChanges) {
+    internal fun loadJoiningPlayer(context: PlayerContext) {
+        loadPreferences(context) {
+            configuredDisplays?.applyDisplays(context.player, joining = true)
+            bossBars.join(context)
+        }
+    }
+
+    private fun loadPreferences(context: PlayerContext, ready: () -> Unit) {
         val services = runtime
         val player = context.player
         val id = player.uniqueId
@@ -494,7 +501,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 }
                 context.awaitingPreferences = false
                 context.optionalBossBarsVisible = services.storage.get(id).isBossBarEnabled
-                reloadPlayer(context, changes)
+                ready()
             }
         }
     }
