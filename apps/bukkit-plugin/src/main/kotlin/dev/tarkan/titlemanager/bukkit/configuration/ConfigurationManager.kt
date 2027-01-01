@@ -87,6 +87,7 @@ class ConfigurationManager private constructor(
     internal val namedStyles: NamedStyles
     private val retiredSettings: Map<String, List<String>>
     internal val global: GlobalConfiguration?
+    internal val updateTrack get() = if (advancedConfiguration.checkForUpdates) global?.general?.updateTrack ?: ReleaseTrack.STABLE else null
     internal val apiOnly get() = global?.mode == InstalledMode.API_ONLY
     internal val requestsEnabled get() = advancedConfiguration.usingConfig || apiOnly
     val advancedConfiguration: AdvancedConfiguration

@@ -19,8 +19,8 @@ class VersionSubCommand(
         val versionString = "v${plugin.pluginVersion}"
 
         sender.sendIfNotSilent(parameters, VersionCommandMessages.version.toComponent(versionString, context.locale))
-        if (!parameters.isSilent && updateService.isUpdateAvailable) {
-            sender.sendTitleManagerMessage(VersionCommandMessages.updateAvailable.toComponent(updateService.latestVersion.orEmpty(), context.locale))
+        if (!parameters.isSilent) updateService.availableVersion?.let { version ->
+            sender.sendTitleManagerMessage(VersionCommandMessages.updateAvailable.toComponent(version, context.locale))
         }
     }
 }

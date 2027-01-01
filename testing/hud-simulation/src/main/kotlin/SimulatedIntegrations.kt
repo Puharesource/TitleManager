@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import me.clip.placeholderapi.expansion.PlaceholderExpansion
@@ -29,6 +30,7 @@ data class IntegrationResponses(
 }
 
 internal class SimulatedIntegrations(private val server: SimulatedServer) {
+    var updateClient = UpdateClient { "[]" }
     var placeholderRequests = 0
         private set
     var balanceRequests = 0

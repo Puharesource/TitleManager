@@ -417,3 +417,16 @@ The overlay initially stays closed. Closing it retains the client state
 and packets received while hidden apply normally. The roster uses offline
 survival profiles sorted by account name, with up to 80 visible players
 and 20 rows per column. Change capacity before adding more than 20 players.
+
+## Optional update checks
+
+[UpdateScenarioTest](src/test/kotlin/UpdateScenarioTest.kt) enables checks after a static
+Player list has settled, holds one request off the server thread, reloads the same
+settings three times and simulates a timeout. Alice keeps the same header and ticks
+6–105 have zero HUD work. The plugin tests use a loopback HTTP server for a stalled
+body and an unavailable index. No test needs the public release endpoint.
+
+```sh
+./gradlew --offline :apps:bukkit-plugin:test --tests UpdateServiceTest --tests ReleaseIndexClientTest --tests TitleManagerPluginUpdateTest
+./gradlew --offline :testing:hud-simulation:test --tests '*UpdateScenarioTest'
+```

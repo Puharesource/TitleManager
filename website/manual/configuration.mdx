@@ -216,6 +216,23 @@ An existing installation can keep `advanced.yml` and `placeholder.yml` in place.
 When a versioned `config.yml` supplies the same setting as either file, the values must agree.
 Resolve a conflict by keeping the setting in one file. A rejected reload leaves the running design active.
 
+### Update notifications
+
+In `config.yml`, set `general.checkForUpdates` to `true` and run `/tm reload` to opt in. TitleManager checks the [release index](https://repo.tarkan.dev/releases.json) once when you enable checks, start the plugin or change the track. It never installs an update. Existing installations keep their choice when upgrading.
+
+Choose the least stable release you want with `general.updateTrack`. Your installed build does not change this choice.
+
+| Track | Releases included |
+| --- | --- |
+| `stable` (default) | Stable |
+| `beta` | Stable and beta |
+| `alpha` | Stable, beta and alpha |
+| `snapshot` | All four tracks |
+
+For example, a snapshot installation on the default track can discover a newer stable release. For two snapshots of the same version, TitleManager compares the published build numbers. A local build without a build number skips that comparison.
+
+When a newer release qualifies, `/tm version` shows it and players with `titlemanager.update.notify` receive a notice on join. The check runs in the background. If the index is unavailable or takes more than five seconds to respond, the command still shows your installed version. Turn checks off and reload to clear the notice.
+
 ### API-only mode
 
 If another plugin controls the HUD, create `plugins/TitleManager/config.yml` before first startup with these two lines.
