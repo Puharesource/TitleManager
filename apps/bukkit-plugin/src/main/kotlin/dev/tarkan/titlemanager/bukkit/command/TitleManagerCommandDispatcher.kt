@@ -63,11 +63,6 @@ class TitleManagerCommandDispatcher(
         }
 
         val subCommandArgs = args.drop(1).toTypedArray()
-        if (subCommand !is RootSubCommand && !subCommand.acceptsDuration) {
-            val parameterCompletions = completeParameterSuggestions(subCommandArgs)
-            if (parameterCompletions.isNotEmpty()) return parameterCompletions
-        }
-
         val parameters = CommandParameters.forCompletion(subCommandArgs, subCommand.acceptsDuration)
 
         return subCommand.suggest(sender, subCommandArgs.drop(parameters.consumedArgumentCount).toTypedArray(), parameters, context)
@@ -79,14 +74,5 @@ class TitleManagerCommandDispatcher(
         }
 
         return Locale.forLanguageTag(placeholderConfiguration.locale)
-    }
-
-    private fun completeParameterSuggestions(args: Array<out String>): List<CommandSuggestion> {
-        val currentArgument = args.lastOrNull() ?: return emptyList()
-        if (args.dropLast(1).any { !CommandParameters.isParameterArgument(it) }) {
-            return emptyList()
-        }
-
-        return CommandParameters.completeParameterSuggestions(currentArgument)
     }
 }

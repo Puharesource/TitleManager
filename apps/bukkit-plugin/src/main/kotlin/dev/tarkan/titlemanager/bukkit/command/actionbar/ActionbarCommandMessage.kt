@@ -72,7 +72,7 @@ private fun CommandParameters.resolveLifetime(default: ActionbarLifetime): Actio
 internal fun ActionbarConfiguration.completeFlags(
     prefix: String,
     parameters: CommandParameters,
-    broadcast: Boolean = false,
+    scopes: List<String> = emptyList(),
     show: Boolean = false,
 ): List<String> {
     if (!prefix.startsWith('-')) return emptyList()
@@ -85,7 +85,7 @@ internal fun ActionbarConfiguration.completeFlags(
 
         else -> buildList {
             add("-silent")
-            if (broadcast) addAll(listOf("-world", "-radius"))
+            addAll(scopes)
             if (!show) add("-message")
             if ("persistent" !in parameters) addAll(listOf("-duration", "-expiration"))
             if ("duration" !in parameters && "expiration" !in parameters) add("-persistent")

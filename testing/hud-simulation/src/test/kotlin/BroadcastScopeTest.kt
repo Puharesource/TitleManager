@@ -7,6 +7,21 @@ class BroadcastScopeTest {
     private val broadcasts = listOf("title broadcast", "t bc", "broadcast", "bc", "actionbar broadcast", "a bc", "abroadcast", "abc")
 
     @Test
+    fun `literal punctuation and negative numbers can begin an unrestricted broadcast`() {
+        scenario("1.20.4") {
+            join("Alice")
+            join("Bob", world = "other")
+            command("tm bc - Welcome -")
+            command("tm abc -5 points")
+            advanceTo(2)
+            for (name in listOf("Alice", "Bob")) {
+                assertEquals("- Welcome -", client(name).title)
+                assertEquals("-5 points", client(name).actionbar)
+            }
+        }
+    }
+
+    @Test
     fun `invalid and locationless radii do no HUD work on grouped commands or shortcuts`() {
         val trace = scenario("1.20.4") {
             val alice = join("Alice").apply { isOp = true }

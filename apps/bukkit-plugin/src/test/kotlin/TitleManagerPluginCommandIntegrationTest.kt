@@ -552,10 +552,15 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
                 listOf("-fadein", "-fadeout"),
                 command.tabComplete(server.consoleSender, "titlemanager", arrayOf("broadcast", "-f")),
             )
-            assertContentEquals(
-                listOf("-radius"),
-                command.tabComplete(server.consoleSender, "titlemanager", arrayOf("broadcast", "-silent", "-r")),
-            )
+            val player = server.addPlayer("Bob").apply { setOp(true) }
+            assertTrue(command.tabComplete(player, "titlemanager", arrayOf("toggle", "-")).isEmpty())
+            for (route in listOf("broadcast", "title broadcast", "abc", "actionbar broadcast", "announce broadcast", "bossbar broadcast")) {
+                val args = "$route -silent -r".split(" ").toTypedArray()
+                assertContentEquals(listOf("-radius"), command.tabComplete(player, "titlemanager", args), route)
+                assertTrue(command.tabComplete(server.consoleSender, "titlemanager", args).isEmpty(), route)
+                val targeted = "$route -world=world -r".split(" ").toTypedArray()
+                assertTrue(command.tabComplete(player, "titlemanager", targeted).isEmpty(), route)
+            }
         } finally {
             MockBukkit.unmock()
         }

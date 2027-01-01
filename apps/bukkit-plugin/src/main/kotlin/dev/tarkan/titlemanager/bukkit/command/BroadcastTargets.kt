@@ -5,9 +5,25 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 
+private val literalPrefix = Regex("""-(?:[0-9]+(?:\.[0-9]+)?)?""")
+
+internal fun String.looksLikeOption() = startsWith('-') && !literalPrefix.matches(this)
+
+private fun CommandSender.origin() = when (this) {
+    is Entity -> location
+    is BlockCommandSender -> block.location
+    else -> null
+}
+
+internal fun CommandParameters.scopeOptions(sender: CommandSender): List<String> = when {
+    "world" in this || "radius" in this -> emptyList()
+    sender.origin() == null -> listOf("-world")
+    else -> listOf("-world", "-radius")
+}
+
 // A malformed option may survive parameter parsing as the first word of the message.
 internal fun checkBroadcastMessage(args: List<String>) {
-    if (args.firstOrNull()?.startsWith('-') == true) throw CommandError("Invalid option '${args.first()}'.")
+    if (args.firstOrNull()?.looksLikeOption() == true) throw CommandError("Invalid option '${args.first()}'.")
     if (args.any { it.startsWith('-') && it.substringBefore('=').lowercase() in setOf("-world", "-radius") }) {
         throw CommandError("Place targeting options before the message.")
     }
@@ -26,11 +42,7 @@ internal fun CommandParameters.targets(sender: CommandSender): Collection<Player
     } else {
         val range = getValue("radius")?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
             ?: throw CommandError("Use a positive radius in blocks.")
-        val origin = when (sender) {
-            is Entity -> sender.location
-            is BlockCommandSender -> sender.block.location
-            else -> throw CommandError("A radius requires a sender with a location.")
-        }
+        val origin = sender.origin() ?: throw CommandError("A radius requires a sender with a location.")
         origin.world.players.filter { it.location.distance(origin) <= range }
     }
     if (targets.isEmpty()) throw CommandError("No online players in the selected area.")

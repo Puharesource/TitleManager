@@ -94,5 +94,7 @@ private class AliasedSubCommand(
         delegate.executeCommand(sender, args, parameters, context)
     }
 
+    override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) = delegate.suggest(sender, args, parameters, context)
+
     override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> = delegate.tabComplete(sender, args, parameters, context)
 }

@@ -228,7 +228,9 @@ class TitleManagerCommandDispatcherTest {
     @Test
     fun `parameter suggestions include metadata for modern clients`() {
         val sender = senderCapturing(mutableListOf())
-        val dispatcher = dispatcher(RecordingSubCommand("broadcast"))
+        val dispatcher = dispatcher(
+            dev.tarkan.titlemanager.bukkit.command.title.TitleBroadcastSubCommand(mockk(), mockk()),
+        )
 
         val suggestions = dispatcher.onSuggestions(sender, "tm", arrayOf("broadcast", "-f"))
 
