@@ -1,5 +1,5 @@
 import { commandPages } from "./commands"
-import tables from "../generated/reference.json"
+import tables from "../generated/reference.json" with { type: "json" }
 
 export type Topic = { id: string; name: string; href: string; description: string; group?: string }
 

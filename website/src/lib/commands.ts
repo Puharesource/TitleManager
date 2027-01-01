@@ -1,4 +1,4 @@
-import catalogue from "../../vendor/commands.json"
+import catalogue from "../../vendor/commands.json" with { type: "json" }
 
 type Action = {
   name: string
