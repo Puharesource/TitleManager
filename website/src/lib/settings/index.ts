@@ -7,6 +7,15 @@ import { welcomes } from "./welcomes"
 import { cleanName, type Settings } from "./shared"
 import { yamlExample } from "./yaml"
 
+// World and welcome overrides reuse the parent display's field descriptions.
+function displayField(path: string) {
+  const parts = path.split(".")
+  const world = parts.indexOf("worlds")
+  if (world >= 0 && parts[world + 1] === "*" && parts.length > world + 2) parts.splice(world, 2)
+  if (parts.length > 1 && ["firstJoin", "onJoin", "onEnter"].includes(parts[0])) parts.shift()
+  return parts.join(".")
+}
+
 function describe(file: string, settings: Settings) {
   const table = tables.findIndex((t) => t.title === file)
   const guide = "/docs/" + settings.guide + "/"
@@ -18,8 +27,7 @@ function describe(file: string, settings: Settings) {
     id: "example-" + cleanName(file) + "-" + item.id,
   }))
   const entries = paths.map((path, index) => {
-    // The same display fields are available inside each welcome or world override.
-    const base = path.replace(/(?:worlds\.\*|firstJoin|onJoin|onEnter)\./g, "")
+    const base = displayField(path)
     const key = base in settings.descriptions ? base : base.replace(/^variants\.\*\./, "")
     const detail = settings.descriptions[key]
     const sample = examples.find((item) => item.ranges[path])

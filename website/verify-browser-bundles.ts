@@ -8,9 +8,17 @@ const version = readFileSync("../gradle.properties", "utf8").match(
 )?.[1]
 assert(version)
 function check(path: string, expected: Uint8Array) {
-  assert(
-    readFileSync("vendor/" + path).equals(expected),
-    "Stale Kotlin browser input: vendor/" + path,
+  const actual = readFileSync("vendor/" + path)
+  if (actual.equals(expected)) return
+
+  // Show the first difference even for minified modules, without dumping the entire bundle.
+  let offset = 0
+  while (offset < actual.length && actual[offset] === expected[offset]) offset++
+  const context = (bytes: Uint8Array) =>
+    JSON.stringify(new TextDecoder().decode(bytes.subarray(Math.max(0, offset - 40), offset + 80)))
+  assert.fail(
+    `Stale Kotlin browser input: vendor/${path} at byte ${offset}\n` +
+      `Checked in: ${context(actual)}\nGenerated:  ${context(expected)}`,
   )
 }
 

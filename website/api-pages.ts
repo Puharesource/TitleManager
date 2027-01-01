@@ -1,3 +1,6 @@
+import { decodeHTML, escapeAttribute, escapeText } from "entities"
+import { htmlText } from "./html-text"
+
 const site = "https://titlemanager.tarkan.dev"
 
 // Cloudflare Pages redirects HTML files to these public URLs.
@@ -110,21 +113,17 @@ export function apiPage(part: string, path: string, html: string) {
     .replace(/ \d+\.\S+ API\s*$/, "")
     .trim()
   if (!label) throw new Error("Missing API title in " + path)
-  const crumbs = html
-    .match(/<div class="breadcrumbs">(.+?)<\/div>/)?.[1]
-    ?.replaceAll(/<[^>]+>/g, "")
-    .split("/")
-    .slice(1)
-    .join(".")
-  const name = path === "index.html" ? "Overview" : crumbs || label
+  const breadcrumbs = html.match(/<div class="breadcrumbs">(.+?)<\/div>/)?.[1]
+  const crumbs = breadcrumbs && htmlText(breadcrumbs).split("/").slice(1).join(".")
+  const name = path === "index.html" ? "Overview" : crumbs || decodeHTML(label)
   const format = java ? "Javadoc" : "Dokka"
   const heading = "TitleManager " + library + " " + format
   const title = name + " · " + heading
   const url = new URL(apiPath(part + "/" + path), site).href
   const page = html.replace(
     /<title>.*?<\/title>/,
-    `<title>${title}</title>
-    <meta name="description" content="${heading} for ${name.replaceAll('"', "&quot;")}. Browse the API declarations and related types for plugin development.">
+    () => `<title>${escapeText(title)}</title>
+    <meta name="description" content="${heading} for ${escapeAttribute(name)}. Browse the API declarations and related types for plugin development.">
     <link rel="canonical" href="${url}">
     <link rel="ai-catalog" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json">`,
   )

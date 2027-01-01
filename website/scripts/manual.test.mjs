@@ -1,11 +1,10 @@
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import { test } from "node:test"
-import { decodeHTML } from "entities"
+import { htmlText as text } from "../html-text.ts"
 
 const built = (file) => readFileSync("../build/pages/" + file, "utf8")
 const manual = (topic) => built("manual/" + topic + "/index.html")
-const text = (html) => decodeHTML(html.replace(/<[^>]+>/g, ""))
 
 await test("each manual page and release alias preserves its section links", () => {
   for (const file of readdirSync("manual")) {
