@@ -1,5 +1,5 @@
 enabled: true
-updateIntervalMilliseconds: 2000
+updateInterval: 2s
 header: "&c&lCLASH"
 footer: "&fDuels &7/ &fPick a kit before the duel"
 worlds: {}

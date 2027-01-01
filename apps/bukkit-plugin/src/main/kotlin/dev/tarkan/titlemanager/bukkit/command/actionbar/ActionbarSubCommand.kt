@@ -20,10 +20,10 @@ class ActionbarSubCommand(
     "a",
     description = ActionbarCommandMessages.description,
     runCommand = { concurrencyType, body -> coroutineScopeManager.run(concurrencyType, body) },
+    shortcuts = listOf(welcomeToggleCommand),
     subCommands = listOf(
         broadcastCommand,
         messageCommand,
-        welcomeToggleCommand,
         ActionbarMessageSubCommand(plugin, contexts, config, show = true),
         ActionbarClearSubCommand(plugin, contexts, all = false),
         ActionbarClearSubCommand(plugin, contexts, all = true),

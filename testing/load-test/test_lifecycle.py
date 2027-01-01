@@ -1,6 +1,7 @@
 """Opt-in acceptance checks at the Gradle/Paper boundary."""
 
 import os
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -126,6 +127,7 @@ class LiveTest(unittest.TestCase):
             sidebar = (
                 (defaults / "sidebar.yml").read_text().replace("%{name}", "TM0001")
             )
+            shutil.copyfile(defaults / "config.yml", Path(config, "config.yml"))
             Path(config, "sidebar.yml").write_text(sidebar)
             status, log = self.launch(options=[f"-PloadTestConfig={config}"])
         self.assertNotEqual(status, 0)
@@ -134,8 +136,13 @@ class LiveTest(unittest.TestCase):
 
     def test_reports_missing_actionbar(self):
         with tempfile.TemporaryDirectory() as config:
-            Path(config, "welcome-actionbar.yml").write_text(
-                "firstJoin:\n  enabled: false\n"
+            defaults = ROOT / "apps/bukkit-plugin/src/main/resources/DefaultConfigs"
+            shutil.copyfile(defaults / "config.yml", Path(config, "config.yml"))
+            welcome = (defaults / "welcome.yml").read_text()
+            Path(config, "welcome.yml").write_text(
+                "\n".join(
+                    line for line in welcome.splitlines() if "actionbar:" not in line
+                )
             )
             status, log = self.launch(options=[f"-PloadTestConfig={config}"])
         self.assertNotEqual(status, 0)
@@ -152,7 +159,7 @@ class LiveTest(unittest.TestCase):
                 self.assertRegex(
                     self.output,
                     rf"Verified TM{index:04} Title=\d+ms Actionbar=\d+ms "
-                    rf"Player list=My Server Sidebar=TM{index:04}",
+                    rf"Player list=Skyhaven Sidebar=TM{index:04}",
                 )
                 self.assertIn(f"TM{index:04} joined the game", log)
                 self.assertIn(f"TM{index:04} left the game", log)

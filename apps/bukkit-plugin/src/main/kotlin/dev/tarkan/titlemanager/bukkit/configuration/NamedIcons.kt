@@ -4,7 +4,6 @@ import dev.tarkan.titlemanager.bukkit.api.internal.inlineMarker
 import dev.tarkan.titlemanager.bukkit.api.internal.validHeadSource
 import dev.tarkan.titlemanager.bukkit.api.internal.validSpriteKey
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
 import dev.tarkan.titlemanager.bukkit.integration.externalTokens
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.ComponentSerializer
@@ -22,7 +21,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.nio.file.Path
 import kotlin.io.path.name
-import kotlin.io.path.notExists
 
 @Serializable
 internal class IconsConfiguration(val icons: Map<String, NamedIcon>)
@@ -69,7 +67,7 @@ internal class NamedIcon(
 
                         // Icon arguments are data. Never parse a resolved value as markup.
                         fun value(context: PlayerContext) = pipeline?.resolve(context, TextFormat.LEGACY)
-                            ?.takeIf { it.available && it.display.isNotEmpty() }?.display?.replace(LITERAL_PERCENT, '%')
+                            ?.takeIf { it.available && it.display.isNotEmpty() }?.display
                         ::value
                     }
 
@@ -113,11 +111,10 @@ internal class NamedIcon(
     }
 }
 
-internal fun loadIcons(folder: Path, settings: (Path) -> SourceValue.Mapping): Map<String, NamedIcon> {
+internal fun loadIcons(folder: Path, settings: (Path) -> SourceValue.Mapping?): Map<String, NamedIcon> {
     val file = folder.resolve(ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME)
-    if (file.notExists()) return emptyMap()
     try {
-        val icons = settings(file).decodeSettings<IconsConfiguration>().icons
+        val icons = settings(file)?.decodeSettings<IconsConfiguration>()?.icons.orEmpty()
         for ((name, icon) in icons) icon.validate("icons.$name")
         return icons
     } catch (error: Exception) {

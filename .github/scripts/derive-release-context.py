@@ -23,7 +23,6 @@ def output(name: str, value: str) -> None:
 if REF_TYPE == "branch" and REF_NAME == "main":
     output("version", DEFAULT_SNAPSHOT_VERSION)
     output("gradle_version", DEFAULT_SNAPSHOT_VERSION)
-    output("hangar_version", f"{DEFAULT_SNAPSHOT_VERSION}+{SHORT_SHA}")
     output("channel", "Snapshot")
     output("release_tag", f"snapshot-{SHORT_SHA}")
     output("release_name", f"{DEFAULT_SNAPSHOT_VERSION} ({SHORT_SHA})")
@@ -45,7 +44,6 @@ if REF_TYPE == "tag":
     )
     output("version", version)
     output("gradle_version", version)
-    output("hangar_version", version)
     output("channel", channel)
     output("release_tag", REF_NAME)
     output("release_name", version)

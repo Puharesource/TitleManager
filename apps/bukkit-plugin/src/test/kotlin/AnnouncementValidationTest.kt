@@ -9,6 +9,19 @@ import kotlin.test.assertEquals
 
 class AnnouncementValidationTest {
     @Test
+    fun `automatic bars can stay off while Welcomes and schedules request a named bar`(@TempDir folder: Path) {
+        folder.resolve("config.yml").writeText("schemaVersion: 1")
+        folder.resolve("boss-bars.yml").writeText("enabled: false\nbars: {notice: {type: timed, text: Hi, duration: 10t}}")
+        folder.resolve("welcome.yml").writeText("title: Hello\nbossBar: notice")
+        folder.resolve("announcements.yml").writeText(
+            "enabled: true\nschedules: {news: {interval: 1h, messages: [{title: Ready, bossBar: notice}]}}",
+        )
+        val report = validateOffline(folder, mapOf("server-version" to "1.8.8"))
+        assertEquals(0, report.exitCode, report.errors.toString())
+        assertContains(report.warnings.single { "Boss bars" in it }, "Minecraft 1.8.8 skips Boss bars")
+    }
+
+    @Test
     fun `missing schedule references have a semantic diagnostic even before automatic startup`(@TempDir folder: Path) {
         folder.resolve("announcer.yml").writeText("enabled: false\nschedules: {news: {interval: 1s, messages: [gone]}}")
         val finding = validateOffline(folder).diagnostics.single { it.code == "announcement.missing" }

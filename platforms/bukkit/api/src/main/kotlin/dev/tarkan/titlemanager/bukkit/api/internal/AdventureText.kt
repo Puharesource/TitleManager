@@ -124,5 +124,5 @@ fun RichText.toComponent(
     style.obfuscated?.let { builder.decoration(TextDecoration.OBFUSCATED, it) }
     style.shadow?.let { builder.shadowColor(ShadowColor.shadowColor(it.argb)) }
     for (child in children) builder.append(child.toComponent(color, spriteAtlas, keepFallback, resolve))
-    return builder.build()
+    return builder.asComponent()
 }

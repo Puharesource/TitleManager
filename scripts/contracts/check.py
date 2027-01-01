@@ -9,15 +9,17 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from compatibility import rehearse
+from compatibility import check_browser_packages, rehearse
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 GROUP = Path("dev/tarkan/titlemanager")
 
 
-def reject(command, *messages):
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+def reject(command, *messages, cwd=ROOT):
+    result = subprocess.run(
+        command, cwd=cwd, capture_output=True, text=True, check=False
+    )
     log = result.stdout + result.stderr
     if not result.returncode or not all(message in log for message in messages):
         sys.exit(f"Expected failure containing {messages}, got:\n{log}")
@@ -49,6 +51,10 @@ def check_bom(repository, version):
     group = repository / GROUP
     coordinates = set()
     for artifact in group.iterdir():
+        if artifact.name == "minecraft-json" or artifact.name.startswith(
+            "minecraft-json-"
+        ):
+            sys.exit(f"Retired configuration adapter published: {artifact.name}")
         poms = list(artifact.glob("*/*.pom"))
         if len(poms) != 1 or poms[0].parent.name != version:
             sys.exit(f"Expected one {version} publication of {artifact.name}, got {poms}")
@@ -63,25 +69,6 @@ def check_bom(repository, version):
         sys.exit(f"BOM and staged publications disagree: {managed ^ coordinates}")
 
 
-def check_browser_packages(work, version):
-    archive = ROOT / f"build/distributions/titlemanager-browser-{version}.zip"
-    shutil.unpack_archive(archive, work / "node_modules")
-    packages = work / "node_modules/@titlemanager"
-    for package in packages.iterdir():
-        metadata = json.loads((package / "package.json").read_text())
-        if metadata["name"] != f"@titlemanager/{package.name}" or metadata["version"] != version:
-            sys.exit(f"Unexpected browser package identity: {metadata}")
-        for key in ("main", "types"):
-            if not (package / metadata[key]).is_file():
-                sys.exit(f"Missing {key} in {package}")
-    shutil.copy(HERE / "engine.mts", work)
-    subprocess.run([
-        ROOT / "build/js/node_modules/.bin/tsc", "--strict", "--target", "es2022",
-        "--module", "nodenext", "engine.mts",
-    ], cwd=work, check=True)
-    subprocess.run(["node", "engine.mjs"], cwd=work, check=True)
-
-
 def check_consumer(gradle, work):
     consumer = work / "consumer"
     shutil.copytree(
@@ -94,7 +81,7 @@ def check_consumer(gradle, work):
         if line.startswith("titleManager")
     )
     version = properties["titleManagerJvmVersion"]
-    check_browser_packages(work / "browser", version)
+    check_browser_packages(ROOT, version, HERE, work / "browser")
     plugin = ROOT / f"build/release-assets/TitleManager-{version}.jar"
     repository = ROOT / "build/maven-repository"
     check_bom(repository, version)
@@ -115,7 +102,6 @@ def check_consumer(gradle, work):
             ":engine:compileKotlinJs", ":engine:jvmRun", ":engine:verifyPortableDependencies",
             ":expressions:compileKotlinJs", ":expressions:jvmRun", ":expressions:verifyPortableDependencies",
             ":formatting:compileKotlinJs", ":formatting:jvmRun", ":formatting:verifyPortableDependencies",
-            ":json:compileKotlinJs", ":json:jvmRun", ":json:verifyPortableDependencies",
             ":placeholder:compileKotlinJs", ":placeholder:jvmRun", ":placeholder:verifyPortableDependencies",
             ":playback:compileKotlinJs", ":playback:jvmRun", ":playback:verifyPortableDependencies",
             ":text:compileKotlinJs", ":text:jvmRun", ":text:verifyPortableDependencies",
@@ -126,6 +112,20 @@ def check_consumer(gradle, work):
         ],
         cwd=ROOT, check=True,
     )
+    # Stable clients above compile without a blanket opt-in. The external host must opt in.
+    host = consumer / "platform/src/commonMain/kotlin/TitlesDemo.kt"
+    original = host.read_text()
+    host.write_text(
+        original.removeprefix(
+            "@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)"
+        )
+    )
+    reject(
+        [*command, f"-Prepository={repository}", ":platform:compileKotlinJvm"],
+        "ExperimentalTitleManagerApi",
+        "TitlesDemo.kt",
+    )
+    host.write_text(original)
     # Resolve BOM-managed JVM coordinates using only Maven POM metadata.
     subprocess.run([*command, f"-Prepository={repository}", "-PmavenOnly", ":bom:run"], cwd=ROOT, check=True)
     bukkit = [
@@ -133,6 +133,16 @@ def check_consumer(gradle, work):
         f"-PtitleManagerPaperApiVersion={properties['titleManagerPaperApiVersion']}",
     ]
     subprocess.run([*bukkit, f"-Prepository={repository}", ":bukkit:runPackaged"], cwd=ROOT, check=True)
+
+    probe = consumer / "bukkit/src/main/kotlin/ForbiddenRegistration.kt"
+    shutil.copy(HERE / probe.name, probe)
+    reject(
+        [*bukkit, f"-Prepository={repository}", ":bukkit:compileKotlin"],
+        "ForbiddenRegistration.kt",
+        "install",
+        "internal",
+    )
+    probe.unlink()
 
     embedded = work / "embedded"
     shutil.copytree(
@@ -191,7 +201,7 @@ def main():
             *gradle, "checkArchitecture", "checkKotlinAbi", "syncPublicMavenRepository",
             "bundleBrowserPackages", "preparePluginReleaseJar", ":minecraft:core:verifyJsPackageMetadata",
             ":minecraft:sidebar:allTests", ":minecraft:formatting:allTests",
-            ":minecraft:yaml:allTests", ":minecraft:json:allTests",
+            ":minecraft:yaml:allTests",
         ],
         cwd=ROOT, check=True,
     )

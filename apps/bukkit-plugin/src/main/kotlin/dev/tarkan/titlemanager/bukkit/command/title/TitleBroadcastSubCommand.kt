@@ -3,6 +3,8 @@ package dev.tarkan.titlemanager.bukkit.command.title
 import dev.tarkan.titlemanager.bukkit.command.BroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
+import dev.tarkan.titlemanager.bukkit.command.CommandSuggestion
+import dev.tarkan.titlemanager.bukkit.command.scopeOptions
 import dev.tarkan.titlemanager.bukkit.context.PlayerContextManager
 import dev.tarkan.titlemanager.bukkit.extensions.sendTitleManagerMessage
 import dev.tarkan.titlemanager.bukkit.extensions.splitTypedLineBreak
@@ -16,6 +18,14 @@ class TitleBroadcastSubCommand(
     private val playerContextManager: PlayerContextManager,
 ) : BroadcastSubCommand(plugin, "broadcast", "bc", description = TitleBroadcastCommandMessages.description, permission = "titlemanager.command.title.broadcast") {
 
+    override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<CommandSuggestion> {
+        val prefix = args.singleOrNull() ?: return emptyList()
+        val scopes = parameters.scopeOptions(sender)
+        return CommandParameters.completeParameterSuggestions(prefix).filter {
+            if (it.text == "-world" || it.text == "-radius") it.text in scopes else it.text.drop(1) !in parameters
+        }
+    }
+
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         if (args.isEmpty()) {
             sendInvalidUsage(sender, TitleBroadcastCommandMessages.usage, context)
@@ -27,7 +37,7 @@ class TitleBroadcastSubCommand(
         val subtitle = messages.getOrNull(1)
         val timing = parameters.toLegacyTitleTiming()
 
-        for (player in getRecipients(sender, parameters)) {
+        for (player in getRecipients(sender, parameters, args)) {
             val playerContext = playerContextManager.getContext(player)
 
             when {

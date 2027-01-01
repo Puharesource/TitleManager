@@ -114,7 +114,7 @@ class CountdownDisplayTest {
             join("Bob", returning = true)
             advanceTo(20)
             messages("New")
-            reload(ViewerFiles(folder).read())
+            reload(ScenarioFiles(folder).read())
             timing(lagMillis = 7950)
             advanceTo(21)
             timing(lagMillis = 0)
@@ -241,7 +241,7 @@ class CountdownDisplayTest {
             timing(lagMillis = 40950)
             advanceTo(7)
             val alice = join("Alice")
-            api.showPersistentActionbar(
+            api.actionbars.showPersistent(
                 alice,
                 "%{countdown} %{countdown:Restart} %{countdown:Restart:remaining} " +
                     "%{countdown:Restart:elapsed} %{countdown:Restart:percentage} %{countdown:Restart:seconds} " +
@@ -258,7 +258,7 @@ class CountdownDisplayTest {
         scenario("1.20.4", folder) {
             val alice = join("Alice")
             val event = checkNotNull(countdowns.global("event"))
-            api.showPersistentActionbar(
+            api.actionbars.showPersistent(
                 alice,
                 "%{countdown:event:state} %{countdown:event} %{countdown:event:HH:mm:ss} " +
                     "%{countdown:event:seconds} %{countdown:event:percentage}",

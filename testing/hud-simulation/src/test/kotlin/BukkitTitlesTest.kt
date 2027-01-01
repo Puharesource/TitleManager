@@ -1,3 +1,5 @@
+@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)
+
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.titles.BukkitTitles
@@ -35,7 +37,7 @@ class BukkitTitlesTest {
             val trace = scenario(reference.version, adapter = reference.adapter.takeIf { it.startsWith("nms-") }) {
                 val alice = join("Alice")
                 advanceTo(1)
-                api.showTitle(alice, hello)
+                api.titles.show(alice, hello)
             }
             trace.assertHello()
         }
@@ -45,7 +47,7 @@ class BukkitTitlesTest {
     fun `a newer subtitle survives closing a previous handle on a mixed adapter`() {
         scenario("1.15.2") {
             val alice = join("Alice")
-            val previous = api.showTitle(alice, Title(richText("First"), richText("Before"), 1, 10, 2))
+            val previous = api.titles.show(alice, Title(richText("First"), richText("Before"), 1, 10, 2))
             command("tm msg Alice <nl>After")
             advanceTo(4)
             assertEquals("After", client("Alice").subtitle)
@@ -62,7 +64,7 @@ class BukkitTitlesTest {
         for ((version, mechanism) in listOf("1.8.8" to "NMS", "1.15.2" to "Bukkit", "1.20.4" to "Bukkit")) {
             scenario(version) {
                 for (name in listOf("Alice", "Bob")) {
-                    val result = api.showTitle(join(name), title).support
+                    val result = api.titles.show(join(name), title).support
                     assertContains(result.reason, mechanism)
                     assertEquals("Now", client(name).subtitle)
                     if (version == "1.20.4") {
@@ -113,7 +115,7 @@ class BukkitTitlesTest {
             "animations/shade.txt" to "[2]<shadow:red>Go</shadow>\n[2]<shadow:blue>Go</shadow>",
             "welcome.yml" to "timings: {fadeIn: 0t, stay: 8t, fadeOut: 0t}\nvariants: {start: {title: '\${shade}', subtitle: Now}}",
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             for ((version, packets) in listOf("1.21.3" to 3, "1.21.4" to 6)) {
                 val trace = scenario(version, folder) {
                     join("Alice")
@@ -136,14 +138,13 @@ class BukkitTitlesTest {
             scenario(version) {
                 val alice = join("Alice")
                 val title = Title(richText("Go"), richText("Now"), 1, 10, 2)
-                val first = api.showTitle(alice, title)
+                val first = api.titles.show(alice, title)
                 disconnect("Alice")
                 val back = join("Alice")
-                val previous = api.showTitle(back, title)
-                val latest = api.showTitle(back, Title(richText("New")))
+                val previous = api.titles.show(back, title)
+                val latest = api.titles.show(back, Title(richText("New")))
                 val sent = packets("Alice")
-                assertFailsWith<IllegalStateException> { api.showTitle(alice, title) }
-                api.clearTitle(alice)
+                assertFailsWith<IllegalStateException> { api.titles.show(alice, title) }
                 first.close()
                 previous.close()
                 advanceTo(2)
@@ -167,7 +168,7 @@ class BukkitTitlesTest {
             "animations/step.txt" to "[2]One\n[2]Two",
             "welcome.yml" to "timings: {fadeIn: 0t, stay: 8t, fadeOut: 0t}\nvariants: {start: {title: Go, subtitle: '\${step}'}}",
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             for ((version, adapter, count) in listOf(
                 Triple("1.8.8", null, 5),
                 Triple("1.15.2", null, 6),
@@ -201,12 +202,12 @@ class BukkitTitlesTest {
                     },
                 ),
             )
-            val active = api.showTitle(alice, message("Key"))
+            val active = api.titles.show(alice, message("Key"))
             assertEquals("Key", client("Alice").title)
             assertEquals(SupportLevel.DEGRADED, active.support.level)
             assertContains(active.support.reason, "fallback")
             val sent = packets("Alice")
-            assertFailsWith<IllegalArgumentException> { api.showTitle(alice, message(null)) }
+            assertFailsWith<IllegalArgumentException> { api.titles.show(alice, message(null)) }
             assertEquals(sent, packets("Alice"))
             active.close()
             assertEquals("", client("Alice").title)

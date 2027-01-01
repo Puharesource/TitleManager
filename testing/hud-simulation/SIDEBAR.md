@@ -21,7 +21,7 @@ bottom. A blank line still occupies its own score.
 
 [InstalledSidebarTest](src/test/kotlin/InstalledSidebarTest.kt) shows the shared
 [Shop](../../scripts/contracts/sidebar.txt) through the installed owner API.
-At 175 ms the Viewer and the server both show “Sho”. The stall sends only one
+At 175 ms the preview and the server both show “Sho”. The stall sends only one
 heading update. Once the animation settles, changing 10 coins to 35 reads
 one provider, renders one Sidebar state and converts one value. The single
 score packet uses 31 unframed bytes on Paper 1.20.4 and 27 with forced NMS,
@@ -57,14 +57,9 @@ blue code with red, as in `§c§aNew`, leaves the packet unchanged on both route
 
 ## Inspect a configured sidebar
 
-For a layout check, start with the bundled scoreboard and player list and set
-`usingConfig: true` in `advanced.yml`. Open **Player list** and step through
-the shine on “My Server”. Both headings should keep their spacing as the
-highlight moves. The roster background should meet the header and footer
-without gaps. The two struck rows of hyphens should look like solid rules.
-Check at 1× and 2× GUI scale.
+For a layout check use [local capture](SCENARIOS.md#capture-a-private-scenario) with `playerListOpen` set to true in the Scenario. Compare the roster background, header and footer as the highlight moves.
 
-For a focused preview, use an empty viewer configuration directory. Set
+For a focused preview, use an empty design directory. Set
 `usingConfig: true` in `advanced.yml` and `enabled: false` in
 `player-list.yml` and `announcements.yml`. Use the following in **both**
 `welcome-title.yml` and `welcome-actionbar.yml`. The top-level flag alone
@@ -77,7 +72,7 @@ firstJoin:
 worlds: {}
 ```
 
-Save this as `sidebar.yml` before starting the viewer.
+Save this as `sidebar.yml` in the design directory.
 
 ```yaml
 enabled: true
@@ -90,20 +85,18 @@ content: |-
   &b%{name}
 ```
 
-Start with `./gradlew runViewer -PviewerConfig=path/to/directory`.
-Inspect the packets at ticks 0 and 1, vary the GUI scale and switch between
+Compare packets at ticks 0 and 1 across
 1.8.8 and 1.20.4. The player name should be above a blank row, the countdown at
 the bottom and the numbers aligned along the right edge. The title may overlap
 a long row at high scales. Advance beyond the title to inspect the sidebar alone.
-To test removal, grant Alice `titlemanager.command.sidebar.toggle` and run
-`/tm sidebar toggle` as Alice.
+To test removal, run `/tm toggle sidebar` as Alice. Players have this permission by default.
 
 ## Compare old and new designs
 
-[ViewerSessionTest](src/test/kotlin/ViewerSessionTest.kt) runs the shipped MiniMessage
+[ReplaySessionTest](src/test/kotlin/ReplaySessionTest.kt) runs the shipped MiniMessage
 defaults, reloads the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/sidebar.yml)
 in the Nether and rejects a bad style without replacing the displayed design.
-It also starts with a 2.x file, migrates it, then compares the result with both
+It also compares bottom-first split content with both
 the offline conversion and HUD Designer's manual Ravenhold conversion. The
 disabled End and the blank separator should survive every step.
 
@@ -245,19 +238,7 @@ and `format` separately to distinguish changes to the two columns.
 
 ### Check column alignment
 
-Run the packaged Viewer check from the repository root with Playwright and
-Chromium installed (the script can install both in its temporary directory).
-
-```sh
-./gradlew :testing:hud-simulation:bundleHudViewer
-bash scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
-```
-
-The [browser check](../../scripts/check-hud-viewer.cjs) steps through the
-Paper 499 samples above. It also imports a design through the plugin, watches
-a value animate beside a blank separator and a value-only row, then switches
-to 1.20.2. Check the inline player name, authored latency fallback, visible
-ordering numbers and warning. Switch GUI scales to check the spacing.
+Run `bun website/verify-hud-frames.ts build/hud-frames` with a fresh output directory after [website setup](../../website/README.md). The [browser check](../../website/verify-hud-frames.ts) compares row geometry and the expected simulated frame. [SidebarValueDeliveryTest](src/test/kotlin/SidebarValueDeliveryTest.kt) covers custom values and older servers separately.
 
 The layout baseline comes from the official 1.20.2 and 1.20.4 clients.
 To repeat it, verify the client JAR against its release manifest and inspect
@@ -273,7 +254,7 @@ background, one pixel from the right edge and two pixels beyond the
 heading's content edge. This makes the smallest visible column gap eight
 GUI pixels. Blank rows still occupy nine pixels vertically. When a value
 changes width the board can grow or shrink to the left, while the labels
-stay aligned. The Viewer uses the same bundled fonts as the rest of the HUD.
+stay aligned. Local capture uses the same bundled fonts as the rest of the HUD.
 Check custom glyph widths in game with the intended resource pack.
 
 ## Text limits and scope
@@ -299,7 +280,7 @@ The objective still counts formatting toward its 128-unit limit.
 Try `%{gradient:[#fe5555,#ffaa00,bold]ABCDEFGHIJKLMNO}` as a row on
 Spigot 1.16.1, then switch to 1.17.1. Expect all 15 bold letters. A plain
 65-character row uses the suffix on both builds. A row longer than 128
-plain characters is clipped. The viewer and `/tm diagnostics` report the
+plain characters is clipped. Local capture and `/tm diagnostics` report the
 field and limit once per plugin instance when a heading or row loses
 visible text.
 
@@ -310,7 +291,7 @@ sharing an existing populated board or arbitrary scoreboard APIs. Production
 keeps random objective names. Each scenario scopes a seeded sequence to its
 main thread, preserving distinct names on replacement and byte-stable replay.
 
-Both boundary builds run in the viewer. Legacy NMS modules delegate sidebars to Bukkit.
+Both boundary builds run in the simulation. Legacy NMS modules delegate sidebars to Bukkit.
 On Paper 1.20.4, automatic Bukkit and forced direct NMS both reach the same
 decoder. The direct module sends a populated team and a targeted score reset.
 The shared decoder accepts native, blank, styled and fixed Sidebar values.

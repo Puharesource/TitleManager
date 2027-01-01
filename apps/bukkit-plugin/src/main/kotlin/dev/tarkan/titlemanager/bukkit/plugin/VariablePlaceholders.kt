@@ -8,12 +8,15 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.extensions.getFormattedTime
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import java.time.Clock
 import kotlin.math.roundToInt
+
+private fun networkValue(value: String?) = PlaceholderValue(value ?: "unavailable", available = value != null)
 
 /**
  * The standalone validator registers placeholders without Bukkit on its classpath.
@@ -32,13 +35,17 @@ internal fun variablePlaceholders(
     addWithContextNoData("max-players", "max") {
         it.plugin.server.maxPlayers.toString()
     }
-    addWithContext("online-players", "online") { data, context ->
-        if (data.isNullOrBlank() || !configurationManager.advancedConfiguration.usingBungeeCord) {
-            context.plugin.server.onlinePlayers.size.toString()
-        } else {
-            bungee.value.playerCount(data)
-        }
-    }
+    add(
+        "online-players",
+        "online",
+        placeholder = PlayerVariable("online-players") { data, context ->
+            if (data.isNullOrBlank() || !configurationManager.advancedConfiguration.usingBungeeCord) {
+                PlaceholderValue(context.plugin.server.onlinePlayers.size.toString())
+            } else {
+                networkValue(bungee.value.playerCount(data)?.toString())
+            }
+        },
+    )
 
     addWithContextNoData("safe-online", "safe-online-players") {
         it.plugin.server.onlinePlayers.count { onlinePlayer -> it.player.canSee(onlinePlayer) }.toString()
@@ -48,25 +55,24 @@ internal fun variablePlaceholders(
         "bungeecord-online",
         "bungeecord-online-players",
         placeholder = PlayerVariable("bungeecord-online", cacheTime = 5u) { _, _ ->
-            PlaceholderValue(
-                bungee.value.onlinePlayers.toString(),
-                available = configurationManager.advancedConfiguration.usingBungeeCord,
-            )
+            networkValue(if (configurationManager.advancedConfiguration.usingBungeeCord) bungee.value.onlinePlayers?.toString() else null)
         },
     )
 
-    addWithContextNoData("server", "server-name") {
-        bungee.value.currentServer.orEmpty()
-    }
+    add(
+        "server",
+        "server-name",
+        placeholder = PlayerVariable("server") { _, _ ->
+            networkValue(if (configurationManager.advancedConfiguration.usingBungeeCord) bungee.value.currentServer else null)
+        },
+    )
 
     add(
         "balance",
         "money",
         placeholder = PlayerVariable("balance") { _, context ->
             if (isVaultEconomyAvailable) {
-                context.playerSnapshot().balance {
-                    vault.value.balanceValue(context.player)
-                }
+                vault.value.balanceValue(context.player)
             } else {
                 PlaceholderValue("no-econ", available = false)
             }
@@ -162,7 +168,7 @@ internal fun variablePlaceholders(
         if (alias == null) {
             add(variable.id, placeholder = variable)
         } else {
-            onWarning("placeholder.yml: Alias '$alias' keeps its value. Use %{$qualified} for the built-in player value.")
+            onWarning("${configurationManager.placeholderFile}: Alias '$alias' keeps its value. Use %{$qualified} for the built-in player value.")
         }
         add(qualified, placeholder = variable)
     }
@@ -176,7 +182,7 @@ internal fun variablePlaceholders(
             check(!alias.startsWith("countdown:", ignoreCase = true)) {
                 "Alias '$alias' uses the reserved countdown: prefix. Use a bare alias such as countdown."
             }
-            if ("%{" in value) {
+            if ("%{" in value || ExternalRefresh.token.containsMatchIn(value)) {
                 val expression = ComputedAlias(alias, value)
                 add(alias, placeholder = expression)
                 computed += expression
@@ -189,7 +195,7 @@ internal fun variablePlaceholders(
                 )
             }
         } catch (failure: IllegalStateException) {
-            throw ConfigurationLoadException(ConfigurationManager.PLACEHOLDER_CONFIGURATION_FILE_NAME, failure)
+            throw ConfigurationLoadException(configurationManager.placeholderFile, failure)
         }
     }
     if (computed.isNotEmpty()) {

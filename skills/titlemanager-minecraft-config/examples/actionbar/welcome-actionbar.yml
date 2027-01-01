@@ -1,9 +1,9 @@
 enabled: true
-delayMilliseconds: 500
+delay: 500ms
 title: 'Welcome back, %{name}'
 duration: 5s
 firstJoin:
   enabled: true
-  delayMilliseconds: 500
+  delay: 500ms
   title: 'Welcome, %{name}'
   duration: 5s

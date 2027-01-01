@@ -10,7 +10,6 @@ internal class ServerTime(private val clock: Clock, private val format: SimpleDa
     fun sameFormat(other: ServerTime) = format == other.format
 
     private val calendar = format.calendar.clone() as Calendar
-    val mayContainPercent = '%' in format.toPattern()
     private val pattern = format.toPattern().replace(Regex("'[^']*'"), "")
     private val fields = buildSet {
         for (c in pattern) {

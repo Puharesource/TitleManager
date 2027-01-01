@@ -10,8 +10,7 @@ add a subtitle.
 ## Syntax
 
 ```
-/tm bc [parameters] <message>
-/tm broadcast [parameters] <message>
+/tm title broadcast [parameters] <message>
 ```
 
 ## Arguments
@@ -20,6 +19,9 @@ add a subtitle.
 - **`<message>`**: The main message to be displayed as the title.
 
 ## Supported Parameters
+
+Use at most one [audience option](/manual/commands/#broadcast-audiences) before the message.
+A console broadcast with a radius now sends nothing. Use a named world from the console.
 
 - **`-silent`**: Suppresses any response text from the command.
 - **`-fadein=ticks`, `-fade-in=ticks`**: Specifies the duration in ticks for the title to fade onto the screen. Example: `-fadein=20` sets the fade-in time to 20 ticks (1 second).

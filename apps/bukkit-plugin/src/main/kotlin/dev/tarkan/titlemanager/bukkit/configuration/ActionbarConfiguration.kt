@@ -16,7 +16,8 @@ class ActionbarConfiguration internal constructor(internal val design: ResolvedA
 
     val textFormat = TextFormat.valueOf(design.mode.name)
     val enabled = design.main.enabled
-    val updateIntervalMilliseconds = design.main.updateIntervalMilliseconds
+    val updateInterval = design.main.updateInterval
+    val updateIntervalMilliseconds get() = design.main.updateIntervalMilliseconds
     val text = design.main.text.value
     val messages = design.messages.mapValues { (_, message) ->
         ActionbarMessageConfiguration(
@@ -32,9 +33,9 @@ class ActionbarConfiguration internal constructor(internal val design: ResolvedA
     internal val worldBackgrounds = design.worlds.mapValues { it.value.background() }
 }
 
-private fun ResolvedBackground.background() = if (enabled) BackgroundActionbar(text.value, updateIntervalMilliseconds, ActionbarAnimationMode.valueOf(animationMode.name)) else null
+private fun ResolvedBackground.background() = if (enabled) BackgroundActionbar(text.value, updateInterval, ActionbarAnimationMode.valueOf(animationMode.name)) else null
 
-internal class BackgroundActionbar(val text: String, val updateIntervalMilliseconds: Long, val animationMode: ActionbarAnimationMode)
+internal class BackgroundActionbar(val text: String, val updateInterval: TitleManagerDuration, val animationMode: ActionbarAnimationMode)
 
 @Serializable
 class ActionbarMessageConfiguration(

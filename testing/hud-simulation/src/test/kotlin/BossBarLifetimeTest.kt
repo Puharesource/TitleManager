@@ -19,7 +19,7 @@ class BossBarLifetimeTest {
 
     @Test
     fun `a player arriving seven minutes into a ten minute event sees three minutes left`() {
-        withViewerFiles(settings("xp: {type: timed, text: Double, duration: 10m, progress: remaining}")) { folder ->
+        withScenarioFiles(settings("xp: {type: timed, text: Double, duration: 10m, progress: remaining}")) { folder ->
             scenario("1.20.4", folder) {
                 timing(tps = 1)
                 join("Alice")
@@ -40,7 +40,7 @@ class BossBarLifetimeTest {
     @Test
     fun `personal bars resume on reconnect and tick deadlines continue offline during lag`() {
         val bars = settings("race: {type: timed, text: Race, duration: 20t, progress: remaining}")
-        withViewerFiles(bars) { folder ->
+        withScenarioFiles(bars) { folder ->
             scenario("1.9", folder) {
                 timing(tps = 10)
                 val alice = join("Alice")
@@ -63,7 +63,7 @@ class BossBarLifetimeTest {
 
     @Test
     fun `a controlled world broadcast captures its audience until explicitly closed`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair, progress: 75}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair, progress: 75}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", world = "arena")
                 join("Bob")
@@ -91,7 +91,7 @@ class BossBarLifetimeTest {
 
     @Test
     fun `replacement reuses the visible bar and survives the old handle and deadline`() {
-        withViewerFiles(settings("race: {type: timed, text: Race, duration: 500ms, progress: remaining}")) { folder ->
+        withScenarioFiles(settings("race: {type: timed, text: Race, duration: 500ms, progress: remaining}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val first = bossBars.show("race", alice)
@@ -114,7 +114,7 @@ class BossBarLifetimeTest {
 
     @Test
     fun `controlled replacement and cancellation are local to the same owner and audience`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
@@ -144,7 +144,7 @@ class BossBarLifetimeTest {
             alert: {type: controlled, text: Repair}
             news: {type: controlled, text: Notice}
         """.trimIndent()
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val event = bossBars.broadcast("xp")
@@ -176,7 +176,7 @@ class BossBarLifetimeTest {
 
     @Test
     fun `1_8 reports unavailable support before activating a broadcast`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.8.8", folder) {
                 join("Alice")
                 val failure = assertFailsWith<UnsupportedOperationException> { bossBars.broadcast("alert") }
@@ -189,7 +189,7 @@ class BossBarLifetimeTest {
     @Test
     fun `a restart discards temporary bars even when their definitions still exist`() {
         val bars = settings("a: {type: timed, text: Quest, duration: 1h, progress: 50}\nb: {type: controlled, text: News}")
-        withViewerFiles(bars) { folder ->
+        withScenarioFiles(bars) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 bossBars.show("a", alice)

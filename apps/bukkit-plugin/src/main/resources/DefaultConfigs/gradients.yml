@@ -1,23 +1,13 @@
-############################################################
-# +------------------------------------------------------+ #
-# |                       Gradients                      | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Use these names in ${cycle:aurora}, ${gradient:[aurora]Welcome} or ${cgradient:[aurora]Welcome}.
-
+# Use a name in ${cgradient:[glacier]Skyhaven} or ${cycle:glacier}.
 gradients:
+  glacier:
+    colorSpace: OKLCH
+    precision: 16
+    colors: ['#63ffde', '#68daff', '#a8a2ff']
+
   sunset:
-    # HSL and OKLCH take the shorter path around their hue circles.
-    # HSL Long and OKLCH Long take the longer path through more hues.
-    # Choose OKLCH for more even changes in perceived lightness.
     colorSpace: 'HSL'
-
-    # Number of samples for cycle and gradient. Higher values use more memory.
-    # cgradient uses the text length plus one instead.
     precision: 100
-
-    # Supply at least two colors. You can mix hex and OKLCH in any color space.
     colors:
       - '#833AB4'
       - '#FD1D1D'

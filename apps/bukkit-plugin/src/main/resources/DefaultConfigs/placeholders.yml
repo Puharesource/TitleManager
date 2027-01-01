@@ -1,0 +1,7 @@
+# Use %{server-label} in any message. Formats apply to numbers.
+aliases:
+  server-label: Skyhaven
+formats:
+  whole: {pattern: "#,##0"}
+# Example override for a provider you use: {'%{papi:luckperms_prefix}': 5s}
+refreshIntervals: {}

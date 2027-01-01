@@ -70,7 +70,7 @@ await test("either Sidebar filename offers the same Dispatch settings offline", 
       const cursor = document.positionAt(source.indexOf(field) + 1)
       return JSON.stringify((await service.doHover(document, cursor))?.contents)
     }
-    assert.match(await hover("updateIntervalMilliseconds"), /50 milliseconds/)
+    assert.match(await hover("updateInterval"), /50 milliseconds/)
     assert.match(await hover("extensions"), /extension\.unavailable/)
     const invalid = open(source.replace("dispatch:map", "map"), 2)
     assert.ok((await service.doValidation(invalid, false)).length > 0)

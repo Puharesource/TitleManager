@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.command.bossbar
 
+import de.comahe.i18n4k.messages.MessageBundleLocalizedString
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
 import dev.tarkan.titlemanager.bukkit.command.CommandContext
 import dev.tarkan.titlemanager.bukkit.command.CommandError
@@ -7,6 +8,9 @@ import dev.tarkan.titlemanager.bukkit.command.CommandParameter
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.RootSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
+import dev.tarkan.titlemanager.bukkit.command.checkBroadcastMessage
+import dev.tarkan.titlemanager.bukkit.command.looksLikeOption
+import dev.tarkan.titlemanager.bukkit.command.scopeOptions
 import dev.tarkan.titlemanager.bukkit.command.targets
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.BossBarDefinition
@@ -20,22 +24,23 @@ import dev.tarkan.titlemanager.bukkit.extensions.toggleText
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
 import dev.tarkan.titlemanager.minecraft.authoring.BossBarProgress
+import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.util.UUID
 import dev.tarkan.titlemanager.bukkit.localization.BossBarCommandMessages as Messages
 
-class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManager, storage: PlayerStorage, config: BossBarsConfiguration) :
+class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManager, toggle: TitleManagerSubCommand, config: BossBarsConfiguration) :
     RootSubCommand(
         "bossbar",
         "bb",
         description = Messages.description,
         runCommand = { type, body -> scopes.run(type, body) },
+        shortcuts = listOf(toggle),
         subCommands = listOf(
-            SendBar(plugin, config, "show"),
-            SendBar(plugin, config, "message", "msg"),
-            SendBar(plugin, config, "broadcast", "bc"),
-            ToggleBars(plugin, storage),
+            SendBar(plugin, config, Operation.SHOW),
+            SendBar(plugin, config, Operation.SEND, "message", "msg"),
+            SendBar(plugin, config, Operation.BROADCAST, "bc"),
             ListBars(plugin, config),
             ActiveBars(plugin),
             HideBar(plugin),
@@ -45,20 +50,26 @@ class BossBarSubCommand(plugin: TitleManagerPlugin, scopes: CoroutineScopeManage
         ),
     )
 
+private enum class Operation(val description: MessageBundleLocalizedString, val permission: String) {
+    SHOW(Messages.show, "show"),
+    SEND(Messages.message, "message"),
+    BROADCAST(Messages.broadcast, "broadcast"),
+    ;
+
+    val broadcast get() = this == BROADCAST
+    val show get() = this == SHOW
+}
+
 private class SendBar(
     private val plugin: TitleManagerPlugin,
     private val config: BossBarsConfiguration,
-    name: String,
+    private val operation: Operation,
     vararg aliases: String,
 ) : TitleManagerSubCommand(
-    name,
+    operation.name.lowercase(),
     *aliases,
-    description = when (name) {
-        "show" -> Messages.show
-        "message" -> Messages.message
-        else -> Messages.broadcast
-    },
-    permission = "titlemanager.command.bossbar.$name",
+    description = operation.description,
+    permission = "titlemanager.command.bossbar.${operation.permission}",
 ) {
     override val acceptsDuration = true
 
@@ -72,61 +83,75 @@ private class SendBar(
             return emptyList()
         }
         if (rest.isNotEmpty()) {
-            return if (name == "show" && rest.size == 1) names.filter { it.startsWith(prefix, true) } else emptyList()
+            return if (operation.show && rest.size == 1) names.filter { it.startsWith(prefix, true) } else emptyList()
         }
         if (!prefix.startsWith('-')) {
-            return if (name == "broadcast") emptyList() else plugin.server.completePlayerNames(arrayOf(prefix))
+            return if (operation.broadcast) emptyList() else plugin.server.completePlayerNames(arrayOf(prefix))
         }
-        val candidates = when (prefix.substringBefore('=').lowercase()) {
-            "-bar" if name != "show" && '=' in prefix -> names.map { "-bar=$it" }
+        return candidates(prefix, sender, flags).filter { it.startsWith(prefix, true) && it.substringBefore('=').drop(1) !in flags }
+    }
 
-            "-world" if name == "broadcast" && '=' in prefix -> plugin.server.worlds.map { "-world=${it.name}" }
+    private fun candidates(prefix: String, sender: CommandSender, flags: CommandParameters) = when (prefix.substringBefore('=').lowercase()) {
+        "-bar" if !operation.show && '=' in prefix -> names.map { "-bar=$it" }
 
-            "-color" if '=' in prefix -> BossBarColor.entries.map { "-color=${it.name.lowercase()}" }
+        "-world" if operation.broadcast && '=' in prefix && "radius" !in flags -> plugin.server.worlds.map { "-world=${it.name}" }
 
-            "-progress" if '=' in prefix -> listOf("-progress=remaining", "-progress=elapsed")
+        "-color" if '=' in prefix -> BossBarColor.entries.map { "-color=${it.name.lowercase()}" }
 
-            else -> buildList {
-                addAll(listOf("-silent", "-duration", "-id", "-mandatory", "-color", "-progress"))
-                if (name != "show") add("-bar")
-                if (name == "broadcast" && "radius" !in flags && "world" !in flags) addAll(listOf("-world", "-radius"))
-            }
+        "-progress" if '=' in prefix -> listOf("-progress=remaining", "-progress=elapsed")
+
+        else -> buildList {
+            addAll(listOf("-silent", "-duration", "-id", "-mandatory", "-color", "-progress"))
+            if (!operation.show) add("-bar")
+            if (operation.broadcast) addAll(flags.scopeOptions(sender))
         }
-        return candidates.filter { it.startsWith(prefix, true) && it.substringBefore('=').drop(1) !in flags }
     }
 
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         val (flags, rest) = parseFlags(parameters, args)
-        if (name != "broadcast" && ("world" in flags || "radius" in flags)) {
+        if (!operation.broadcast && ("world" in flags || "radius" in flags)) {
             throw CommandError("Use -world or -radius only with broadcast.")
         }
-        if (rest.any { it.substringBefore('=').lowercase() in setOf("-world", "-radius") }) {
-            throw CommandError("Place targeting options before the message.")
-        }
-        val player = if (name == "broadcast") null else plugin.player(rest.firstOrNull())
+        checkBroadcastMessage(rest)
+        val player = if (operation.broadcast) null else plugin.player(rest.firstOrNull())
         val text = rest.drop(if (player == null) 0 else 1).joinToString(" ")
-        val named = if (name == "show") {
-            if (rest.size != 2) throw CommandError("Use /tm bb show <player> <id>.")
-            rest.last()
-        } else {
-            flags.getValue("bar")
-        }
-        if (named != null && name != "show" && text.isNotEmpty()) throw CommandError("Choose -bar=<id> or text.")
-        val duration = flags.duration
-        val id = flags.getValue("id") ?: named ?: if (duration != null) {
+        val named = namedBar(rest, flags, text)
+        val id = flags.getValue("id") ?: named ?: if (flags.duration != null) {
             UUID.randomUUID().toString()
         } else {
             throw CommandError("Use -id=<id> for a controlled Boss bar.")
         }
-        val targets = flags.targets(sender)
-        val audience = when {
-            player != null -> Audience.Personal(player.uniqueId)
-            targets != null -> Audience.Targeted(targets.mapTo(mutableSetOf()) { it.uniqueId })
-            else -> Audience.Server
+        val key = Key(id, plugin, audience(player, flags, sender))
+        try {
+            activate(key, named, text, flags)
+        } catch (failure: IllegalArgumentException) {
+            throw CommandError(failure.message.orEmpty(), failure)
         }
+        sender.sendIfNotSilent(flags, Messages.started.toComponent(id, context.locale))
+    }
+
+    private fun namedBar(rest: List<String>, flags: CommandParameters, text: String): String? {
+        val named = if (operation.show) {
+            if (rest.size != 2) throw CommandError("Use /tm bossbar show <player> <id>.")
+            rest.last()
+        } else {
+            flags.getValue("bar")
+        }
+        if (named != null && !operation.show && text.isNotEmpty()) throw CommandError("Choose -bar=<id> or text.")
+        return named
+    }
+
+    private fun audience(player: Player?, flags: CommandParameters, sender: CommandSender): Audience {
+        if (player != null) return Audience.Personal(player.uniqueId)
+        val targets = flags.targets(sender) ?: return Audience.Server
+        return Audience.Targeted(targets.mapTo(mutableSetOf()) { it.uniqueId })
+    }
+
+    private fun activate(key: Key, named: String?, text: String, flags: CommandParameters) {
+        val duration = flags.duration
         val color = flags.getValue("color")
         val mandatory = "mandatory" in flags
-        val progress = flags.getValue("progress")?.let { BossBarProgress(value = it) }
+        val progress = flags.progress()
         var reference: Reference? = null
         val definition = when {
             named == null -> BossBarDefinition(
@@ -138,7 +163,7 @@ private class SendBar(
                 progress = progress,
             )
 
-            named == id && duration == null && color == null && progress == null && !mandatory -> null
+            named == key.id && !flags.hasOverrides() -> null
 
             else -> {
                 val bar = config.bars[named]?.takeIf { it.enabledAnywhere && it.type != BossBarType.PERSISTENT }
@@ -155,19 +180,18 @@ private class SendBar(
                 reference.apply(bar)
             }
         }
-        try {
-            plugin.bossBars.activate(Key(id, plugin, audience), definition, reference)
-        } catch (failure: IllegalArgumentException) {
-            throw CommandError(failure.message.orEmpty(), failure)
-        }
-        sender.sendIfNotSilent(flags, Messages.started.toComponent(id, context.locale))
+        plugin.bossBars.activate(key, definition, reference)
     }
+
+    private fun CommandParameters.progress() = getValue("progress")?.let { BossBarProgress(value = it) }
+
+    private fun CommandParameters.hasOverrides() = "duration" in this || "color" in this || "progress" in this || "mandatory" in this
 }
 
 internal fun TitleManagerPlugin.player(name: String?) = name?.let(server::getPlayerExact) ?: throw CommandError("Expected an online player. Received '${name.orEmpty()}'.")
 
 private fun parseFlags(parameters: CommandParameters, args: Array<out String>): Pair<CommandParameters, List<String>> {
-    val extra = args.takeWhile { it.startsWith('-') }.map {
+    val extra = args.takeWhile { it.looksLikeOption() }.map {
         CommandParameter(it.drop(1).substringBefore('=').lowercase(), if ('=' in it) it.substringAfter('=') else null)
     }
     val flags = parameters + CommandParameters(extra)
@@ -184,13 +208,17 @@ private fun parseFlags(parameters: CommandParameters, args: Array<out String>): 
     return flags to args.drop(extra.size)
 }
 
-private class ToggleBars(private val plugin: TitleManagerPlugin, private val storage: PlayerStorage) :
+internal class ToggleBars(private val plugin: TitleManagerPlugin, private val storage: PlayerStorage) :
     TitleManagerSubCommand(
         "toggle",
         description = Messages.toggle,
         permission = "titlemanager.command.bossbar.toggle",
         playerOnly = true,
     ) {
+    private val supported = plugin.bossBars.supportFor(null).level != SupportLevel.UNAVAILABLE
+
+    override fun isVisibleTo(sender: CommandSender): Boolean = supported && super.isVisibleTo(sender)
+
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         parameters.validateControl(plugin)
         if (args.isNotEmpty()) throw CommandError("Use /tm bb toggle.")

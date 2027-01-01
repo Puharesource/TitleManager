@@ -123,7 +123,7 @@ python3 scripts/test_detekt.py
 
 #### Sonar
 
-Keep the existing `sonar` task. On 2026-12-21, the checked-in workflows, GitHub checks and statuses on `main`, repository webhook hosts and Actions secret names showed no Sonar integration. The [public analysis lookup](https://sonarcloud.io/api/project_analyses/search?project=tarkan_titlemanager&ps=1) returned 404 and the organization project search required authentication. Private or external consumers remain unverified. No new Gradle scanner is needed.
+The [3.0.0 cleanup](adr/0028-run-titlemanager-doctor-before-pull-requests.md) removed the Sonar Gradle plugin and unused Kover declaration. On 2026-12-21, the checked-in workflows, GitHub checks and statuses on `main`, repository webhook hosts and Actions secret names showed no Sonar integration. The [public analysis lookup](https://sonarcloud.io/api/project_analyses/search?project=tarkan_titlemanager&ps=1) returned 404 and the organization project search required authentication. Private or external consumers remain unverified. No new Gradle scanner is needed.
 
 ### Local scanner trial
 
@@ -182,12 +182,33 @@ end_of_line = crlf
 | Dependency analysis | Use Gradle dependency reports and archive inspection first. Pilot [Dependency Analysis Gradle Plugin](https://github.com/autonomousapps/dependency-analysis-gradle-plugin) on JVM projects. Check advice against reflection, service registration and shading. Its JVM analysis cannot certify JS or native consumers. |
 | Updates and supply chain | Keep wrapper checksums, frozen web lockfiles and npm audit. Add automated dependency update review including Actions. Stage [Gradle verification](https://docs.gradle.org/current/userguide/dependency_verification.html) with reviewed metadata. [Locking](https://docs.gradle.org/current/userguide/dependency_locking.html) alone cannot freeze the content of legacy Spigot snapshots. |
 | Security scanning | Check existing repository-level settings before adding workflows. Use CodeQL for supported languages with extraction coverage checks. The [support table](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/) reviewed lists Kotlin through 2.4.2x. TitleManager uses 2.5.0. [No-build Java scans omit Kotlin](https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/kotlin-detected-in-no-build). Do not count those as Kotlin coverage. |
-| Existing Gradle analysis plugins | See the [scanner follow-up](#qodana) for Qodana and Sonar. Kover is declared with `apply false`. Add coverage reporting only for a decision it will inform. |
-| Build and release | Keep Kotlin Multiplatform, Gradle wrapper, JDK toolchain resolver, Shadow packaging checks, Paperweight where NMS requires it, Dokka and Hangar publishing. Replace unused no-op convention plugins with actual shared conventions or remove them. Investigate Gradle 10 deprecations for project properties and task-time project access. |
+| Existing Gradle analysis plugins | Use detekt through [Doctor](../scripts/doctor/README.md). See the [scanner follow-up](#qodana) for Qodana and [Sonar](#sonar). Add coverage reporting only for a decision it will inform. |
+| Build and release | Keep Kotlin Multiplatform, Gradle wrapper, JDK toolchain resolver, Shadow packaging checks, Paperweight where NMS requires it, Dokka and the [marketplace workflow](plugin-publishing.md). [Legacy adapters](../gradle/legacy-nms.gradle.kts) share build rules and keep separate compile-only Spigot versions. Investigate Gradle 10 deprecations for project properties and task-time project access. |
 | Testing | Keep Kotlin Test, Jupiter, MockK, MockBukkit, coroutine tests and schema checks scoped to tests. Retain the independent packet simulation, Netty and Commons Compress there. The Java Aspire host and Python harness remain separate from normal CI. Preserve the [Paper prerequisites](../testing/load-test/README.md). |
 | Website | Keep Astro, Bun, Vite Plus formatting and linting, template checks, TypeScript, unit tests and Playwright. Run `bun run verify` in `website/` for full checks, including example validation separately as in [Docs CI](../.github/workflows/docs.yml). The manual uses Astro MDX with interactive React examples. |
-| Viewer and schemas | Keep the Viewer TypeScript and Vite checks. Verify any external use of its `typescript-language-server` dev dependency. The website tests use the YAML language server to check packaged schemas and editor completions offline. |
+| Website and schemas | Keep the website TypeScript and Vite checks. The website tests use the YAML language server to check packaged schemas and editor completions offline. |
 | Automation | Consider actionlint for workflow edits, ShellCheck for shell changes and Ruff for Python helpers. Keep these out of the plugin. Run the existing comparison-rule tests for benchmark tooling. |
+
+### Retired probes
+
+The [command translation](localization.md) and [YAML](yaml-evaluation.md) reports preserve results and link to the original comparisons. Current checks exercise the installed commands, shared reader and packaged validator. Keep [consumer contracts](contracts.md) and [runtime measurements](agents/performance.md) separate.
+
+The [eleven HUD Designer cases](https://github.com/Puharesource/TitleManager/blob/0afc1cbad868dd6f25bd747bef1645e0720d995a/evals/hud-designer/run.mjs) once required a reviewer to score a conversation. Automated checks cover the observable outcomes below. They cannot judge an assistant's interpretation of a logo, writing quality or conduct in a private chat.
+
+| Former cases | Maintained checks |
+| --- | --- |
+| Design, visual, language | [DesignPackageTest](../testing/hud-simulation/src/test/kotlin/DesignPackageTest.kt) loads example packages and checks colours, animation and both visits. [ReplaySessionTest](../testing/hud-simulation/src/test/kotlin/ReplaySessionTest.kt) checks personalised Danish Welcomes. |
+| Diagnosis, improvement | [ValidatorCliTest](../apps/bukkit-plugin/src/test/kotlin/ValidatorCliTest.kt) rechecks the Ravenhold Sidebar without Vault economy and compares the busy and calmer designs without changing rows. |
+| Migration, edit | [HudDesignerMigrationTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerMigrationTest.kt) protects existing files and checks rollback. [HudDesignerEditTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerEditTest.kt) changes only the returning Title and restores the original. |
+| Impossible | [HudDesignerSidebarTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerSidebarTest.kt) counts blank rows toward the 15-row limit. The packaged validator reports RGB fallback on older clients. |
+| Privacy, fallback, mismatch | [Release archive tests](../website/scripts/hud-chat.test.mjs) check redaction, matching builds and unverified drafts. DesignPackageTest rejects private state files in design archives. |
+
+```sh
+./gradlew :apps:bukkit-plugin:test --tests 'HudDesigner*Test' --tests ValidatorCliTest \
+    :testing:hud-simulation:test --tests DesignPackageTest --tests 'ReplaySessionTest.Ravnborg*'
+```
+
+[CI](../.github/workflows/ci.yml) also runs the release archive tests against the generated HUD Designer files.
 
 ## TitleManager Doctor
 

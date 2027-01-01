@@ -8,7 +8,8 @@ const repositoryRoot = resolve(siteRoot, "..")
 const defaultsRoot = resolve(repositoryRoot, "apps/bukkit-plugin/src/main/resources")
 const output = resolve(siteRoot, "manual/generated-defaults.mdx")
 const files = [
-  "DefaultConfigs/advanced.yml",
+  "DefaultConfigs/config.yml",
+  "DefaultConfigs/placeholders.yml",
   "DefaultConfigs/player-list.yml",
   "DefaultConfigs/welcome.yml",
   "DefaultConfigs/welcome-title.yml",
@@ -17,8 +18,9 @@ const files = [
   "DefaultConfigs/welcome-actionbar.yml",
   "DefaultConfigs/sidebar.yml",
   "DefaultConfigs/gradients.yml",
+  "DefaultConfigs/styles.yml",
+  "DefaultConfigs/icons.yml",
   "DefaultConfigs/announcements.yml",
-  "DefaultConfigs/integrations.yml",
   "DefaultConfigs/countdowns.yml",
   "DefaultAnimations/left-to-right.txt",
   "DefaultAnimations/right-to-left.txt",

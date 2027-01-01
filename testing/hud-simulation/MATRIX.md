@@ -7,7 +7,7 @@ with those inputs and checks the service-loaded factory inventory. It makes no
 claim that the plugin can start on each server.
 
 [TitleTargets.kt](src/main/kotlin/TitleTargets.kt) lists the matching server
-and client pairs used in the viewer and Kotlin scenarios. The independent
+and client pairs used in the capture command and Kotlin scenarios. The independent
 [required list](src/test/kotlin/MatrixTargetTest.kt) checks all 32 targets,
 their adapter references and coverage of all packaged NMS factories.
 The [mixed scenario](src/test/kotlin/MixedHudTest.kt) exercises all four HUD
@@ -58,18 +58,13 @@ simulation supplies a selector override.
 [PaperHudTest](src/test/kotlin/PaperHudTest.kt) repeats the same scenario
 on both builds and routes. It checks every packet against [independent
 Paper captures](REFERENCES.md#paper-hud-comparison), including order,
-recipient and tick. Run it alongside the viewer checks.
+recipient and tick. Run it alongside Replay checks.
 
 ```sh
-./gradlew --offline :testing:hud-simulation:test --tests PaperHudTest --tests ViewerSessionTest
-./gradlew runViewer '-Ptitle=Hello<nl>One'
+./gradlew --offline :testing:hud-simulation:test --tests PaperHudTest --tests ReplaySessionTest
 ```
 
-Select 1.20.2 or 1.20.4. At tick 22 run
-`/tm actionbar msg Alice &a&lReady`, pause at tick 30 and open **Player list**.
-With a [configured sidebar](SIDEBAR.md#inspect-a-configured-sidebar), check
-that it stays visible while you switch **Adapter** from **Automatic** to the
-matching NMS revision and back. Click the tick 1 **Title** packet each time.
+[ReplaySessionTest](src/test/kotlin/ReplaySessionTest.kt) switches between automatic and forced NMS adapters on 1.20.2 and 1.20.4.
 For plain Hello, the displayed size (including ID) changes from 40 to 18
 bytes on 1.20.2 and from 32 to 9 bytes on 1.20.4. The text, playback time
 and other HUD surfaces stay the same. Automatic restores the original bytes.
@@ -86,15 +81,7 @@ API. The [sidebar cases](SIDEBAR.md) check the conversion separately.
 ./gradlew --offline :testing:hud-simulation:test --tests LegacyHudTest --tests MixedHudTest --tests SidebarReferenceTest
 ```
 
-Enable the [sidebar](SIDEBAR.md#inspect-a-configured-sidebar) and
-[player list](README.md#inspect-the-player-list), then run
-`/tm actionbar msg Alice &a&lReady` at tick 22. Seek back to the title
-fade and switch from 1.8 to 1.9, then to 1.9.4 and 1.11.2. Watch the
-header ID change from `0x47` to `0x48` and back, and the first timing
-byte change from `02` to `03` on 1.11.2. At 1280×720
-with GUI scales 2 and 3, a manual check showed the same centered title
-at tick 7, a green bold actionbar above the hotbar at tick 30 and an
-unchanged player list and sidebar after both messages expired.
+Compare the header ID across 1.8, 1.9, 1.9.4 and 1.11.2. It changes from `0x47` to `0x48` and back, and the first timing byte changes from `02` to `03` on 1.11.2.
 
 Coverage is per revision. Only the listed builds have delivery evidence.
 Other patch releases, unmatched-key fallbacks, skins, live server startup
@@ -113,21 +100,36 @@ Use the [build inventory](SIDEBAR.md#reference-provenance) and
   --tests MixedHudTest --tests FormattingDeliveryTest --tests '*Sidebar*'
 ```
 
-With the same viewer setup as above, switch from 1.12.2 to 1.13 to compare
-sidebar limits. Switch from 1.15.2 through 1.16.1 and 1.16.5 and back at
-tick 7. Manual review at GUI scales 2 and 3 showed the centered title at
-the same fade position. At tick 30 all eight builds showed the green bold
-actionbar, player list and five sidebar rows including the blank row.
-After expiry only the player list and sidebar remained.
+Compare [Sidebar limits](SIDEBAR.md) across the 1.12.2 to 1.13 boundary. Use [local captures](SCENARIOS.md#capture-a-private-scenario) at the same tick to inspect formatting changes across versions.
 
 ## Modern API coverage
 
 See the [modern API matrix and reproduction guide](MODERN.md) for all 16
-representatives and the limits of shared conversion evidence. The viewer
+representatives and the limits of shared conversion evidence. Local captures
 and tests use the same targets, including both sides of roster, score
 display and team layout changes.
 
+## Publishing capabilities
+
+For [#852](https://github.com/Puharesource/TitleManager/issues/852) and [#842](https://github.com/Puharesource/TitleManager/issues/842), regenerate the [HUD Designer table](../../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) after changing a selector, release or fallback. Review the diff before publishing. The website and its AI reference use these rows. Marketplace listings count Full and Partial releases. For flat upload catalogs, include only verified Paper versions with standard startup inside both the tagged range and the destination catalog.
+
+```sh
+./gradlew --offline :apps:bukkit-plugin:generateHudConfigurationGuide
+./gradlew --offline :apps:bukkit-plugin:test --tests HudDesignerReferenceTest --tests VersionModuleSelectorTest --tests BukkitApiRuntimeAdapterTest
+./gradlew --offline :testing:hud-simulation:test --tests '*TargetTest' --tests MixedHudTest --tests PaperHudTest --tests LegacyHudTest --tests LegacyMixedHudTest --tests BukkitTitlesTest --tests FormattingDeliveryTest --tests SidebarReferenceTest --tests ModernApiTest --tests WorkScenarioTest --tests BossBarDeliveryTest --tests SpigotModernTest --tests TitleDeliveryTest --tests TitleReferenceTest --tests PlayerListDeliveryTest --tests ActionbarDeliveryTest
+python3 -B .github/scripts/test_listings.py
+python3 -B .github/scripts/test_marketplaces.py
+python3 -B .github/scripts/test_spigot.py
+(cd website && bun install --frozen-lockfile && bun run test && bun run check && bun run build && bunx playwright test guides.spec.ts --grep 'the compatibility table and HUD|Minecraft picker|version pills|examples distinguish baseline')
+```
+
+The 75 automatic selector cases give 68 Full and seven Partial results. All seven fallbacks lack a Player list. Six also lack an Actionbar and custom Title timing. The 1.16 fallback keeps both and supports RGB. The 1.7.10 negative control is unsupported. See [the verified builds, JVMs and live delivery](../../docs/compatibility-885.md).
+
+Keep all 15 direct modules. The seven oldest restore timed Titles, Actionbars and Player lists. The next six restore Player lists. The complete Spigot and Bukkit routes still serve later versions. The two forced Paper routes match their own captures but differ from API bytes as shown above. [BukkitTitlesTest](src/test/kotlin/BukkitTitlesTest.kt) also observes five packets for a changing subtitle on direct 1.20.4 and six on the API. Spigot 1.20.3 passed on the API. There is no separate forced 1.20.3 capture. Preserve these probes until equivalence is established.
+
 ## Server paths and gaps
+
+These are the reusable simulation fixtures. The [live checks](../../docs/compatibility-885.json) include additional patch releases. The Spigot system chat overlay is covered on protocols 765, 768 and 775. The client also accepts the dedicated 1.17 Actionbar packet.
 
 | Versions | Packaged NMS keys | Automatic behavior with a matching key | Missing coverage |
 |---|---|---|---|
@@ -137,10 +139,10 @@ display and team layout changes.
 | 1.16.4–1.16.5 | None for v1_16_R3 | Spigot API including player list | 1.16.5 verified, 1.16.4 selector only |
 | 1.17–1.20.1 | None | Bukkit API | Spigot 1.17.1 and five shared Paper JSON cases. Other forks unverified |
 | 1.20.2 | v1_20_R2 | Bukkit API | All four surfaces checked on Paper through API and forced NMS |
-| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Both routes checked on Paper 1.20.4. No separate 1.20.3 run |
+| 1.20.3–1.20.4 | v1_20_R3 | Bukkit API | Both routes checked on Paper 1.20.4. No forced 1.20.3 run |
 | 1.20.5–26.3 | None | Bukkit API | Eight shared Paper NBT cases. Native fork conversions unverified |
 
-The legacy fallback without a matching module is title-only for 1.8–1.11
+Without a matching legacy module, the API keeps Titles with default timing and the Sidebar on 1.8–1.11.2
 and lacks the player list for 1.12–1.16.1. The modern adapter calls
 `Player.sendTitle`, `setPlayerListHeaderFooter` and the Bukkit scoreboard
 API. It uses Paper's `sendActionBar` when available and Spigot's
@@ -149,10 +151,23 @@ API. It uses Paper's `sendActionBar` when available and Spigot's
 Revision inputs follow the [legacy Spigot list](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-legacy/),
 [Spigot 1.16 and later](https://www.spigotmc.org/wiki/spigot-nms-and-minecraft-versions-1-16/)
 and [Bukkit artifact inventory](https://github.com/Rapha149/NMSVersions/blob/main/nms-versions.json).
-For 1.8.1–2, 1.8.4–7, 1.8.9, 1.9.1, 1.9.3, 1.10–1.10.1, 1.11.1,
-1.14.1 and 1.16 the key is unconfirmed. The selector test passes no key
+The live checks confirmed revision keys for 1.8.4–7, 1.10, 1.11.1 and 1.14.1.
+For 1.8.1–2, 1.8.9, 1.9.1, 1.9.3, 1.10.1 and 1.16 the key is unconfirmed. The selector test passes no key
 for these and for modern API-only releases from 1.20.5. Never infer a
 revision from a neighboring release.
+
+### Independent Actionbar references
+
+These captures used a separate probe plugin, no TitleManager and no simulation. In a fresh loopback session, schedule one send to HudProbe 20 server ticks after join. Read the uncompressed clientbound Play stream in order, ignoring unrelated packets. Each capture below produced one matching packet. The client elapsed ticks are estimates from the connection clock. They do not measure scheduling cost.
+
+| Server build | Protocol | Client tick | Hex ID | Payload after ID |
+| --- | ---: | ---: | --- | --- |
+| Paper 1.17 build 79 | 755 | 19 | 41 | `107b2274657874223a2248656c6c6f227d` |
+| Spigot 1.20.3 3952-Spigot-9d72885-8232a74 | 765 | 19 | 69 | `08000548656c6c6f01` |
+| Spigot 1.21.2 dev-Spigot-a084d85-690a402 | 768 | 17 | 73 | `08000548656c6c6f01` |
+| Spigot 26.1 dev-Spigot-facb0a1-690a402 | 775 | 17 | 79 | `08000548656c6c6f01` |
+
+On Paper issue `minecraft:title HudProbe actionbar {"text":"Hello"}` from the console. On Spigot call `player.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent("Hello"))`. Only the latter encodes a system chat overlay. The [decoder tests](../hud-client/src/commonTest/kotlin/dev/tarkan/titlemanager/hud/ActionbarTest.kt) reject a missing, false or invalid overlay flag. See [the host setup](../../docs/compatibility-885.md) for the exact builds.
 
 ## Wire boundaries
 
@@ -251,5 +266,5 @@ list ordering and avatar layout remain unverified.
    actual writer build in [Gradle](build.gradle.kts). Run the focused command,
    then the [full offline checks](README.md#verify-the-simulation). Verify
    automatic selection, compatible overrides and rejection of mismatches.
-   Repeat the [manual HUD checks](README.md#manual-hud-checks) on both sides
+   Repeat the [Replay checks](README.md#check-replay-and-downloads) on both sides
    of the boundary. Record the results and any remaining gaps here.

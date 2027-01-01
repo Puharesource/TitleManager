@@ -33,7 +33,7 @@ The 3.x line is a modern rebuild of the classic TitleManager plugin: a safer con
 
 ## Supported servers
 
-TitleManager targets Minecraft **1.8 through 26.3**. The plugin requires **Java 25** or later, including on older servers. Check that your server build can run on Java 25 before upgrading.
+TitleManager targets Minecraft **1.8 through 26.3**. The plugin requires at least **Java 11**. Choose a Java version your server accepts. Modern servers require newer Java, and some older launchers reject it. Check the [verified server builds and JVMs](https://titlemanager.tarkan.dev/reference/compatibility/#verified-builds) before upgrading.
 
 - Minecraft 1.17+ prefers stable Bukkit/Paper APIs.
 - Minecraft 1.8 through 1.16 uses explicit per-version legacy NMS modules only where the API cannot cover the feature.
@@ -67,47 +67,12 @@ Include your plugin build (`/tm version`) and Minecraft server and client versio
 
 Release assets include the matching reference and examples for comparing older builds. Check the build commit for snapshots.
 
-## Validate a configuration offline
-
-Use **Java 25 or later** and the plugin JAR from the [GitHub release](https://github.com/Puharesource/TitleManager/releases) you intend to deploy. Releases with this command run the validator directly, without a Minecraft installation, extra libraries or a source checkout. Rename the downloaded JAR to `TitleManager.jar` for this example.
-
-```sh
-mkdir candidate
-echo 'updateIntervalMilliseconds: 50' > candidate/player-list.yml
-java -jar TitleManager.jar ./candidate
-```
-
-For an existing installation, pass `./plugins/TitleManager` instead. Use the plugin data directory itself. Missing or empty split files use bundled defaults, so an empty directory tests the defaults. The validator uses a disposable copy for defaults, 2.x migration and backups. It leaves the original files untouched. To upgrade, back up your installation and let the plugin migrate it on startup.
-
-| Exit code | Meaning |
-| --- | --- |
-| `0` | Offline checks passed. Verify the remaining checks on the target server. |
-| `1` | Invalid configuration. Correct the reported setting or animation and run again. |
-| `2` | Invocation or file access error. Check the directory, permissions and temporary storage. |
-
-Offline checks include loading, animation compilation, the 15-row Sidebar limit and the proxy setting in `advanced.yml`. To check compatibility, supply evidence from the target server's `/tm diagnostics` or your host. For example, this command checks a server that can display the Player list and lacks an economy provider.
-
-```sh
-java -jar TitleManager.jar ./candidate --server-version=1.15.2 \
-  --player-list=available --vault-economy=unavailable --json
-```
-
-- `--server-version` accepts a numeric Minecraft release such as `1.15.2` or `26.3`. It determines the RGB fallback warning. The same release can use different server adapters, so confirm capabilities separately.
-- Set `--titles`, `--actionbar`, `--player-list`, `--sidebar`, `--vault-economy` and `--vault-groups` individually with `=available`, `=unavailable` or `=unknown`. Vault needs a registered economy provider for balances and a permission provider with group support for group names.
-- Omitted evidence is unknown. A required feature known to be unavailable is an error. An unknown requirement stays on the runtime checklist. Warnings describe possible changes in appearance. Neither warnings nor outstanding checks change a successful exit code.
-
-Use `--json` for one JSON object on standard output, including on failure. The integer `exitCode` matches the process status. The `assumptions` object records option names without the leading dashes and their string values, or is empty for invocation errors. For editors, the [`diagnostics` array](minecraft/authoring/README.md#diagnostic-contract) supplies stable codes, severity, stage, context, locations and suggested corrections when available. The `errors`, `warnings` and `runtimeChecks` arrays contain the same diagnostic strings as readable output. Fix errors and rerun before relying on the checklist, since loading may have stopped early. Check live placeholder values, proxy responses and in-game appearance on the server. Review diagnostics for sensitive values before sharing them.
-
-### Preview legacy text conversion
-
-Back up your 3.x installation and work on a copy. Run `java -jar TitleManager.jar ./candidate --text-format=preview` to see the proposed YAML. Stop here to cancel. Review warnings by file and field, then use `--text-format=apply` to write the validated changes. Normal upgrades and validation leave formatting alone. See the [migration guide](website/manual/configuration.mdx#convert-legacy-text) for shared animations and combined conversions.
-
 ## Configuration preview
 
 ```yaml
 # plugins/TitleManager/player-list.yml
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 header: |-
 
   ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
@@ -150,11 +115,11 @@ repositories {
 }
 
 dependencies {
-    compileOnly("dev.tarkan.titlemanager:titlemanager-bukkit-api:3.0.0-SNAPSHOT")
+    compileOnly("dev.tarkan.titlemanager:bukkit-api:3.0.0-SNAPSHOT")
 }
 ```
 
-Use `TitleManagerServices.get(plugin)` for optional integrations, or `TitleManagerServices.require(plugin)` when TitleManager is a hard dependency.
+Use `TitleManagerServices.findFor(plugin)` for optional integrations, or `TitleManagerServices.requireFor(plugin)` when TitleManager is a hard dependency.
 
 API references are generated with both JavaDoc and Dokka:
 
@@ -181,8 +146,6 @@ Useful outputs:
 - HUD Designer skill ZIP and chat downloads: `build/release-assets/hud-designer/`
 - Local public Maven repository bundle: `build/maven-repository/`
 
-Run the [HUD Designer conversation evaluations](evals/hud-designer/README.md) separately when reviewing assistant behaviour. CI checks the files and release formats without model credentials.
-
 ## Contributing
 
 Commit freely. Immediately before opening a pull request or draft, preview the net changes from your target's merge base with [TitleManager Doctor](scripts/doctor/README.md). Run one scoped fix pass, inspect the changes and verify the final candidate. CI and subsequent updates use read-only verification.
@@ -191,13 +154,12 @@ Use the [scoped Kotlin formatter](scripts/formatting/README.md) to check or fix 
 
 Read the [performance requirements](docs/agents/performance.md) before designing a runtime change. The [PR workflow](docs/agents/performance.md#before-opening-a-pr) covers deterministic checks, CPU and memory comparisons, the 100-player Paper run and evidence for documentation-only changes.
 
-## Preview the HUD locally
+## Preview the HUD
 
-Run `./gradlew runViewer` to open a local HUD viewer. Join players, send
-commands and inspect titles, actionbars, the player list and sidebars on
-[32 matching server and client targets](testing/hud-simulation/MATRIX.md)
-from 1.8 through 26.3. The [HUD simulation guide](testing/hud-simulation/README.md)
-covers the Kotlin DSL, offline checks and reproducing a packet mismatch.
+Try the [Playground](https://titlemanager.tarkan.dev/playground/) or personalise and download a
+[Showcase design](https://titlemanager.tarkan.dev/showcase/). Developers can
+[capture a private Scenario](testing/hud-simulation/SCENARIOS.md#capture-a-private-scenario)
+locally and compare Client state with [independent packet checks](testing/hud-simulation/README.md).
 
 ## Project layout
 
@@ -206,7 +168,6 @@ engine/                     Portable presentation libraries
 minecraft/                  Minecraft behaviour, authoring, platform contracts and Core
 platforms/bukkit/           Public Bukkit API, adapters and version-specific NMS modules
 apps/bukkit-plugin          Bukkit/Paper application and bundled defaults
-apps/web-viewer             Local animation web viewer
 testing/                    Conformance, simulation, packet writers and load tests
 website/                    Astro website, documentation and Playground
 ```

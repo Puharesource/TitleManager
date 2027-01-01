@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "tick": 0, "change": { "type": "join", "name": "Steve" } },
+    { "tick": 0, "change": { "type": "player", "name": "Steve", "health": 18, "ping": 28, "level": 32 } }
+  ]
+}

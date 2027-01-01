@@ -44,6 +44,8 @@ tasks.register<JavaExec>("verifyArena") {
     val graph = configurations.runtimeClasspath.get().incoming.resolutionResult
     doFirst {
         val allowed = setOf(
+            "dev.tarkan.titlemanager:minecraft-annotations",
+            "dev.tarkan.titlemanager:minecraft-annotations-jvm",
             "dev.tarkan.titlemanager:bukkit-titles",
             "dev.tarkan.titlemanager:minecraft-platform",
             "dev.tarkan.titlemanager:minecraft-platform-jvm",

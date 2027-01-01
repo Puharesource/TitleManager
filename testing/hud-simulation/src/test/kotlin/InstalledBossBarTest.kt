@@ -12,6 +12,7 @@ import org.bukkit.boss.BarColor
 import org.bukkit.boss.BarStyle
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerJoinEvent
 import org.mockbukkit.mockbukkit.MockBukkit
 import java.util.concurrent.CompletableFuture
 import kotlin.test.Test
@@ -22,6 +23,70 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class InstalledBossBarTest {
+    @Test
+    fun `an early API request on reconnect never flashes a hidden optional bar`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice").apply { isOp = true }
+            command("tm bossbar toggle", alice)
+            disconnect("Alice")
+            reload(mapOf("config.yml" to "schemaVersion: 1\nmode: api-only"))
+            val owner = MockBukkit.createMockPlugin("Arena")
+            val bars = TitleManagerServices.requireFor(owner).bossBars
+            val visibleAtRequest = mutableListOf<String>()
+            owner.server.pluginManager.registerEvent(
+                PlayerJoinEvent::class.java,
+                object : Listener {},
+                EventPriority.LOWEST,
+                { _, event ->
+                    val player = (event as PlayerJoinEvent).player
+                    val bar = bars.show(player, "round", BossBarOptions("Round"))
+                    if (bar.isVisible(player)) visibleAtRequest += player.name
+                },
+                owner,
+            )
+            join("Alice")
+            join("Bob")
+            assertEquals(listOf("Bob"), visibleAtRequest)
+            advanceTo(10)
+            assertEquals(emptyList(), client("Alice").bossBars)
+            assertEquals("Round", client("Bob").bossBars.single().text)
+        }
+        assertEquals(HudWork(), trace.work(0L..10, "Alice", Display.BOSS_BAR))
+    }
+
+    @Test
+    fun `native bars coexist and release only their own player connection and owner`() {
+        val trace = scenario("1.20.4") {
+            val alice = join("Alice")
+            val guide = MockBukkit.createMockPlugin("Guide")
+            val first = TitleManagerServices.requireFor(guide).bossBars
+            val second = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Arena")).bossBars
+            val old = first.show(alice, BossBarDisplay("Guide"))
+            val extra = first.show(alice, BossBarDisplay("Travel"))
+            val current = second.show(alice, BossBarDisplay("Arena"))
+            assertEquals(listOf("Guide", "Travel", "Arena"), client("Alice").bossBars.map { it.text })
+            extra.close()
+            alice.server.pluginManager.disablePlugin(guide)
+            assertTrue(old.isClosed)
+            old.update(BossBarDisplay("Stale"))
+            old.close()
+            current.update(BossBarDisplay("Arena", 50.0))
+            current.update(BossBarDisplay("Arena", 50.0))
+            advanceTo(200)
+            assertEquals("Arena", client("Alice").bossBars.single().text)
+            assertEquals(0.5f, client("Alice").bossBars.single().progress)
+            assertEquals(6, packets("Alice").size)
+            disconnect("Alice")
+            assertTrue(current.isClosed)
+            repeat(8) {
+                val session = second.show(join("Alice"), BossBarDisplay("Round"))
+                disconnect("Alice")
+                assertTrue(session.isClosed)
+            }
+        }
+        assertEquals(HudWork(), trace.work(1L..199))
+    }
+
     @Test
     fun `a completion event can restart and bind a new bar without delivering the old completion`() {
         val trace = scenario("1.20.4") {
@@ -234,7 +299,7 @@ class InstalledBossBarTest {
             "scoreboard.yml" to "enabled: false",
             "boss-bars.yml" to "enabled: true\nmaxVisibleBars: 1\nbars: {info: {text: Welcome}, offer: {type: controlled, order: -1, text: Sale}}",
         )
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true).apply { isOp = true }
                 val bob = join("Bob", returning = true)
@@ -305,7 +370,7 @@ class InstalledBossBarTest {
             disconnect("Alice")
             val returned = join("Alice")
             assertFailsWith<IllegalArgumentException> { active.hide(alice) }
-            assertFailsWith<IllegalStateException> { api.showBossBar(alice, BossBarDisplay("Old")) }
+            assertFailsWith<IllegalStateException> { api.bossBars.show(alice, BossBarDisplay("Old")) }
             assertTrue(active.isVisible(returned))
             timer.cancel()
             assertFalse(active.isActive)

@@ -1,15 +1,15 @@
 import { exampleHud, type HudPreview } from "./example-hud"
 export { exampleHud, HudPreview, roster, sample } from "./example-hud"
 import { drawBars, drawBoard, drawList } from "../generated/hud-dom.js"
-import { formattedText } from "./engine"
+import { formattedText, type HudRun } from "./engine"
 import { hotbarItems, spriteIcon, playerHead } from "./minecraft-assets"
 import { guideDraft } from "./guide-examples"
 import { initial, render, setMotion } from "./examples"
 
-function layer(name: string, text?: string) {
+function layer(name: string, text?: string, runs?: HudRun[]) {
   const node = document.createElement("div")
   node.className = "mc-" + name
-  if (text) node.append(formattedText(text))
+  if (text) node.append(formattedText(text, runs))
   return node
 }
 
@@ -42,8 +42,79 @@ export function progressStep(element: HTMLElement, ms: number) {
   element.style.setProperty("--progress-step", ms + "ms")
 }
 
+interface Frame {
+  title: string | null
+  titleRuns?: HudRun[]
+  subtitle: string | null
+  subtitleRuns?: HudRun[]
+  opacity?: number
+  action: string | null
+  actionRuns?: HudRun[]
+  actionOpacity?: number
+  sidebar?: {
+    title: string
+    titleRuns?: HudRun[]
+    rows: { text: string; textRuns?: HudRun[]; value: string; valueRuns?: HudRun[] }[]
+  }
+  bars: {
+    text: string
+    textRuns?: HudRun[]
+    progress: number
+    color: string | null
+    segments: number | null
+  }[]
+  playerList?: {
+    header: string | null
+    headerRuns?: HudRun[]
+    footer: string | null
+    footerRuns?: HudRun[]
+    columns: { name: string; ping: number }[][]
+  }
+}
+
 export function drawHud(root: HTMLElement, hud: HudPreview, step = 0, fullTitle?: string) {
-  const continuing = hud.barText != null && root.querySelector(".mc-boss")
+  const values = hud.rowValues
+  const ping = hud.ping
+  drawFrame(
+    root,
+    {
+      title: hud.title,
+      subtitle: hud.subtitle,
+      action: hud.action,
+      sidebar:
+        hud.boardTitle == null
+          ? undefined
+          : {
+              title: hud.boardTitle,
+              rows: hud.rows!.map((text, i) => ({ text, value: values![i] })),
+            },
+      bars:
+        hud.barText != null && hud.progress != null
+          ? [
+              {
+                text: hud.barText,
+                progress: hud.progress,
+                color: hud.barColor,
+                segments: hud.barSegments,
+              },
+            ]
+          : [],
+      playerList:
+        hud.players == null
+          ? undefined
+          : {
+              header: hud.header,
+              footer: hud.footer,
+              columns: [hud.players.map((name, i) => ({ name, ping: ping![i] }))],
+            },
+    },
+    step,
+    fullTitle,
+  )
+}
+
+export function drawFrame(root: HTMLElement, hud: Frame, step = 0, fullTitle?: string) {
+  const continuing = hud.bars.length && root.querySelector(".mc-boss")
   let hotbar = root.querySelector<HTMLElement>(":scope > .mc-hotbar")
   if (!hotbar) {
     hotbar = layer("hotbar")
@@ -58,43 +129,36 @@ export function drawHud(root: HTMLElement, hud: HudPreview, step = 0, fullTitle?
   root.replaceChildren(hotbar)
   if (hud.title != null) {
     const welcome = layer("welcome")
-    const title = layer("title", hud.title)
+    if (hud.opacity != null) welcome.style.opacity = String(hud.opacity)
+    const title = layer("title", hud.title, hud.titleRuns)
     if (fullTitle) {
       title.dataset.fullTitle = fullTitle
       title.style.fontWeight = title.querySelector("span")?.style.fontWeight ?? ""
     }
-    welcome.append(title, layer("subtitle", hud.subtitle ?? ""))
+    welcome.append(title, layer("subtitle", hud.subtitle ?? "", hud.subtitleRuns))
     root.append(welcome)
   }
-  if (hud.action != null) root.append(layer("action", hud.action))
-  if (hud.boardTitle != null) {
+  if (hud.action != null) {
+    const action = layer("action", hud.action, hud.actionRuns)
+    if (hud.actionOpacity != null) action.style.opacity = String(hud.actionOpacity)
+    root.append(action)
+  }
+  if (hud.sidebar) {
     const board = layer("sidebar")
-    const values = hud.rowValues!
-    drawBoard(
-      board,
-      { title: hud.boardTitle, rows: hud.rows!.map((text, i) => ({ text, value: values[i] })) },
-      formattedText,
-    )
+    drawBoard(board, hud.sidebar, formattedText)
     root.append(board)
   }
-  if (hud.barText != null && hud.progress != null) {
+  if (hud.bars.length) {
     const boss = layer("boss")
     drawBars(
       boss,
-      [
-        {
-          text: hud.barText,
-          color: hud.barColor,
-          progress: hud.progress,
-          segments: hud.barSegments,
-        },
-      ],
+      hud.bars.map((bar) => ({ ...bar, runs: bar.textRuns })),
       Infinity,
       formattedText,
     )
     // The renderer replaces the fill on every frame. Interpolate on its stable
     // ancestor, keeping the renderer's whole GUI pixels for manual inspection.
-    const percent = hud.progress * 100
+    const percent = hud.bars[0].progress * 100
     const previous = parseFloat(root.style.getPropertyValue("--boss-fill"))
     const advancing = continuing && percent <= previous && step > 0
     progressStep(root, advancing ? step : 0)
@@ -105,20 +169,15 @@ export function drawHud(root: HTMLElement, hud: HudPreview, step = 0, fullTitle?
     }
     root.append(boss)
   }
-  if (hud.players != null) {
+  if (hud.playerList) {
     const list = layer("list")
-    const ping = hud.ping!
-    drawList(
-      list,
-      {
-        header: hud.header,
-        footer: hud.footer,
-        columns: [
-          hud.players.map((name, i) => ({ name, ping: ping[i], portrait: playerHead(name, true) })),
-        ],
-      },
-      formattedText,
+    const columns = hud.playerList.columns.map((column) =>
+      column.map((player) => ({
+        ...player,
+        portrait: playerHead(player.name, true),
+      })),
     )
+    drawList(list, { ...hud.playerList, columns }, formattedText)
     root.append(list)
   }
   fit.unobserve(root)

@@ -30,7 +30,7 @@ class SidebarValueDeliveryTest {
             """.trimIndent(),
         )
         fun accounts(alice: Double) = IntegrationResponses(mapOf("Alice" to alice, "Bob" to 20.0))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = accounts(10.0)) {
                 join("Alice")
                 join("Bob")
@@ -102,7 +102,7 @@ class SidebarValueDeliveryTest {
                     assertContains(warning, "cannot style")
                     assertContains(warning, "scores remain visible")
                 }
-                val replacement = api.setSidebar(alice, "Next", listOf("Native"))
+                val replacement = api.sidebars.show(alice, "Next", listOf("Native"))
                 advanceTo(10)
                 assertEquals(listOf(SidebarRow("Native", 0)), client("Alice").sidebar!!.rows)
                 replacement.close()

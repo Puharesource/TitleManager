@@ -1,9 +1,12 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.Sidebar
 import dev.tarkan.titlemanager.hud.SidebarPacket
 import dev.tarkan.titlemanager.hud.SidebarRow
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -14,6 +17,44 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SidebarDeliveryTest {
+    @Test
+    fun `2_3_6 lines keep their displayed order and scores through upgrade and restart`(@TempDir folder: File) {
+        val original = """
+            config-version: 7
+            using-config: true
+            scoreboard:
+              enabled: true
+              title: Lobby
+              lines:
+              - Top
+              - Same
+              - ''
+              - Same
+              - Bottom
+              disabled-worlds: [arena]
+        """.trimIndent()
+        folder.resolve("config.yml").writeText(original)
+        // Tag 2.3.6, ScoreboardServiceSpigotNms: the first line gets size - 1 and the last gets 0.
+        val expected = Sidebar(
+            "Lobby",
+            listOf(SidebarRow("Top", 4), SidebarRow("Same", 3), SidebarRow("", 2), SidebarRow("Same", 1), SidebarRow("Bottom", 0)),
+        )
+        repeat(2) {
+            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder.toPath())
+            val trace = scenario("1.20.4", folder) {
+                join("Alice")
+                advanceTo(5)
+                assertEquals(expected, client("Alice").sidebar)
+                advanceTo(60)
+                changeWorld("Alice", "arena")
+                advanceTo(65)
+                assertNull(client("Alice").sidebar)
+            }
+            assertEquals(HudWork(), trace.work(6L..59, "Alice", Display.SIDEBAR))
+            assertEquals(original, folder.resolve("config.yml.legacy-backup").readText())
+        }
+    }
+
     @Test
     fun `legacy content keeps bottom-first order and the default Nether replacement`() {
         val folder = kotlin.io.path.createTempDirectory().toFile()
@@ -186,7 +227,7 @@ class SidebarDeliveryTest {
         for ((version, limit) in mapOf("1.8.8" to 32, "1.13" to 128, "1.17.1" to 128)) {
             scenario(version) {
                 val long = "Q".repeat(limit + 1)
-                api.setSidebar(join("Alice"), long, listOf(long, long))
+                api.sidebars.show(join("Alice"), long, listOf(long, long))
                 advanceTo(3)
                 val warning = assertNotNull(hudWarning)
                 assertContains(warning, "sidebar heading")
@@ -203,7 +244,7 @@ class SidebarDeliveryTest {
             val prefix = "A".repeat(64)
             val suffix = "B".repeat(64)
             val alice = join("Alice")
-            api.setSidebar(alice, "Stats", listOf(prefix, prefix + "B", prefix + suffix))
+            api.sidebars.show(alice, "Stats", listOf(prefix, prefix + "B", prefix + suffix))
             advanceTo(3)
             assertEquals(listOf(prefix + suffix, prefix + "B", prefix), client("Alice").sidebar!!.rows.map { it.text })
             assertNull(hudWarning)
@@ -219,7 +260,7 @@ class SidebarDeliveryTest {
             scenario(version) {
                 val alice = join("Alice")
                 join("Bob")
-                val first = api.setSidebar(alice, "Stats", listOf("End", "", "End", "Start"))
+                val first = api.sidebars.show(alice, "Stats", listOf("End", "", "End", "Start"))
                 advanceTo(2)
                 assertEquals(
                     Sidebar(
@@ -236,11 +277,11 @@ class SidebarDeliveryTest {
                 val count = packets("Alice").size
                 advanceTo(100)
                 assertEquals(count, packets("Alice").size, "unchanged rows")
-                api.setSidebar(alice, "Next", listOf("End"))
+                val session = api.sidebars.show(alice, "Next", listOf("End"))
                 first.close()
                 advanceTo(102)
                 assertEquals(Sidebar("Next", listOf(SidebarRow("End", 0))), client("Alice").sidebar)
-                api.clearSidebar(alice)
+                session.close()
                 advanceTo(104)
                 assertNull(client("Alice").sidebar)
                 val objectives = decoded("Alice").filterIsInstance<SidebarPacket.Objective>().filter { it.mode != 2 }
@@ -259,7 +300,7 @@ class SidebarDeliveryTest {
             scenario(version) {
                 val alice = join("Alice")
                 val line = "P".repeat(limit) + "S".repeat(limit) + "!"
-                api.setSidebar(alice, "H".repeat(limit * 2 + 1), listOf(line))
+                api.sidebars.show(alice, "H".repeat(limit * 2 + 1), listOf(line))
                 advanceTo(2)
                 val team = decoded("Alice").filterIsInstance<SidebarPacket.Team>().last()
                 assertEquals("H".repeat(2 * limit), client("Alice").sidebar!!.title)
@@ -276,7 +317,7 @@ class SidebarDeliveryTest {
                 val split = "a".repeat(limit - 1)
                 val styled = "b".repeat(limit - 4)
                 val heading = "H".repeat(limit * 2 - 1)
-                api.setSidebar(join("Alice"), heading + "&aX", listOf(split + "&aNext", "&a&l" + styled + "Bold"))
+                api.sidebars.show(join("Alice"), heading + "&aX", listOf(split + "&aNext", "&a&l" + styled + "Bold"))
                 advanceTo(2)
                 assertEquals(heading, client("Alice").sidebar!!.title)
                 val updates = decoded("Alice").filterIsInstance<SidebarPacket.Team>().filter { it.mode == 2 }
@@ -291,16 +332,19 @@ class SidebarDeliveryTest {
     fun `toggling restores the configured sidebar and overflow leaves all fifteen rows intact`() {
         val config = kotlin.io.path.createTempDirectory().toFile()
         try {
+            config.resolve("advanced.yml").writeText("usingConfig: true\n")
             config.resolve("scoreboard.yml").writeText("enabled: true\ntitle: Restored\ncontent: Coins\n")
             for (version in versions) {
                 scenario(version, config) {
                     val alice = join("Alice").apply { isOp = true }
-                    api.setSidebar(alice, "Full", List(15) { "Row" })
+                    val session = api.sidebars.show(alice, "Full", List(15) { "Row" })
                     advanceTo(2)
-                    assertFailsWith<IllegalArgumentException> { api.setSidebar(alice, "Overflow", List(16) { "" }) }
+                    assertFailsWith<IllegalArgumentException> { api.sidebars.show(alice, "Overflow", List(16) { "" }) }
                     assertEquals((14 downTo 0).toList(), client("Alice").sidebar!!.rows.map { it.score })
                     command("tm sidebar toggle", alice)
                     advanceTo(4)
+                    assertEquals("Full", client("Alice").sidebar?.title)
+                    session.close()
                     assertNull(client("Alice").sidebar)
                     command("tm sidebar toggle", alice)
                     advanceTo(6)
@@ -317,9 +361,9 @@ class SidebarDeliveryTest {
         for (version in versions) {
             fun run(adapter: String?) = scenario(version, adapter = adapter) {
                 val alice = join("Alice")
-                api.setSidebar(alice, "Stats", listOf("TitleManager"))
+                val session = api.sidebars.show(alice, "Stats", listOf("TitleManager"))
                 advanceTo(2)
-                api.clearSidebar(alice)
+                session.close()
             }
             val automatic = run(null)
             run(null).assertMatches(automatic)

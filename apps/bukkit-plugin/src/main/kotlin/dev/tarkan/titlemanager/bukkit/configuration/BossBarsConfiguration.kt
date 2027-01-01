@@ -22,13 +22,28 @@ typealias WorldBossBarConfiguration = dev.tarkan.titlemanager.minecraft.authorin
 
 private fun emptySettings() = SourceValue.Mapping(SourceLocation("", "", null, null), emptyMap())
 
-class BossBarsConfiguration internal constructor(source: BossBarSource, countdowns: ResolvedCountdowns) {
+class BossBarsConfiguration internal constructor(
+    source: BossBarSource,
+    countdowns: ResolvedCountdowns,
+    modern: Boolean = false,
+    automaticDisplays: Boolean = true,
+) {
     constructor() : this(BossBarSource(emptySettings()), CountdownSource(emptySettings()).resolve())
 
-    internal val design = source.resolve(countdowns)
+    val enabled = source.source.mapping()["enabled"]?.boolean() ?: false
+
+    // Resolve only the expressions reachable through named requests when automatic bars are off.
+    internal val design = if (modern && !automaticDisplays && enabled) {
+        val root = source.source
+        BossBarSource(SourceValue.Mapping(root.location, root.mapping() - "enabled")).resolve(countdowns, namedRequests = true)
+    } else {
+        source.resolve(countdowns, namedRequests = modern)
+    }
     val textFormat = source.textFormat?.let { TextFormat.valueOf(it.name) }
-    val enabled = design.enabled
-    val updateIntervalMilliseconds = design.updateIntervalMilliseconds
+    internal val automatic = automaticDisplays && enabled
+    internal val acceptsRequests = modern || automatic
+    val updateInterval = design.updateInterval
+    val updateIntervalMilliseconds get() = design.updateIntervalMilliseconds
     val maxVisibleBars = design.maxVisibleBars
     val bars = design.bars
     internal val positions = bars.keys.withIndex().associate { it.value to it.index }

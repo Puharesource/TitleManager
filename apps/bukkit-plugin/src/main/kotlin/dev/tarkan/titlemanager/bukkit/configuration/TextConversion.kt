@@ -105,12 +105,12 @@ private fun MappingNode.setFormat(name: String, format: String) {
     }
 }
 
-private val displayFields = setOf(
+internal val displayFields = setOf(
     "title", "subtitle", "header", "footer", "text", "content", "rows", "fallback",
     "titles", "actionbar", "chat", "hover",
 )
 
-private fun Node.editFields(path: String = "", key: String = "", edit: (String, String, String) -> String): Node {
+internal fun Node.editFields(path: String = "", key: String = "", edit: (String, String, String) -> String): Node {
     when (this) {
         is MappingNode -> value = value.map { tuple ->
             val field = (tuple.keyNode as ScalarNode).value

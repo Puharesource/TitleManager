@@ -1,0 +1,333 @@
+{
+  "revision": "a82f8a9acdc967bb5269b8d74dc292ebdab4c925",
+  "pluginSha256": "f4ba52b1440f0d099f7f1fde40cbc9c63325431cee2071a90d9689e0947fc6c6",
+  "java": "Temurin 25.0.5.1+2",
+  "host": "macOS 27.2.1 arm64",
+  "servers": [
+    {
+      "server": "Paper",
+      "version": "1.20.2",
+      "build": 318,
+      "channel": "STABLE",
+      "sha256": "ba340a835ac40b8563aa7eda1cd6479a11a7623409c89a2c35cd9d7490ed17a7",
+      "selector": "Full",
+      "result": "delivered with conversion errors",
+      "conversionErrors": 728,
+      "decoder": "1.20.2"
+    },
+    {
+      "server": "Paper",
+      "version": "1.20.4",
+      "build": 499,
+      "channel": "STABLE",
+      "sha256": "cabed3ae77cf55deba7c7d8722bc9cfd5e991201c211665f9265616d9fe5c77b",
+      "selector": "Full",
+      "result": "delivered with conversion errors",
+      "conversionErrors": 731,
+      "decoder": "1.20.4"
+    },
+    {
+      "server": "Paper",
+      "version": "1.20.5",
+      "build": 22,
+      "channel": "ALPHA",
+      "sha256": "3cd7da2f8df92e082a501a39c674aab3c0343edd179b86f5baccaebfc9974132",
+      "selector": "Full",
+      "result": "remap failed"
+    },
+    {
+      "server": "Paper",
+      "version": "1.20.6",
+      "build": 151,
+      "channel": "STABLE",
+      "sha256": "4b011f5adb5f6c72007686a223174fce82f31aeb4b34faf4652abc840b47e640",
+      "selector": "Full",
+      "result": "remap failed"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21",
+      "build": 130,
+      "channel": "STABLE",
+      "sha256": "ab9bb1afc3cea6978a0c03ce8448aa654fe8a9c4dddf341e7cbda1b0edaa73f5",
+      "selector": "Full",
+      "result": "remap failed"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.1",
+      "build": 133,
+      "channel": "STABLE",
+      "sha256": "39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9",
+      "selector": "Full",
+      "result": "remap failed"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.3",
+      "build": 83,
+      "channel": "STABLE",
+      "sha256": "87e973e1d338e869e7fdbc4b8fadc1579d7bb0246a0e0cf6e5700ace6c8bc17e",
+      "selector": "Full",
+      "result": "remap failed"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.4",
+      "build": 232,
+      "channel": "STABLE",
+      "sha256": "5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc",
+      "selector": "Full",
+      "result": "remap failed"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.5",
+      "build": 114,
+      "channel": "ALPHA",
+      "sha256": "2ae6ae22adf417699746e0f89fc2ef6cb6ee050a5f6608cee58f0535d60b509e",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "1.21.5"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.6",
+      "build": 48,
+      "channel": "STABLE",
+      "sha256": "35e2dfa66b3491b9d2f0bb033679fa5aca1e1fdf097e7a06a80ce8afeda5c214",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "1.21.5"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.7",
+      "build": 32,
+      "channel": "STABLE",
+      "sha256": "83838188699cb2837e55b890fb1a1d39ad0710285ed633fbf9fc14e9f47ce078",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "1.21.5"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.8",
+      "build": 60,
+      "channel": "STABLE",
+      "sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "1.21.5"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.9",
+      "build": 59,
+      "channel": "ALPHA",
+      "sha256": "aec002e77c7566e49494fdf05430b96078ffd1d7430e652d4f338fef951e7a10",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "1.21.9"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.10",
+      "build": 130,
+      "channel": "STABLE",
+      "sha256": "158703f75a26f842ea656b3dc6d75bf3d1ec176b97a2c36384d0b80b3871af53",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "1.21.9"
+    },
+    {
+      "server": "Paper",
+      "version": "1.21.11",
+      "build": 133,
+      "channel": "STABLE",
+      "sha256": "2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "1.21.11"
+    },
+    {
+      "server": "Paper",
+      "version": "26.1.1",
+      "build": 29,
+      "channel": "ALPHA",
+      "sha256": "43d08ed52c7af4e9f72769122501a5c15f99c7ace0c428a3eef040fd3f6fdbc5",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "26.1.2"
+    },
+    {
+      "server": "Paper",
+      "version": "26.1.2",
+      "build": 74,
+      "channel": "STABLE",
+      "sha256": "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "26.1.2"
+    },
+    {
+      "server": "Paper",
+      "version": "26.2",
+      "build": 135,
+      "channel": "STABLE",
+      "sha256": "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "26.2"
+    },
+    {
+      "server": "Paper",
+      "version": "26.3",
+      "build": 278,
+      "channel": "STABLE",
+      "sha256": "4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80",
+      "selector": "Full",
+      "result": "delivered",
+      "conversionErrors": 0,
+      "decoder": "26.3"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.8",
+      "build": "git-Spigot-c3c767f-33d5de3",
+      "sha256": "022c4903e63a7edb26c6f9fbf4e4a84b88c222aae90cd1a223976e3249f63924",
+      "selector": "Full",
+      "result": "missing scheduler method"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.8.3",
+      "build": "git-Spigot-870264a-0a645a2",
+      "sha256": "9e40acadf4f45538cb9260672c3c36b23806134493b8d3c06d5073baf7efafc5",
+      "selector": "Full",
+      "result": "missing scheduler method"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.8.8",
+      "build": "git-Spigot-e4d4710-e1ebe52",
+      "sha256": "8ec33e30a7a2768010e873fcac0a7984b2538b8b7dc588ef9f25535e542f2691",
+      "selector": "Full",
+      "result": "missing scheduler method"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.9",
+      "build": "git-Spigot-d20369f-7fc5cd8",
+      "sha256": "fffe64de1d97ac87daaad1ca0f96b6927cf8cd8988209485de002dda84f26094",
+      "selector": "Full",
+      "result": "missing scheduler method"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.9.4",
+      "build": "git-Spigot-798f32d-0cd0397",
+      "sha256": "e750a1847b76b14cc6804da36728d7d960f0139f987ca8235979823abedb4b13",
+      "selector": "Full",
+      "result": "missing scheduler method"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.10.2",
+      "build": "git-Spigot-850da7e-b5fb9a1",
+      "sha256": "5f4a0134172c660b409216d99116e473581ccc0e521c7af08219dac8bfdd1a16",
+      "selector": "Full",
+      "result": "missing scheduler method"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.11.2",
+      "build": "git-Spigot-3fb9445-fbb47e8",
+      "sha256": "a155e89887d6118589c4bd156930c952e359f8a79c8ab644f7289d3edca9db91",
+      "selector": "Full",
+      "result": "SQLite native library unavailable"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.12.2",
+      "build": "git-Spigot-642f6d2-6103339",
+      "sha256": "527e46eaa3f6b5ebc83a3a253530a2dd327111dbaae856ba1b685a8f357fd145",
+      "selector": "Full",
+      "result": "SQLite native library unavailable"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.13",
+      "build": "git-Spigot-2b0e71c-4a24108",
+      "sha256": "e4362db4204ba5c5d2890442ece17446e24a28e560cf0129478581b81996ae42",
+      "selector": "Full",
+      "result": "JVM rejected"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.13.2",
+      "build": "git-Spigot-f09662d-51d62de",
+      "sha256": "0feeacf50cba3fe993424b65bcd3a17c9af3cb0e20dc97cab234579e03855107",
+      "selector": "Full",
+      "result": "JVM rejected"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.14.4",
+      "build": "git-Spigot-56f8471-6567017",
+      "sha256": "107106c4dfab4c0365108ba0f508f1a9033009cee39899f74bad628b85f46ba5",
+      "selector": "Full",
+      "result": "JVM rejected"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.15.2",
+      "build": "git-Spigot-a99063f-ffc2b25",
+      "sha256": "02829fa4d723e9f943c990ff0df110d03f7d148fadea3a6c89a5fee8e23a83dc",
+      "selector": "Full",
+      "result": "JVM rejected"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.16.1",
+      "build": "git-Spigot-9639cf7-8fb6585",
+      "sha256": "25101906737fb04674bd3eed323848e1e7bd8d213af6e25d74e112c5c8233ab0",
+      "selector": "Full",
+      "result": "JVM rejected"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.16.3",
+      "build": "git-Spigot-57bbdd8-b8dd5ec",
+      "sha256": "d47b61f590254d6f5cd0bb1b680affbca7ddb087a7a8a75575fa01a59d000b7a",
+      "selector": "Full",
+      "result": "JVM rejected"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.16.5",
+      "build": "git-Spigot-9fb885e-296df56",
+      "sha256": "fc4a010d3211a077a2bd9150eb57024e30fc005b860380ca19e5f3cc4ef63ed0",
+      "selector": "Full",
+      "result": "JVM rejected"
+    },
+    {
+      "server": "Spigot",
+      "version": "1.17.1",
+      "build": "3171-Spigot-610a8c0-fb556bf",
+      "sha256": "5cd877ff0d155ac1bab2d91ec7a45aae2f232453b738e96fcea1d685dce2020c",
+      "selector": "Full",
+      "result": "JVM rejected"
+    }
+  ]
+}

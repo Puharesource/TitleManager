@@ -1,5 +1,5 @@
 import { commandPages } from "./commands"
-import tables from "../generated/reference.json"
+import tables from "../generated/reference.json" with { type: "json" }
 
 export type Topic = { id: string; name: string; href: string; description: string; group?: string }
 
@@ -242,6 +242,16 @@ const developers = chapter("Developers", "/developers/", "code-xml", [
 ])
 type ReferenceDetails = { note: string; guideUrl: string; guideName: string; sample?: string }
 const details: Record<string, ReferenceDetails> = {
+  "config.yml": {
+    note: "Keep schemaVersion at 1 for the modern global format. A config.yml without that marker is a 2.x migration source.",
+    guideUrl: "/docs/configuration/",
+    guideName: "Choose global settings",
+  },
+  "placeholders.yml": {
+    note: "Keep aliases, named formats and refresh intervals together. Set global date and number formats in config.yml.",
+    guideUrl: "/docs/placeholders/",
+    guideName: "Use placeholders in a display",
+  },
   "advanced.yml": {
     note: "Set usingConfig to false to disable automatic displays and schedules while keeping the Bukkit API available. Set textFormat to minimessage for tags, legacy for ampersand codes or mixed for both.",
     guideUrl: "/docs/formatting/",
@@ -300,16 +310,21 @@ const details: Record<string, ReferenceDetails> = {
     guideName: "Look up animation syntax",
     sample: "animate",
   },
+  "styles.yml": {
+    note: "Give a group of colors and decorations a name. Use <style:accent>News</style> to apply the bundled accent.",
+    guideUrl: "/docs/formatting/",
+    guideName: "Reuse a named style",
+  },
+  "icons.yml": {
+    note: "Name a sprite or player head and give it readable fallback text. Use <icon:diamond> to insert the bundled example.",
+    guideUrl: "/docs/formatting/",
+    guideName: "Show an icon beside a message",
+  },
   "announcements.yml": {
     note: "Define reusable Announcements under messages. A schedule chooses which messages to send and how often. Several schedules can use the same message.",
     guideUrl: "/docs/announcements/",
     guideName: "Schedule an Announcement",
     sample: "announce",
-  },
-  "integrations.yml": {
-    note: "Choose whether TitleManager checks for CombatLogX. Run /tm diagnostics to see the hook status.",
-    guideUrl: "/docs/commands/",
-    guideName: "Check integrations with diagnostics",
   },
   "countdowns.yml": {
     note: "Set a duration for a relative Countdown or a deadline for a fixed end time. Use global for a shared timer or player for a separate timer per player.",
@@ -346,15 +361,18 @@ const reference = chapter("Reference", "/reference/", "book-open", [
     "Look up TitleManager YAML settings, placeholders, animation syntax and Minecraft compatibility. See default values and in-game examples.",
   ],
   ...tables.map(({ title }, i): [string, string, string, string] => {
-    const slug = title.endsWith(".yml")
-      ? title.slice(0, -4)
-      : title === "Registered values"
-        ? "placeholders"
-        : title === "Registered animations"
-          ? "animations"
-          : "compatibility"
+    const slug =
+      title === "placeholders.yml"
+        ? "placeholder-settings"
+        : title.endsWith(".yml")
+          ? title.slice(0, -4)
+          : title === "Registered values"
+            ? "placeholders"
+            : title === "Registered animations"
+              ? "animations"
+              : "compatibility"
     return [
-      "file-" + i,
+      "file-" + tables[i].number,
       title,
       slug,
       title + " in TitleManager. " + referenceDetails[i].note.split(/(?<=\.) /, 1)[0],

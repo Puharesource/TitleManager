@@ -1,37 +1,32 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
 import me.clip.placeholderapi.PlaceholderAPI
+import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 
-// Legacy animation frames combine the results of explicit lookups with unexpanded %requests%
-// in one string. Keep literal percent signs out of both ordinary parsers until delivery.
-internal const val LITERAL_PERCENT = '\uFDD0'
-internal val externalTokens = Regex("%[^% ]+%")
+internal val externalTokens = Regex("%[^%_\\s]+_[^%\\r\\n]*%")
 
 class ExternalPlaceholderIntegration @JvmOverloads constructor(
     private val plugin: JavaPlugin,
     private val expand: (Player, String) -> String = { player, text -> PlaceholderAPI.setPlaceholders(player, text) },
 ) {
-    private companion object {
-        private const val PLACEHOLDER_API_PLUGIN = "PlaceholderAPI"
-        private const val PLACEHOLDER_API_CLASS = "me.clip.placeholderapi.PlaceholderAPI"
-    }
-
-    private val isPlaceholderApiAvailable = isClassPresent(PLACEHOLDER_API_CLASS)
-
-    fun replace(player: Player, text: String): String {
-        if (!isPlaceholderApiAvailable || !plugin.server.pluginManager.isPluginEnabled(PLACEHOLDER_API_PLUGIN)) {
-            return text
+    internal companion object {
+        private val linked by lazy {
+            try {
+                Class.forName("me.clip.placeholderapi.PlaceholderAPI", false, ExternalPlaceholderIntegration::class.java.classLoader)
+                true
+            } catch (_: ClassNotFoundException) {
+                false
+            } catch (_: LinkageError) {
+                false
+            }
         }
 
-        return expand(player, text)
+        fun available(server: Server) = server.pluginManager.isPluginEnabled("PlaceholderAPI") && linked
     }
 
-    private fun isClassPresent(className: String): Boolean = try {
-        Class.forName(className, false, plugin.javaClass.classLoader)
-        true
-    } catch (_: ClassNotFoundException) {
-        false
-    }
+    fun replace(player: Player, text: String): String = resolve(player, text) ?: text
+
+    internal fun resolve(player: Player, text: String): String? = if (available(plugin.server)) expand(player, text) else null
 }

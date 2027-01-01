@@ -32,7 +32,7 @@ data class HudWork(
 )
 
 data class HudOperation(val tick: Long, val player: String?, val display: Display?, val kind: Kind) {
-    enum class Kind { RENDER, LOOKUP, CONVERSION, SCHEDULED, FRAME, SAMPLE, FORMAT, COUNTDOWN, COUNTDOWN_PULSE }
+    enum class Kind { RENDER, LOOKUP, CONVERSION, SCHEDULED, FRAME, SAMPLE, PLAYER_SNAPSHOT, FORMAT, COUNTDOWN, COUNTDOWN_PULSE }
 }
 
 fun Trace.work(ticks: LongRange = 0L..tick, player: String? = null, display: Display? = null): HudWork {
@@ -127,6 +127,10 @@ internal class WorkRecorder(private val server: SimulatedServer) : HudObserver {
 
     override fun countdownWake() {
         operations += HudOperation(server.workTick, null, null, HudOperation.Kind.COUNTDOWN)
+    }
+
+    override fun playerSnapshot() {
+        operations += HudOperation(server.workTick, null, null, HudOperation.Kind.PLAYER_SNAPSHOT)
     }
 
     override fun sample() {

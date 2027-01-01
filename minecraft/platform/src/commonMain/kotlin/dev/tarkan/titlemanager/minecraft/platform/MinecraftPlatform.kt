@@ -1,12 +1,15 @@
 package dev.tarkan.titlemanager.minecraft.platform
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
 
 /** Opaque host identifiers. A reconnect always supplies a fresh connection ID. */
+@ExperimentalTitleManagerApi
 data class PlayerConnection(val playerId: String, val connectionId: String)
 
 /** Share a single key instance between providers and callers. The name is for diagnostics. */
+@ExperimentalTitleManagerApi
 class Capability<T : Any>(val name: String)
 
 enum class SupportLevel {
@@ -20,16 +23,19 @@ enum class SupportLevel {
 class Support(val level: SupportLevel, val reason: String)
 
 /** Answer for the whole platform when [player] is null, otherwise for that connection. */
+@ExperimentalTitleManagerApi
 fun interface SupportProbe {
     fun check(player: PlayerConnection?): Support
 }
 
 /** Use the provider synchronously, within this request and for the requested scope only. */
+@ExperimentalTitleManagerApi
 fun interface Operation<T : Any> {
     fun run(provider: T)
 }
 
 /** An immutable selection of host features. Calls run synchronously in the caller's context. */
+@ExperimentalTitleManagerApi
 class MinecraftPlatform private constructor(private val features: Map<Capability<*>, Feature>) {
     val titles = Titles(this)
 
@@ -56,6 +62,7 @@ class MinecraftPlatform private constructor(private val features: Map<Capability
 
     private class Feature(val provider: Any, val probe: SupportProbe)
 
+    @ExperimentalTitleManagerApi
     class Builder {
         private val features = mutableMapOf<Capability<*>, Feature>()
 
@@ -74,6 +81,7 @@ class MinecraftPlatform private constructor(private val features: Map<Capability
         fun build() = MinecraftPlatform(features.toMap())
     }
 
+    @ExperimentalTitleManagerApi
     companion object {
         @JvmStatic
         fun builder() = Builder()

@@ -4,7 +4,7 @@ author: Puharesource
 api-version: 1.13
 
 main: dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
-softdepend: [PlaceholderAPI, Vault, CombatLogX]
+softdepend: [PlaceholderAPI, Vault]
 
 commands:
   titlemanager:
@@ -26,10 +26,10 @@ permissions:
     default: op
   titlemanager.command.sidebar.toggle:
     description: 'Allows toggling your TitleManager sidebar.'
-    default: op
+    default: true
   titlemanager.command.playerlist.toggle:
     description: 'Allows toggling your TitleManager player list.'
-    default: op
+    default: true
   titlemanager.command.title.broadcast:
     description: 'Allows broadcasting TitleManager titles.'
     default: op
@@ -38,7 +38,7 @@ permissions:
     default: op
   titlemanager.command.title.toggle:
     description: 'Allows toggling your TitleManager welcome title.'
-    default: op
+    default: true
   titlemanager.command.actionbar.broadcast:
     description: 'Allows broadcasting Actionbars and clearing all foreground Actionbars.'
     default: op
@@ -47,7 +47,7 @@ permissions:
     default: op
   titlemanager.command.actionbar.toggle:
     description: 'Allows toggling your Welcome and background Actionbars separately.'
-    default: op
+    default: true
   titlemanager.update.notify:
     description: 'Allows receiving TitleManager update notifications.'
     default: op
@@ -93,7 +93,7 @@ permissions:
     default: op
   titlemanager.command.bossbar.toggle:
     description: "Toggle your optional Boss bars."
-    default: op
+    default: true
   titlemanager.command.bossbar.list:
     description: "List named Boss bars."
     default: op

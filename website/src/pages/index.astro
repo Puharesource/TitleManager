@@ -6,12 +6,8 @@ import { valley } from "../lib/valley"
 import { cues, designs } from "../lib/content"
 import Icon from "../components/Icon.astro"
 import FeatureScenes from "../components/FeatureScenes.astro"
-import reference from "../generated/reference.json"
+import { minecraftVersions as versions } from "../lib/compatibility"
 
-const compatibility = reference.findIndex((table) => table.title === "Minecraft compatibility")
-const versions = [
-  ...new Set(reference[compatibility].rows.flatMap(([group]) => group.split(/,\s*/))),
-].sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
 const range = versions[0] + " through " + versions.at(-1)
 ---
 
@@ -51,8 +47,8 @@ const range = versions[0] + " through " + versions.at(-1)
   <div class="hook wrap">
     <h1>Your server, on screen.</h1>
     <p>
-      TitleManager is a free plugin for <strong>Minecraft {range}</strong>. Customize what each
-      player sees with animated text and live data.
+      TitleManager is a free plugin targeting <strong>Minecraft {range}</strong>. Customize what
+      each player sees with animated text and live data.
     </p>
     <a class="btn" href="/playground/">
       Open Playground <Icon name="arrow-up-right" size={20} />
@@ -90,8 +86,13 @@ const range = versions[0] + " through " + versions.at(-1)
     </section>
     <section class="section split">
       <div>
-        <h2>Built for {versions.length} Minecraft versions</h2>
+        <h2>Targeting {versions.length} Minecraft versions</h2>
         <p>
+          Some releases have partial HUD support.
+          <a href="/reference/compatibility/#verified-builds">
+            Check tested builds and Java versions
+          </a>
+          .
           <a id="server-count" href="/stats/">
             Explore TitleManager usage
           </a>

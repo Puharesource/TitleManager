@@ -44,10 +44,13 @@ for (const file of linked) {
   markdown.set(file, text)
 }
 // The catalogue links to highlights of each design. Include the full installation.
-// These designs use split Welcomes. Installing welcome.yml would override their greetings.
+// These designs use split settings and Welcomes. Keep their existing filenames and greetings.
 const splitFiles = [...configuration.matchAll(/^## `([\w-]+\.yml)`$/gm)]
   .map((match) => match[1])
-  .filter((file) => file !== "welcome.yml")
+  .filter(
+    (file) =>
+      !["welcome.yml", "config.yml", "placeholders.yml", "styles.yml", "icons.yml"].includes(file),
+  )
 for (const path of linked) {
   const design = path.match(/^examples\/designs\/[^/]+\//)
   if (design) for (const file of splitFiles) linked.add(design[0] + file)

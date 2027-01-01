@@ -145,8 +145,6 @@ def scan(paths, *, fix=False):
         results.append(run([sys.executable, ".github/scripts/test_compare_hud.py"]))
     if any(p.parts[:1] == ("website",) for p in paths):
         results.append(run(["bun", "run", "check"], cwd="website"))
-    if any(p.parts[:2] == ("apps", "web-viewer") for p in paths):
-        results.append(run(["./gradlew", "buildWebViewer", "--rerun"]))
     if not results:
         print("No applicable native checks")
     return max(results, default=0)

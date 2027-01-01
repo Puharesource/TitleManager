@@ -16,6 +16,7 @@ internal val sidebarScoreHelp = "Show ordering numbers where supported. Defaults
 private val fieldHelp = mapOf(
     "textFormat" to "Choose how to interpret text formatting.",
     "actionbarTextFormat" to "Choose how to interpret text formatting.",
+    "updateInterval" to "Minimum time between updates",
     "updateIntervalMilliseconds" to "Minimum time between updates",
     "delay" to "Wait before showing the message",
     "delayMilliseconds" to "Wait before showing the message",
@@ -28,13 +29,18 @@ private val fieldHelp = mapOf(
     "transition" to "Time to animate a change in progress",
     "adHocRetention" to "How long to retain ended ad hoc Countdowns",
     "enabled" to "Turn this feature or entry on or off.",
+    "refreshIntervals" to "Override the 1s default with e.g. 5s or 100t. Use %{papi:luckperms_prefix}, %{balance} or %{group} without transformations.",
     "refreshIntervalsMilliseconds" to "Refresh each external placeholder every 100 to 86400000 milliseconds. The default is 1000.",
+    "mode" to "Choose standard for automatic displays or api-only for requests.",
+    "general" to "Logging and update checks.",
+    "updateTrack" to "Least stable release track to include when checking for updates.",
+    "formatting" to "Global text, date and number settings.",
+    "integrations" to "Optional integrations.",
+    "bungeeCord" to "Enable BungeeCord features and placeholders.",
     "debug" to "Enable diagnostic logging.",
     "usingConfig" to "Enable displays configured in YAML.",
     "usingBungeeCord" to "Enable BungeeCord features and placeholders.",
     "checkForUpdates" to "Check for newer TitleManager releases.",
-    "databaseConnectionString" to "Database connection setting. Keep credentials private.",
-    "combatLogX" to "Enable the CombatLogX integration.",
     "header" to "Text above the Player list.",
     "footer" to "Text below the Player list.",
     "firstJoin" to "Welcome for a player's first visit.",
@@ -120,11 +126,12 @@ private val fieldHelp = mapOf(
     "inheritScoreStyle" to "Use the main Sidebar's score style in this world.",
     "text" to "Text to display.",
     "schemaVersion" to "Sidebar format version. Use $sidebarVersion or omit it to keep existing behaviour.",
-    "configVersion" to "Configuration version used for upgrades.",
+    "configVersion" to "Legacy release metadata. Only schemaVersion selects the format.",
 )
 
 internal fun configurationHelp(model: String, key: String, unit: String?): String {
-    if (model == "ScoreboardFile" && key == "updateIntervalMilliseconds") return sidebarIntervalHelp
+    if (model == "GlobalConfiguration" && key == "schemaVersion") return "Use 1. Without this marker config.yml is a 2.x migration source."
+    if (model == "ScoreboardFile" && key == "updateInterval") return "$sidebarIntervalHelp Use 50ms or 1t. Omit updateIntervalMilliseconds."
     val help = fieldDescription(model, key)
     return when (unit) {
         null -> help
@@ -134,10 +141,21 @@ internal fun configurationHelp(model: String, key: String, unit: String?): Strin
 }
 
 private fun fieldDescription(model: String, key: String) = when (key) {
+    "enabled" -> when (model) {
+        "BossBarsConfigurationFile" -> "Start persistent bars and follow Countdowns automatically. With schemaVersion 1 in config.yml, named requests work even when false."
+        "ActionbarFile" -> "Start the Background Actionbar. Named messages remain available."
+        "AnnouncerFile" -> "Run automatic schedules. Named Announcements remain available."
+        else -> fieldHelp.getValue(key)
+    }
+
     "worlds" -> worldsHelp(model)
+
     "value" -> valueHelp(model)
+
     "bold", "italic", "underlined", "strikethrough", "obfuscated" -> "Toggle the $key text decoration."
+
     "fallback" -> fallbackHelp(model)
+
     else -> messageHelp(model, key)
 }
 
@@ -182,7 +200,7 @@ private fun fallbackHelp(model: String) = when (model) {
 }
 
 private fun worldsHelp(model: String) = when (model) {
-    "PlayerListFile" -> "Replace the entire Player list per world. Use worlds: {} to remove the default Nether layout."
+    "PlayerListFile" -> "With schemaVersion 1 in config.yml, worlds inherit omitted settings. Legacy worlds replace the full list and default to a Nether layout."
     "ActionbarFile" -> "Inherit the background and override individual settings per world."
     else -> "Override settings by world name."
 }

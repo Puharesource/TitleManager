@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.configuration.convertAnnouncementsOffline
 import dev.tarkan.titlemanager.hud.ActionbarPacket
 import org.junit.jupiter.api.io.TempDir
@@ -75,7 +76,7 @@ class AnnouncementScenarioTest {
                 advanceTo(35)
                 assertEquals(emptyList(), client("Alice").bossBars)
                 assertEquals("Lobby", client("Alice").actionbar)
-                reload(ViewerFiles(folder).read())
+                reload(ScenarioFiles(folder).read())
                 advanceTo(109)
                 assertEquals(null, late.nextMessage())
                 advanceTo(116)
@@ -101,7 +102,7 @@ class AnnouncementScenarioTest {
         scenario("1.20.4", folder) {
             val alice = join("Alice", returning = true).apply { isOp = true }
             join("Bob", returning = true)
-            val guides = api.announcements(MockBukkit.createMockPlugin("Guides"))
+            val guides = TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Guides")).announcements
             fun bars(tick: Long, first: String, second: String) {
                 advanceTo(tick)
                 assertEquals("$first for Alice", client("Alice").actionbar, "tick $tick")
@@ -130,7 +131,7 @@ class AnnouncementScenarioTest {
             bars(18, "Gate", "Gate")
             command("tm cd start -player=Bob orientation")
             bars(24, "Gate", "Guide")
-            reload(ViewerFiles(folder).read())
+            reload(ScenarioFiles(folder).read())
             advanceTo(70)
             assertEquals("Lobby", client("Bob").actionbar)
             command("tm ann resume tours")
@@ -192,7 +193,7 @@ class AnnouncementScenarioTest {
     @Test
     fun `concurrent schedules only look up ranks for delivered chat, with no backlog after cancellation and removal`(@TempDir folder: File) {
         fun schedules(count: Int) = "schedules:\n" + (1..count).joinToString("\n") { id ->
-            "  event$id: {initialDelay: 5t, interval: 10t, messages: [{delay: 4t, chat: ['Event $id %{papi:hud_rank}']}]}"
+            "  event$id: {initialDelay: 5t, interval: 10t, persistSelection: true, messages: [{id: tip, delay: 4t, chat: ['Event $id %{papi:hud_rank}']}]}"
         }
         folder.schedule(schedules(12))
         val names = (1..100).map { "Player$it" }
@@ -215,7 +216,7 @@ class AnnouncementScenarioTest {
                 command("tm ann cancel event$id")
             }
             folder.schedule(schedules(6))
-            reload(ViewerFiles(folder).read())
+            reload(ScenarioFiles(folder).read())
             val idle = measureTime { advanceTo(615) }
             assertEquals(100, placeholderRequests)
             for (player in players) assertEquals(null, player.nextMessage())
@@ -564,7 +565,7 @@ class AnnouncementScenarioTest {
             advanceTo(90)
             assertEquals("Go", client("Alice").actionbar)
             assertEquals(listOf(1L, 3L, 23L, 43L, 63L, 83L), packets("Alice").map { it.tick })
-            api.showPersistentActionbar(alice, "Maintenance")
+            api.actionbars.showPersistent(alice, "Maintenance")
             advanceTo(91)
             announcer.cancel("notices")
             advanceTo(92)
@@ -601,7 +602,7 @@ class AnnouncementScenarioTest {
             advanceTo(28)
             assertEquals("Bonus", client("Alice").actionbar)
             assertEquals(0.5, client("Alice").actionbarOpacity)
-            api.showPersistentActionbar(alice, "Maintenance")
+            api.actionbars.showPersistent(alice, "Maintenance")
             advanceTo(33)
             assertEquals("Maintenance", client("Alice").actionbar)
             assertEquals("Winner", client("Alice").title)
@@ -809,10 +810,10 @@ class AnnouncementScenarioTest {
             val alice = join("Alice", returning = true)
             advanceTo(4)
             assertEquals("First", client("Alice").title)
-            api.clearTitle(alice)
+            api.titles.show(alice, "Waiting", "")
             announcer.reset("notices")
             advanceTo(7)
-            assertEquals("", client("Alice").title)
+            assertEquals("Waiting", client("Alice").title)
             advanceTo(8)
             assertEquals("First", client("Alice").title)
         }
@@ -918,8 +919,8 @@ class AnnouncementScenarioTest {
             assertEquals("Bob", client("Bob").actionbar)
             assertEquals(null, client("Late").title)
             assertEquals(null, client("Late").actionbar)
-            api.showTitle(alice, "New", "Title")
-            api.sendActionbar(bob, "Replacement")
+            api.titles.show(alice, "New", "Title")
+            api.actionbars.send(bob, "Replacement")
             advanceTo(6)
             announcer.cancel("notices")
             advanceTo(7)
@@ -948,7 +949,7 @@ class AnnouncementScenarioTest {
             val bob = join("Bob", returning = true)
             advanceTo(4)
             assertEquals("Detail", client("Alice").subtitle)
-            api.showTitle(bob, "New", "Pair")
+            api.titles.show(bob, "New", "Pair")
             advanceTo(5)
             announcer.cancel("detail")
             advanceTo(6)

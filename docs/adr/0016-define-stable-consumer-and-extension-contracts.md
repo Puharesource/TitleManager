@@ -22,10 +22,20 @@ Prioritize Java, Kotlin and TypeScript for production use. Before freezing the 3
 
 ## Compatibility from 3.0.0
 
+| Status | Scope |
+| --- | --- |
+| Stable | Independent presentation engine, colours and gradients, Rich text, animation definition and playback, animation and placeholder extensions, shared durations, Minecraft HUD definitions and the owner-bound Bukkit API |
+| Experimental | Platform implementation interfaces, embedded runtime construction, custom storage providers, custom configuration readers and platform conformance utilities |
+| Internal | NMS adapters, simulation infrastructure, plugin implementation and configuration classes |
+
+Mark experimental declarations with `@ExperimentalTitleManagerApi` and explain the opt-in to Java and Kotlin consumers. Review the types reachable through stable declarations so callers can use them without opting into experiments. Retire redundant forwarding APIs before establishing the stable baseline.
+
+Use `TitleManagerServices.requireFor(plugin)` or `findFor(plugin)` for the installed service. Port unique capabilities to the [owner-bound API](0023-scope-resources-to-their-owners.md) before retiring the unscoped service and its public accessors. Closing a stale handle must never clear another plugin's newer request. Document the source and binary break from 2.3.6 and require consumers of its v2 API to migrate and recompile.
+
 The first stable 3.0.0 release establishes the baseline. Pre-release APIs can change before then. Throughout 3.x, preserve source compatibility and binary compatibility where applicable, including the shared types exposed by stable signatures.
 
 Check both sides of the contract. An existing plugin must still be able to call TitleManager, and an existing extension must still work when TitleManager calls it. For example, adding a new animation feature must not require every existing provider to implement a new method.
 
 Preserve the behaviour of valid configurations, animations and expressions from stable 3.x releases. A new interpretation that would change an existing design needs an explicit opt-in or migration.
 
-Automate compatibility checks against released versions. Compare the public API and binary signatures, run previously compiled Java and Kotlin integrations against the packaged plugin, and recompile their original sources. Exercise existing extensions against the new engine. Replay configuration and behaviour fixtures and compare equivalent presentation results across targets.
+Automate compatibility checks against released versions. Compare the public API and binary signatures, run previously compiled Java and Kotlin integrations against the packaged plugin, and recompile their original sources. Compile and run archived TypeScript consumers against the new distribution. Exercise existing extensions against the new engine. Replay configuration and behaviour fixtures and compare equivalent presentation results across targets.

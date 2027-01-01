@@ -59,6 +59,7 @@ jobs:
       - name: Test release routing and simulated uploads offline
         run: |
           python3 -B .github/scripts/test_publishing.py
+          python3 -B .github/scripts/test_release_index.py
           python3 -B .github/scripts/test_spigot.py
           python3 -B .github/scripts/test_marketplaces.py
           python3 -B .github/scripts/test_listings.py
@@ -94,7 +95,7 @@ jobs:
         run: python3 scripts/contracts/check.py
 
       - name: Package verified outputs
-        run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :testing:hud-simulation:bundleHudViewer
+        run: ./gradlew buildDocsSite preparePluginReleaseJar prepareHudDesigner :apps:bukkit-plugin:bundleConfigurationSchemas
 
       - name: Preview the packaged JAR and stable release notes without publishing
         run: |
@@ -112,16 +113,14 @@ jobs:
       - name: Check offline YAML completion against the packaged release
         run: node website/scripts/schema-package.test.mjs "build/distributions/titlemanager-schemas-${TITLEMANAGER_RELEASE_TAG}.zip"
 
-      - name: Replay and export from the distributed Viewer
-        run: scripts/test-hud-viewer.sh build/distributions/titlemanager-viewer-*.zip
-
-      - name: Capture the five homepage examples for marketplace listings
+      - name: Capture the shipped Showcase and five homepage examples for marketplace listings
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           (cd website && bun run build && ./node_modules/.bin/playwright install chromium --only-shell)
+          bun website/verify-showcase.ts build/listing-preview/skyhaven
           NODE_PATH="$PWD/website/node_modules" node scripts/capture-listings.cjs build/listing-preview
           python3 -B .github/scripts/listings.py build/listing-preview
 
@@ -158,7 +157,7 @@ jobs:
         working-directory: candidate
         run: |
           paths=$(git diff --no-renames --name-only "$BASE" HEAD -- . \
-            ':(exclude)docs/**' ':(exclude)apps/web-viewer/**' ':(exclude)testing/load-test/**' ':(exclude).agents/**' \
+            ':(exclude)docs/**' ':(exclude)testing/load-test/**' ':(exclude).agents/**' \
             ':(exclude,glob)*.md' ':(exclude)animation-gifs/**')
           if [[ -n "$paths" ]]; then
             echo "measure=true" >> "$GITHUB_OUTPUT"

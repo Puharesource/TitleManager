@@ -22,6 +22,7 @@ kotlin {
     js { nodejs() }
 
     sourceSets.commonMain.dependencies {
+        api(project(":minecraft:annotations"))
         api(project(":engine:text"))
     }
     sourceSets.commonTest.dependencies {

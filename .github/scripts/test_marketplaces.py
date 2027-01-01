@@ -261,6 +261,37 @@ class MarketplaceTest(unittest.TestCase):
         }
         return sites.publish(site, self.tag, env)
 
+    def test_catalogs_do_not_combine_spigot_and_paper_ranges(self):
+        release = sites.read_release("v3.0.0", preview=True)
+        self.assertEqual(len(release.versions), 39)
+        self.assertEqual(release.versions[:3], ["1.13.1", "1.14", "1.14.1"])
+        self.assertEqual(release.versions[-1], "26.3")
+        self.assertNotIn("1.21.2", release.versions)
+        self.assertNotIn("26.1", release.versions)
+        catalog = {v: v for v in release.versions + ["1.8", "1.17.1", "1.21.2"]}
+        payload = sites.metadata("modrinth", "project", release, catalog)
+        data = json.loads(payload["data"])
+        self.assertEqual(data["loaders"], ["paper"])
+        self.assertEqual(data["game_versions"], release.versions)
+
+    def test_only_maintained_paths_reach_marketplace_catalogs(self):
+        properties = "titleManagerSupportedMinecraftVersions=1.8-1.9"
+        guide = (
+            "## Minecraft compatibility\n"
+            "| Server versions | Support |\n| --- | --- |\n"
+            "| 1.8, 1.9 | Full |\n| 1.8.1 | Partial |\n| 1.8.2 | Unsupported |\n"
+        )
+        self.assertEqual(sites.supported(properties, guide), ["1.8", "1.8.1", "1.9"])
+        for bad in ("Unclassified", "Support level"):
+            with self.assertRaises(SystemExit):
+                sites.supported(properties, guide.replace(" Support |", f" {bad} |"))
+        legacy = (
+            "## Minecraft compatibility\n"
+            "| Server versions | Player list | Actionbar | Colour |\n"
+            "| --- | --- | --- | --- |\n| 1.8, 1.9 | yes | yes | legacy |\n"
+        )
+        self.assertEqual(sites.supported(properties, legacy), ["1.8", "1.9"])
+
     def test_disabled_sites_require_no_credentials_or_requests(self):
         for site in sites.PROJECTS:
             disabled = {"ENABLED": "false"}
@@ -291,6 +322,14 @@ class MarketplaceTest(unittest.TestCase):
             hangar = self.uploads[-4][2]
             self.assertEqual(hangar["channel"], channel.capitalize())
             self.assertEqual(hangar["description"], NOTES)
+            self.assertEqual(hangar["files"], [{"platforms": ["PAPER"]}])
+            self.assertEqual(
+                {
+                    dep["name"]: dep["required"]
+                    for dep in hangar["pluginDependencies"]["PAPER"]
+                },
+                {"PlaceholderAPI": False, "Vault": False},
+            )
             self.assertEqual(
                 hangar["platformDependencies"], {"PAPER": ["1.8", "1.8.8"]}
             )
@@ -339,6 +378,10 @@ class MarketplaceTest(unittest.TestCase):
         self.jar = b"corrupt"
         with self.assertRaises(SystemExit):
             self.publish("curseforge")
+        for corrupt in (b"corrupt", bytes(10_000_001)):
+            self.jar = corrupt
+            with self.assertRaises(SystemExit):
+                self.publish("hangar")
         self.assertTrue(all(isinstance(url, str) for url in self.calls))
 
     def test_no_catalog_intersection_or_unapproved_draft(self):

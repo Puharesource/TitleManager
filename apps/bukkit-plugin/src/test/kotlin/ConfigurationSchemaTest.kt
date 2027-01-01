@@ -35,6 +35,47 @@ class ConfigurationSchemaTest {
     private fun schema(file: String): JsonNode = mapper.readTree(output.resolve(file.removeSuffix(".yml") + ".schema.json").readText())
 
     @Test
+    fun `editor and plugin agree on HUD clocks and mutually exclusive aliases`() {
+        for (file in listOf("sidebar.yml", "player-list.yml", "actionbar.yml", "boss-bars.yml")) {
+            assertAgreement(
+                file,
+                "updateInterval: 50ms" to true,
+                "updateInterval: 20" to true,
+                "updateInterval: 0" to false,
+                "updateInterval: 2t\nupdateIntervalMilliseconds: 100" to false,
+            )
+        }
+        for (file in listOf("welcome-title.yml", "welcome-actionbar.yml")) {
+            assertAgreement(
+                file,
+                "delay: 1.5s\nfirstJoin: {delayMilliseconds: 20}" to true,
+                "worlds: {hub: {delay: 20}}" to true,
+                "firstJoin: {delay: 0, delayMilliseconds: 0}" to false,
+            )
+        }
+        assertAgreement("actionbar.yml", "worlds: {hub: {updateInterval: 1t, updateIntervalMilliseconds: null}}" to false)
+        assertAgreement("welcome-title.yml", "fadeIn: 20t\nstay: 40t\nfadeOut: 20" to true)
+    }
+
+    @Test
+    fun `global schema identifies the format independently of release metadata`() {
+        val document = schema("config.yml")
+        assertContains(document.at("/properties/configVersion/description").asString(), "release")
+        assertEquals(listOf("schemaVersion"), document.path("required").values().map { it.asString() })
+        assertAgreement(
+            "config.yml",
+            "schemaVersion: 1\nconfigVersion: 42" to true,
+            "schemaVersion: 1\nmode: api-only\ngeneral: {updateTrack: snapshot}" to true,
+            "schemaVersion: 2" to false,
+            "schemaVersion: 1\nmode: auto" to false,
+            "schemaVersion: 1\ngeneral: {updateTrack: nightly}" to false,
+            "schemaVersion: 1\nformatting: {textFormat: html}" to false,
+            "schemaVersion: 1\nintegrations: {usingBungeeCord: false}" to false,
+        )
+        assertAgreement("placeholders.yml", "aliases: {brand: Lobby}" to true, "locale: en-US" to false)
+    }
+
+    @Test
     fun `text format completion and nested settings match the plugin`() {
         val file = "advanced.yml"
         val document = schema(file)

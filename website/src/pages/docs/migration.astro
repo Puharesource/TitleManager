@@ -12,10 +12,17 @@ import Code from "../../components/Code.astro"
       On startup, TitleManager 3.x reads <code>plugins/TitleManager/config.yml</code> and converts
       the 2.x settings into separate files for each feature.
     </p>
+    <p>
+      Leave the 2.x file unmarked. A <code>config.yml</code> with <code>schemaVersion: 1</code>
+      already uses the <a href="/reference/config/">modern global format</a>. The older
+      <code>configVersion</code> records release metadata.
+    </p>
     <h2>Check for unsupported features</h2>
     <p>
-      In addition to the <a href="/reference/compatibility/">Minecraft and Java requirements</a>,
-      two legacy features can prevent TitleManager from starting.
+      Check the <a href="/reference/compatibility/">Minecraft and Java requirements</a> and review
+      these migration warnings before you upgrade. A partial adapter can lose the Player list,
+      Actionbar or custom Title timing. The v2 API is incompatible with 3.x. Install rebuilt
+      integrations using the <a href="/developers/bukkit-service/">Bukkit service</a>.
     </p>
     <ul class="list-disc pl-5">
       <li>
@@ -23,46 +30,93 @@ import Code from "../../components/Code.astro"
         in <code>config.yml</code>.
       </li>
       <li>
-        Move legacy scripts out of <code>plugins/TitleManager/scripts/</code>. TitleManager rejects
-        configurations that still contain script files there.
+        TitleManager warns about files in <code>scripts/</code> and leaves them untouched. Scripts
+        never run. Replace unresolved calls at the reported locations with supported animations.
+      </li>
+      <li>
+        Review customised and unsupported 2.x command responses under <code>messages</code> in your
+        backup. Commands use the bundled translations independently of date and number formats.
+      </li>
+      <li>
+        TitleManager ignores the retired <code>databaseConnectionString</code> in
+        <code>advanced.yml</code> and the CombatLogX setting. It no longer generates
+        <code>integrations.yml</code>. If that file and <code>hooks.yml</code> both contain
+        settings, resolve the conflict first.
       </li>
     </ul>
+    <p>
+      <a href="/docs/commands/#permission-migration">Review the 2.x to 3.x permission table</a>
+      before granting access. Existing grants stay in place. Players can toggle displays by default
+      unless denied. Both Actionbar permissions now include clearing messages. Replacing the old
+      <code>abroadcast</code> grant can allow clearing the foreground Actionbar for everyone.
+    </p>
     <h2>Run the conversion</h2>
     <ol>
       <li>
-        Leave <code>config.yml</code> in place. Replace the 2.x plugin JAR with the{" "}
+        Stop the server and back up the entire data directory and old JAR. Validate a copy with{" "}
+        <code>java -jar TitleManager.jar ./candidate</code>. Leave <code>config.yml</code> and{" "}
+        <code>playerinfo.sqlite</code> in place. Replace the 2.x plugin JAR with the{" "}
         <a href="/docs/install/">3.x JAR</a> and restart the server.
       </li>
       <li>
-        Run <Code inline lang="titlemanager" source="/tm diagnostics" /> and check for configuration
-        errors.
+        Run <Code inline lang="titlemanager" source="/tm diagnostics" /> and confirm normal mode,
+        active SQLite and no validation errors. Review import warnings and check the selected
+        displays.
+      </li>
+      <li>
+        Compare a returning player’s hidden Sidebar with a new player’s defaults. Change a choice
+        with <Code inline lang="titlemanager" source="/tm toggle sidebar" /> and verify it after a
+        clean restart. In a modern <code>config.yml</code>, review
+        <code>general.checkForUpdates</code>. The optional <code>general.updateTrack</code>
+        defaults to stable. Retained split layouts use <code>checkForUpdates</code> in
+        <code>advanced.yml</code> and always follow stable releases.
       </li>
     </ol>
     <p>
-      The converter only writes to missing or empty files. If a feature file already contains
+      TitleManager saves <code>config.yml.legacy-backup</code> before writing feature files. It
+      replaces <code>config.yml</code> last, preserving legacy formatting, locale, date and number
+      formats and update settings. It keeps split settings when a version change would affect
+      existing switches or world layouts.
+    </p>
+    <p>
+      Check for the imported preferences in <code>data/titlemanager.sqlite</code> and the original
+      database backup in <code>data/backups/playerinfo.sqlite</code>. If storage fails, stop the
+      server, resolve the reported problem and restart with the inputs intact. Completed imports are
+      skipped. Verify a new save after repairing a failed write.
+    </p>
+    <p>
+      Invalid settings on first start can leave displays off in safe mode. Fix the reported file and
+      line, run <Code inline lang="titlemanager" source="/tm reload" /> and check diagnostics. A
+      failed reload keeps working settings. To roll back, stop the server, set aside the upgraded
+      directory and restore the old JAR, integrations and entire matching data directory together.
+    </p>
+    <p>
+      The converter fills missing or empty feature files. If a feature file already contains
       settings, TitleManager keeps them. Apply any changes for that feature directly in its{" "}
       <a href="/reference/">configuration file</a>. Check for <code>scoreboard.yml</code>,
-      <code>announcer.yml</code> and <code>hooks.yml</code> before adding a new file. The plugin
-      reads these names in place and reports a conflict if both names contain settings.
+      <code>announcer.yml</code> and <code>placeholder.yml</code> before adding a new file. The
+      plugin reads these names in place and reports a conflict if both names contain settings.
     </p>
   </div>
   <div>
     <h2>Where settings move</h2>
     <dl>
       <dt>
-        <a href="/reference/welcome-title/">welcome-title.yml</a> and{" "}
-        <a href="/reference/welcome-actionbar/">welcome-actionbar.yml</a>
+        <a href="/reference/welcome/">welcome.yml</a>
       </dt>
       <dd class="ml-0 mb-5 text-muted">
-        The converter separates the welcome Title and Actionbar. A nonempty{" "}
-        <a href="/reference/welcome/">welcome.yml</a> takes priority over both files.
+        The Title and Actionbar keep their individual delays in server ticks, including on first
+        visits. An existing unified Welcome takes priority. If you have a split Welcome, the
+        importer only fills the missing half.
       </dd>
       <dt>
         <a href="/reference/sidebar/">sidebar.yml</a>
       </dt>
       <dd class="ml-0 mb-5 text-muted">
-        The first 15 lines of <code>scoreboard.lines</code> become the Sidebar{" "}
-        <a href="/docs/sidebar/#example-sidebar-content">content in legacy line order</a>.
+        TitleManager imports the first 15 entries from 2.3.6 <code>scoreboard.lines</code> into{" "}
+        <a href="/docs/sidebar/">Sidebar rows</a> from top to bottom. It keeps blank and repeated
+        rows, visible scores and disabled worlds. A warning reports any extra lines left in the
+        backup. Existing 3.x <code>content</code> blocks still start at the bottom.
       </dd>
       <dt>
         <a href="/reference/player-list/">player-list.yml</a>
@@ -75,8 +129,10 @@ import Code from "../../components/Code.astro"
         <a href="/reference/announcements/">announcements.yml</a>
       </dt>
       <dd class="ml-0 text-muted">
-        Entries under <code>announcer.announcements</code> retain their names and intervals as{" "}
-        <a href="/docs/announcements/#example-announcements-legacy">legacy rotations</a>.
+        Each 2.3.6 rotation becomes a named schedule. Its messages preserve the pairing of Titles
+        and Actionbars. Intervals still count elapsed seconds, even when the server slows down. A
+        pre-release 3.x <code>announcer.yml</code> counts 20 server ticks per second until you
+        explicitly convert its legacy lists to elapsed schedules.
       </dd>
     </dl>
   </div>

@@ -5,7 +5,6 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import org.bukkit.craftbukkit.v1_20_R3.directPaper
 import java.io.File
 import java.util.ServiceLoader
@@ -18,11 +17,10 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         val inputs = simulation.dataDirectory
         inputs?.copyInputsTo(dataFolder)
         val advanced = dataFolder.resolve("advanced.yml")
-        if (!advanced.exists()) advanced.writeText("usingConfig: false\n")
+        if (!advanced.exists() && !dataFolder.resolve("config.yml").exists()) advanced.writeText("usingConfig: false\n")
         observeWork()
         super.onEnable()
         configurationFailure?.let { throw it }
-        simulation.integrations.sendLobbyCount()
         if (inputs != null) dataFolder.copyInputsTo(inputs)
     }
 
@@ -65,7 +63,13 @@ open class SimulatedPlugin : TitleManagerPlugin() {
 
     override fun serverClock() = simulation.timeSource
 
-    override fun createUpdateClient() = UpdateClient { "" }
+    // Use the real opt-out without touching any shared settings outside this Scenario.
+    override fun sharedMetricsConfiguration() = dataFolder.resolve("bStats/config.yml").apply {
+        parentFile.mkdirs()
+        writeText("enabled: false")
+    }.toPath()
+
+    override fun createUpdateClient() = simulation.integrations.updateClient
 
     override fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this, simulation.integrations::expand)
 

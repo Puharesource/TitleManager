@@ -6,6 +6,8 @@ import dev.tarkan.titlemanager.animation.PlaybackClock
 import dev.tarkan.titlemanager.bukkit.concurrency.HudDeadlines
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
+import dev.tarkan.titlemanager.bukkit.integration.legacyAnimation
+import dev.tarkan.titlemanager.bukkit.integration.restoreInsertions
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
@@ -30,7 +32,7 @@ internal class SharedAnimationFrames(
 
         // Compile outside the map lock. Only the first reader does the work.
         val prepared by lazy {
-            PersistentAnimation(parser.parseAnimation(line)) { count ->
+            PersistentAnimation(parser.legacyAnimation(line)) { count ->
                 plugin.hudObserver?.let { observer -> repeat(count) { observer.frame() } }
             }
         }
@@ -90,7 +92,7 @@ internal class SharedAnimationFrames(
 
         fun render(frame: String): String = rendered.computeIfAbsent(frame) {
             plugin.hudObserver?.render()
-            plugin.hudFormatting.adapt(it.color())
+            plugin.hudFormatting.adapt(it.color().restoreInsertions())
         }
     }
 }

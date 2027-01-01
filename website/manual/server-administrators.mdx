@@ -18,7 +18,7 @@ To create a HUD or change one setting with a chat assistant, start with [Configu
 
 TitleManager uses split YAML files instead of a single `config.yml` file:
 
-- `advanced.yml` for global behavior, update checks, duplicate-packet prevention, and storage settings.
+- `config.yml` for global settings and optional [update notifications](/manual/configuration/#update-notifications).
 - `player-list.yml` for <kbd>TAB</kbd> header and footer text.
 - `welcome.yml` for joins and world changes. Existing installations can keep `welcome-title.yml` and `welcome-actionbar.yml`.
 - `actionbar.yml` for an optional Background Actionbar with per-world settings.
@@ -26,7 +26,6 @@ TitleManager uses split YAML files instead of a single `config.yml` file:
 - `sidebar.yml` for sidebar content.
 - `gradients.yml` for [named gradients](/manual/configuration/#gradientsyml) used by `${cycle}`, `${gradient}`, and `${cgradient}`.
 - `announcements.yml` for reusable Announcements with Titles, Actionbars, Boss bars and chat.
-- `integrations.yml` for optional integration behavior.
 - [`countdowns.yml`](/manual/configuration/#countdownsyml) for server-wide timers and deadlines.
 
 Back up affected files before editing. Run [`/tm reload`](/manual/reload-command/) after saving and check `/tm diagnostics` before testing in game.

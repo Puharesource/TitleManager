@@ -2,16 +2,19 @@
 
 Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.
 Keep existing filenames when editing an installation. Fresh installs use the first name in each pair.
+- `placeholders.yml` or `placeholder.yml`
 - `sidebar.yml` or `scoreboard.yml`
 - `announcements.yml` or `announcer.yml`
-- `integrations.yml` or `hooks.yml`
 
 Use just one populated file per pair. If both contain settings, validation reports both names.
 If neither contains settings, TitleManager checks for 2.x migration before creating defaults.
-Renaming alone preserves row order, timing and integration settings.
+Renaming alone preserves row order and timing.
 
 A star represents a map key such as a world name. Int and Long are whole numbers.
-Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on upgrades to keep `legacy`.
+Fresh installs use `schemaVersion: 1` in `config.yml`. The older `configVersion` records release metadata.
+An unmarked `config.yml` is a 2.x migration source. Back up the folder before conversion.
+Set `formatting.textFormat` in `config.yml`. The default is `minimessage`. An older `advanced.yml` defaults to `legacy`.
+Keep aliases, named formats and refresh overrides in `placeholders.yml`. Older `placeholder.yml` also accepts global date and number settings.
 Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.
 For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep animation arguments unchanged.
 
@@ -30,6 +33,84 @@ and [styles](../examples/rich-text/styles.yml). Include [status](../examples/ric
 [rank](../examples/rich-text/animations/rank.txt) and [event](../examples/rich-text/animations/event.txt) under `animations/`.
 Compare Alice and Bob before and after conversion. At tick 22, each sees their name in white and a gold exclamation mark on the Actionbar.
 
+## `config.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `schemaVersion` | Int | — | yes |
+| `configVersion` | Int | — | no |
+| `mode` | InstalledMode | — | no |
+| `general` | object | — | no |
+| `general.debug` | Boolean | — | no |
+| `general.checkForUpdates` | Boolean | — | no |
+| `general.updateTrack` | ReleaseTrack | — | no |
+| `formatting` | object | — | no |
+| `formatting.textFormat` | TextFormat | — | no |
+| `formatting.locale` | String | — | no |
+| `formatting.dateFormat` | String | — | no |
+| `formatting.numberFormat` | object | — | no |
+| `formatting.numberFormat.enabled` | Boolean | — | no |
+| `formatting.numberFormat.format` | String | — | no |
+| `formatting.fontFallbacks` | map of object | — | no |
+| `formatting.fontFallbacks.*.font` | String | — | no |
+| `formatting.fontFallbacks.*.text` | String | — | no |
+| `formatting.fontFallbacks.*.packId` | String | — | no |
+| `integrations` | object | — | no |
+| `integrations.bungeeCord` | Boolean | — | no |
+
+```yaml
+schemaVersion: 1
+mode: standard
+
+general:
+  debug: false
+  checkForUpdates: false
+  updateTrack: stable
+
+formatting:
+  textFormat: minimessage
+  locale: en-US
+  dateFormat: "HH:mm"
+  numberFormat:
+    enabled: true
+    format: "#,###.##"
+
+integrations:
+  bungeeCord: false
+```
+
+## `placeholders.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `aliases` | map of String | — | no |
+| `formats` | map of object | — | no |
+| `formats.*.pattern` | String | — | yes |
+| `formats.*.prefix` | String | — | no |
+| `formats.*.suffix` | String | — | no |
+| `refreshIntervalsMilliseconds` | map of Long | — | no |
+| `refreshIntervals` | map of String | — | no |
+
+```yaml
+# Use %{server-label} in any message. Formats apply to numbers.
+aliases:
+  server-label: Skyhaven
+formats:
+  whole: {pattern: "#,##0"}
+# Example override for a provider you use: {'%{papi:luckperms_prefix}': 5s}
+refreshIntervals: {}
+```
+
+When you omit keys from an existing file, the plugin uses these values.
+
+```text
+aliases: {}
+formats: {}
+refreshIntervals: {}
+```
+
+Older installations can keep the following split settings. Keep global options in one place.
+
 ## `advanced.yml`
 
 | Key | Type | Unit | Required |
@@ -39,7 +120,6 @@ Compare Alice and Bob before and after conversion. At tick 22, each sees their n
 | `usingConfig` | Boolean | — | no |
 | `usingBungeeCord` | Boolean | — | no |
 | `checkForUpdates` | Boolean | — | no |
-| `databaseConnectionString` | String | — | no |
 | `textFormat` | TextFormat | — | no |
 | `fontFallbacks` | map of object | — | no |
 | `fontFallbacks.*.font` | String | — | no |
@@ -52,7 +132,6 @@ debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-databaseConnectionString: "username"
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
@@ -63,7 +142,6 @@ debug: false
 usingConfig: true
 usingBungeeCord: false
 checkForUpdates: false
-databaseConnectionString: ""
 textFormat: "legacy"
 fontFallbacks: {}
 ```
@@ -83,7 +161,7 @@ In styles.yml use `shadow: {color: '#663300', opacity: 0.8}`, `shadow: false` or
 
 Try a pulsing Sidebar with [settings](../examples/shadows/advanced.yml), [styles](../examples/shadows/styles.yml),
 [rows](../examples/shadows/sidebar.yml) and two files under `animations/`, [warning](../examples/shadows/animations/warning.txt)
-and [recipient](../examples/shadows/animations/recipient.txt). Import the ZIP as Fresh in the Viewer.
+and [recipient](../examples/shadows/animations/recipient.txt). Use these files as the Scenario design directory.
 On 1.21.4 the red shadows pulse every ten ticks while the gradient and dot stay fixed. At tick 44 the
 warning and name lose their shadows. At tick 54 the warning inherits black and the name returns to the client default.
 Replay on 1.21.3 to check the text and colours. Overrides need a compatible adapter and server and client versions
@@ -104,7 +182,7 @@ live placeholder values and resource pack contents in game.
 
 ### Named styles
 
-Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.
+New standard installations include `styles.yml` and `icons.yml`. In MiniMessage or mixed mode use the same style in several displays.
 For example, set `title: '<style:heading>Online</style>'` in sidebar.yml and `header: '<style:heading>Hi <green>%{name}</green>!</style>'` in player-list.yml.
 Change the heading color and run `/tm reload` to update both displays. Legacy fields stay unchanged.
 Use case-sensitive names with letters, digits, dots, underscores or hyphens. Omitted properties inherit.
@@ -117,96 +195,76 @@ styles:
   server-logo: {font: myserver:logo, fallback: {font: minecraft:default, text: My Server}}
 ```
 
+### HUD timing
+
+Set `refreshIntervals` in `placeholders.yml` with quoted keys like `%{papi:luckperms_prefix}`, `%{balance}` or `%{group}` before transformations.
+Use `5s` for elapsed time or `100t` for ticks. Keep legacy `refreshIntervalsMilliseconds` in milliseconds and use one map per file.
+Review `--placeholders=preview` before using `--placeholders=apply` to back up and convert raw requests and old overrides.
+Use `updateInterval: 50ms` for the Player list, Sidebar, Actionbar and Boss bars. Omit `updateIntervalMilliseconds` in the same layout.
+Split Welcomes accept `delay: 1.5s` or `delayMilliseconds: 1500`. Use one spelling per root, first join or world.
+Bare whole numbers on the new keys count server ticks. At 10 TPS, `delay: 20` takes two seconds. Use `delay: 1s` for elapsed time.
+Title phases count client ticks. Use `fadeIn: 20t`, `stay: 40t` and `fadeOut: 20t`. Keep file and inline animation markers like `[20]` unchanged.
+
 ## `player-list.yml`
 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `header` | String | — | no |
 | `footer` | String | — | no |
 | `textFormat` | TextFormat | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.updateInterval` | String | ticks or elapsed | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.header` | String | — | no |
 | `worlds.*.footer` | String | — | no |
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                     Player list                      | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Toggles this feature.
 enabled: true
+updateInterval: 50ms
 
-# Minimum delay between animated player-list updates in milliseconds.
-updateIntervalMilliseconds: 50
-
-# Sets the header of the player list.
-header: |-
-
-  ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-  <reset>
-
-# Sets the footer of the player list.
-footer: |-
-
-  <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
-  <gray>Server time: <aqua>%{server-time}</aqua></gray>
-
-
-  ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
-
-############################################################
-# +------------------------------------------------------+ #
-# |             World specific configuration             | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Each key under "worlds" is the name of the world that you want to the specific header/footer in.
-# Setting enabled to false, will disable the header and footer in the given world.
-# Otherwise, the configuration is the exact same as before, just specific to the world you're configuring.
-worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    header: |-
-
-      ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      <reset>
-
-    footer: |-
-
-      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
-      <gray>Server time: <aqua>%{server-time}</aqua></gray>
-
-
-      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
+# Try ${left-to-right} or ${right-to-left} from animations/ as a divider.
+# The glacier gradient in gradients.yml moves one step every 200 ms.
+header: "${cgradient:[0;200;0][glacier]<bold>Skyhaven</bold>}"
+# Count only players this viewer can see. The clock uses config.yml's dateFormat.
+footer: "<gray>Online  <aqua>%{safe-online}</aqua>   <dark_gray>•</dark_gray>   Time  <white>%{server-time}</white></gray>"
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 header: "\n${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n"
-footer: "\n&7World time: &b%{12h-world-time}\n&7Server time: &b%{server-time}\n\n\
-  ${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}"
+footer: "\n<gray>World time: <aqua>%{12h-world-time}</aqua></gray>\n<gray>Server time:\
+  \ <aqua>%{server-time}</aqua></gray>\n\n${right-to-left} <gray><aqua>%{safe-online}</aqua>/<aqua>%{max}</aqua>\
+  \ Online Players</gray> ${left-to-right}"
 textFormat: null
-worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    header: "\n${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}\n"
-    footer: "\n&7World time: &b%{12h-world-time}\n&7Server time: &b%{server-time}\n\
-      \n${right-to-left} &b%{online}&7/&b%{max} &7Online Players ${left-to-right}"
+worlds: {}
 ```
 
-Player list worlds replace the full layout. Set both fields and the interval in each world. Use `worlds: {}` for the same list everywhere.
-For example, `worlds: {shop: {header: 'Shop', footer: '%{online}', updateIntervalMilliseconds: 100}}` selects a 100 ms interval.
+### Override a Player list header
+
+With `schemaVersion: 1` in `config.yml`, the shop keeps the main footer and interval. The arena clears its footer.
+The quiet world hides both fields. Omit `worlds` to use the main settings everywhere, including the Nether.
+
+```yaml
+header: Lobby
+footer: Info
+updateInterval: 500ms
+worlds:
+  shop: {header: Shop}
+  arena: {footer: ''}
+  quiet: {enabled: false}
+```
+
+In older installations each world replaces the whole list. Omitting `worlds` adds a Nether layout. Use `worlds: {}` to remove it.
+Before switching to versioned global settings, record each world's effective header, footer, enabled state and interval explicitly.
+Include the Nether if used. Check the same worlds after restart.
+
 Missing animations in enabled Player lists and Actionbars or named Actionbar messages block activation. Restore the named file and reload.
 
 ## `placeholder.yml`
@@ -224,6 +282,7 @@ Missing animations in enabled Player lists and Actionbars or named Actionbar mes
 | `formats.*.prefix` | String | — | no |
 | `formats.*.suffix` | String | — | no |
 | `refreshIntervalsMilliseconds` | map of Long | — | no |
+| `refreshIntervals` | map of String | — | no |
 
 ```yaml
 locale: "en-US"
@@ -372,28 +431,27 @@ formats: {}
 | `worlds.*.onEnter.variants.*.weight` | Double | — | no |
 
 ```yaml
+# The same greeting runs on first visits and return visits.
+textFormat: minimessage
 enabled: true
 delay: 1s
-timings: {fadeIn: 20t, stay: 40t, fadeOut: 20t}
+timings: {fadeIn: 8t, stay: 32t, fadeOut: 10t}
 variants:
   greeting:
-    title: "Welcome to My Server"
-    subtitle: "Hope you enjoy your stay"
-    actionbar: "Welcome to My Server"
+    title: "${shine:[0;3;0][0;9;0][0;20;0][&b;&f]<bold>Skyhaven</bold>}"
+    subtitle: "<white>Welcome, <yellow>%{name}</yellow>!</white>"
+    actionbar: {delay: 72t, text: "<gray>Press <aqua>Tab</aqua> for the player list</gray>"}
+
+# A world greeting replaces the main greeting on entry.
 worlds:
-  world_nether:
-    title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
-    subtitle: "<red>Hope you enjoy your stay</red>"
-    onJoin:
-      actionbar: "Welcome to My Server"
   world_the_end:
-    title: "<dark_purple>Welcome to the End!</dark_purple>"
-    subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    actionbar: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
+    title: "<light_purple><bold>The End</bold></light_purple>"
+    subtitle: "<white>Watch your step, <yellow>%{name}</yellow>!</white>"
+    actionbar: {delay: 72t, text: "<gray>Keep an eye on the sky</gray>"}
 ```
 
 A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.
-Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.
+Preview an explicit conversion with `--welcome=preview` and compare simulated visits before `--welcome=apply`.
 Both split and unified Welcomes wait for the configured delay before starting animations and native Actionbars.
 A static Title with zero fades loses the split renderer's extra 20 ticks of stay. Check its end time too.
 Use `actionbarTextFormat` to keep a different text format for the inline Actionbar.
@@ -406,7 +464,7 @@ The default `avoidRepeats: true` removes the last choice when another is eligibl
 and trigger a warning. Set `avoidRepeats: false` for proportional draws. One eligible ID can always repeat.
 
 For the variants example include [Boss bars](../examples/welcome/variants/boss-bars.yml) alongside `welcome.yml`.
-A first visit shows the introduction after 1s. Minecraft 1.8 skips the Boss bar. In the Viewer force `greeting`
+A first visit shows the introduction after 1s. Minecraft 1.8 skips the Boss bar. Set `welcomeVariant` to `greeting` in the Scenario
 for the returning player to check the Title at 1s and the Actionbar from 5s to 10s. Clear the ID and replay
 with a fixed seed to compare all visits. An unavailable override suppresses the greeting for that context.
 Disconnecting, changing worlds or reloading cancels pending parts. Only the first delivery advances history,
@@ -422,94 +480,97 @@ Use `enabled: false` to silence a context without fallback.
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `delay` | String | ticks or elapsed | no |
 | `delayMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `subtitle` | String | — | no |
-| `fadeIn` | Int | ticks | no |
-| `stay` | Int | ticks | no |
-| `fadeOut` | Int | ticks | no |
+| `fadeIn` | String | client ticks | no |
+| `stay` | String | client ticks | no |
+| `fadeOut` | String | client ticks | no |
 | `textFormat` | TextFormat | — | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
+| `firstJoin.delay` | String | ticks or elapsed | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
 | `firstJoin.title` | String | — | no |
 | `firstJoin.subtitle` | String | — | no |
-| `firstJoin.fadeIn` | Int | ticks | no |
-| `firstJoin.stay` | Int | ticks | no |
-| `firstJoin.fadeOut` | Int | ticks | no |
+| `firstJoin.fadeIn` | String | client ticks | no |
+| `firstJoin.stay` | String | client ticks | no |
+| `firstJoin.fadeOut` | String | client ticks | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.delay` | String | ticks or elapsed | no |
 | `worlds.*.delayMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
 | `worlds.*.subtitle` | String | — | no |
-| `worlds.*.fadeIn` | Int | ticks | no |
-| `worlds.*.stay` | Int | ticks | no |
-| `worlds.*.fadeOut` | Int | ticks | no |
+| `worlds.*.fadeIn` | String | client ticks | no |
+| `worlds.*.stay` | String | client ticks | no |
+| `worlds.*.fadeOut` | String | client ticks | no |
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
-fadeIn: 20
-stay: 40
-fadeOut: 20
+fadeIn: 20t
+stay: 40t
+fadeOut: 20t
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: 20t
+  stay: 40t
+  fadeOut: 20t
 worlds:
   "world_nether":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
     subtitle: "<red>Hope you enjoy your stay</red>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "<dark_purple>Welcome to the End!</dark_purple>"
     subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 ```
 
 When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-delayMilliseconds: 1000
+delay: "1000ms"
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
-fadeIn: 20
-stay: 40
-fadeOut: 20
+fadeIn: "20t"
+stay: "40t"
+fadeOut: "20t"
 textFormat: null
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: "1000ms"
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: "20t"
+  stay: "40t"
+  fadeOut: "20t"
 worlds:
   "nether-world":
     enabled: true
-    delayMilliseconds: 1000
+    delay: "1000ms"
     title: "Welcome to My Server"
     subtitle: "Hope you enjoy your stay"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: "20t"
+    stay: "40t"
+    fadeOut: "20t"
 ```
 
 ## `actionbar.yml`
@@ -518,10 +579,12 @@ worlds:
 | --- | --- | --- | --- |
 | `textFormat` | TextFormat | — | no |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `text` | String | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.updateInterval` | String | ticks or elapsed | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.text` | String | — | no |
 | `worlds.*.animationMode` | ActionbarAnimationMode | — | no |
@@ -536,7 +599,7 @@ worlds:
 ```yaml
 # The background is independent of Welcome messages, commands and API sends.
 enabled: false
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
 # Worlds inherit omitted settings.
 worlds:
@@ -551,14 +614,14 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 textFormat: null
 enabled: false
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 text: "%{name} | %{ping}ms"
 worlds: {}
 animationMode: "loop"
 messages: {}
 ```
 
-The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.
+The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval.
 Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.
 A hidden background advances without sending frames. It returns with the current frame and fresh values.
 Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.
@@ -570,8 +633,8 @@ Use `/tm actionbar list`, `active Alice`, `clear Alice` or `clearall` to inspect
 
 Try the [background and reward](../examples/actionbar/actionbar.yml) with its [animation](../examples/actionbar/animations/status.txt),
 [delayed Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcements.yml).
-In the Viewer, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.
-Try **Environment → Suspend Actionbar output**. Deadlines still advance while output is suspended.
+In the Scenario, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.
+Set `actionbarSuspended` to true on a player step. Deadlines still advance while output is suspended.
 
 ## `boss-bars.yml`
 
@@ -579,6 +642,7 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | --- | --- | --- | --- |
 | `textFormat` | TextFormat | — | no |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `maxVisibleBars` | Int | — | no |
 | `bars` | map of object | — | no |
@@ -623,22 +687,23 @@ Try **Environment → Suspend Actionbar output**. Deadlines still advance while 
 | `bars.*.worlds.*.effects.fog` | Boolean | — | no |
 
 ```yaml
+# Enable persistent bars here. Start the others with /tm bossbar broadcast -bar=server-capacity or -bar=double-xp.
 enabled: false
 bars:
   server-info:
     type: persistent
     order: 30
-    text: "<aqua>Welcome to My Server,</aqua> <white>%{name}</white>"
+    text: "<aqua>Welcome to Skyhaven,</aqua> <white>%{name}</white>"
     color: blue
     style: solid
     progress: 100
   server-capacity:
     type: controlled
     order: 40
-    text: "${left-to-right} %{online}/%{max} online"
+    text: "${left-to-right} %{safe-online}/%{max} online"
     color: green
     style: segmented-10
-    progress: { current: "%{online}", max: "%{max}" }
+    progress: { current: "%{safe-online}", max: "%{max}" }
   double-xp:
     type: timed
     order: 20
@@ -653,18 +718,21 @@ When you omit keys from an existing file, the plugin uses these values.
 ```text
 textFormat: null
 enabled: false
-updateIntervalMilliseconds: 50
+updateInterval: "50ms"
 maxVisibleBars: null
 bars: {}
 ```
 
-Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.
+Set `enabled: true` in `boss-bars.yml` to start persistent bars and follow Countdowns automatically in standard mode.
+With `schemaVersion: 1` in `config.yml`, commands, integrations, Welcomes and Announcements can request timed or controlled bars even with automatic bars off.
+For example, use `/tm bb show Alice double-xp`. The bar's own switch, player preferences and server support still apply.
+Before migration, keep `usingConfig: true` in `advanced.yml` and `enabled: true` in `boss-bars.yml` for named requests.
 Start the animated capacity meter with `/tm bb bc -bar=server-capacity` and the ten-minute event with `/tm bb bc -bar=double-xp`.
 Use `/tm bb remove server-capacity` to end the meter. Verify live counts in game after offline validation.
-For a Viewer replay, zip the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),
+For a Replay, combine the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),
 [schedule](../examples/boss-bars/announcements.yml) and [Welcome](../examples/boss-bars/welcome-title.yml).
-Import as Fresh on 1.20.4. At tick 22 Race has 75% left. Choose **Environment → Show plugin Boss bar**.
-Quest stays at 50% when Race and fog disappear at tick 82. The Viewer indicates active music without playing audio.
+On 1.20.4, Race has 75% left at tick 22. Set `pluginBossBar` to true on a player step.
+Quest stays at 50% when Race and fog disappear at tick 82. Check sound effects in game.
 Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.
 By default, timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.
 Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.
@@ -687,33 +755,36 @@ Effects default to off. Minecraft 1.8 skips Boss bars. Fog and music are linked 
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `delay` | String | ticks or elapsed | no |
 | `delayMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `duration` | TitleManagerDuration | ticks or elapsed | no |
 | `textFormat` | TextFormat | — | no |
 | `firstJoin` | object | — | no |
 | `firstJoin.enabled` | Boolean | — | no |
+| `firstJoin.delay` | String | ticks or elapsed | no |
 | `firstJoin.delayMilliseconds` | Long | milliseconds | no |
 | `firstJoin.title` | String | — | no |
 | `firstJoin.duration` | TitleManagerDuration | ticks or elapsed | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.delay` | String | ticks or elapsed | no |
 | `worlds.*.delayMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
 | `worlds.*.duration` | TitleManagerDuration | ticks or elapsed | no |
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
 worlds:
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
@@ -721,19 +792,19 @@ When you omit keys from an existing file, the plugin uses these values.
 
 ```text
 enabled: true
-delayMilliseconds: 1000
+delay: "1000ms"
 title: "Welcome to My Server"
 duration: null
 textFormat: null
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: "1000ms"
   title: "Welcome to My Server"
   duration: null
 worlds:
   "nether-world":
     enabled: true
-    delayMilliseconds: 1000
+    delay: "1000ms"
     title: "Welcome to My Server"
     duration: null
 ```
@@ -745,7 +816,7 @@ Use `/tm actionbar bc -persistent Maintenance` to keep a message visible until c
 Timed and persistent commands loop by default. Add `-animationMode=hold` to keep the final frame.
 Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Legacy Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.
 Set `duration` separately at the root, under `firstJoin` or in a world. Omit it for native expiry.
-With `delayMilliseconds: 2000` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.
+With `delay: 2s` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.
 Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionbar toggle` and the background with `/tm actionbar toggle persistent`.
 
 ## `sidebar.yml`
@@ -753,6 +824,7 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 | Key | Type | Unit | Required |
 | --- | --- | --- | --- |
 | `enabled` | Boolean | — | no |
+| `updateInterval` | String | ticks or elapsed | no |
 | `updateIntervalMilliseconds` | Long | milliseconds | no |
 | `title` | String | — | no |
 | `content` | String | — | no |
@@ -769,6 +841,7 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 | `textFormat` | TextFormat | — | no |
 | `worlds` | map of object | — | no |
 | `worlds.*.enabled` | Boolean | — | no |
+| `worlds.*.updateInterval` | String | ticks or elapsed | no |
 | `worlds.*.updateIntervalMilliseconds` | Long | milliseconds | no |
 | `worlds.*.title` | String | — | no |
 | `worlds.*.content` | String | — | no |
@@ -783,32 +856,17 @@ Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionba
 | `worlds.*.inheritScoreStyle` | Boolean | — | no |
 
 ```yaml
-# The Sidebar appears on the right side of the screen.
 enabled: true
-updateIntervalMilliseconds: 50
-title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
+updateInterval: 50ms
+# Pause between passes so the heading rests while players read the rows.
+title: "${shine:[0;3;0][0;25;0][0;25;0][&b;&f]<bold>Status</bold>}"
 
-# Use up to 15 rows in reading order. An empty string reserves a blank row.
-# Older servers may still display the ordering numbers.
+# Values align on the right. Older servers show them beside each label.
 showScores: false
 rows:
-  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
-  - text: "<aqua>> </aqua><dark_aqua><bold>Player Name:</bold></dark_aqua>"
-  - "<aqua>%{name}</aqua>"
-  - ""
-  - "<aqua>> </aqua><dark_aqua><bold>Online:</bold></dark_aqua>"
-  - "<aqua>%{online} players</aqua>"
-  - ""
-  - "<aqua>> </aqua><dark_aqua><bold>Server Time:</bold></dark_aqua>"
-  - "<aqua>%{server-time}</aqua>"
-  - "${cycle:sunset}<strikethrough>----------------------------------</strikethrough>"
-
-# Worlds inherit the main Sidebar. A new rows list replaces the entire list.
-# worlds:
-#   world_nether:
-#     title: "<red>The Nether</red>"
-#   world_the_end:
-#     enabled: false
+  - {text: "<gray>Player</gray>", value: "<white>%{name}</white>"}
+  - {text: "<gray>Online</gray>", value: "<aqua>%{safe-online}</aqua>"}
+  - {text: "<gray>Time</gray>", value: "<white>%{server-time}</white>"}
 ```
 
 Use at most 15 rows, counting repeated and blank entries. Choose one layout per world.
@@ -817,6 +875,7 @@ The main Sidebar defaults to 50 milliseconds between updates.
 Write `rows` top first. A string is shorthand for `text`.
 `showScores` — Show ordering numbers where supported. Defaults to true for content and false for rows.
 Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.
+For example, `rows: [Top, '', Bottom]` reserves a blank line. Use `rows: []` to clear the list in one world.
 Legacy `content` starts at the bottom and replaces the whole layout per world.
 Omitting `worlds` keeps the legacy Nether override for `content` only.
 Applying a conversion saves the original as `sidebar.yml.backup` or `scoreboard.yml.backup`, adding a number if needed.
@@ -840,26 +899,16 @@ Removing `animations/route.txt` causes an `animation.missing` error because a Si
 | `gradients.*.colors` | list of String | — | yes |
 
 ```yaml
-############################################################
-# +------------------------------------------------------+ #
-# |                       Gradients                      | #
-# +------------------------------------------------------+ #
-############################################################
-
-# Use these names in ${cycle:aurora}, ${gradient:[aurora]Welcome} or ${cgradient:[aurora]Welcome}.
-
+# Use a name in ${cgradient:[glacier]Skyhaven} or ${cycle:glacier}.
 gradients:
+  glacier:
+    colorSpace: OKLCH
+    precision: 16
+    colors: ['#63ffde', '#68daff', '#a8a2ff']
+
   sunset:
-    # HSL and OKLCH take the shorter path around their hue circles.
-    # HSL Long and OKLCH Long take the longer path through more hues.
-    # Choose OKLCH for more even changes in perceived lightness.
     colorSpace: 'HSL'
-
-    # Number of samples for cycle and gradient. Higher values use more memory.
-    # cgradient uses the text length plus one instead.
     precision: 100
-
-    # Supply at least two colors. You can mix hex and OKLCH in any color space.
     colors:
       - '#833AB4'
       - '#FD1D1D'
@@ -910,6 +959,49 @@ gradients:
       - 'oklch(80% .3 160)'
 ```
 
+## `styles.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `styles` | map of object | — | yes |
+| `styles.*.color` | String | — | no |
+| `styles.*.font` | String | — | no |
+| `styles.*.bold` | Boolean | — | no |
+| `styles.*.italic` | Boolean | — | no |
+| `styles.*.underlined` | Boolean | — | no |
+| `styles.*.strikethrough` | Boolean | — | no |
+| `styles.*.obfuscated` | Boolean | — | no |
+| `styles.*.shadow` | false or object | — | no |
+| `styles.*.shadow.color` | String | — | yes |
+| `styles.*.shadow.opacity` | Double | — | no |
+| `styles.*.fallback` | object | — | no |
+| `styles.*.fallback.font` | String | — | no |
+| `styles.*.fallback.text` | String | — | no |
+| `styles.*.fallback.packId` | String | — | no |
+
+```yaml
+# Reuse a style in MiniMessage with <style:accent>News</style>.
+styles:
+  accent: {color: aqua, bold: true}
+  label: {color: gray}
+```
+
+## `icons.yml`
+
+| Key | Type | Unit | Required |
+| --- | --- | --- | --- |
+| `icons` | map of object | — | yes |
+| `icons.*.sprite` | String | — | no |
+| `icons.*.head` | String | — | no |
+| `icons.*.atlas` | String | — | no |
+| `icons.*.fallback` | String | — | no |
+
+```yaml
+# Use <icon:diamond> in MiniMessage. Older clients see the fallback text.
+icons:
+  diamond: {sprite: item/diamond, fallback: Diamond}
+```
+
 ## `announcements.yml`
 
 | Key | Type | Unit | Required |
@@ -919,9 +1011,9 @@ gradients:
 | `announcements` | map of object | — | no |
 | `announcements.*.interval` | Long | seconds | no |
 | `announcements.*.timings` | object | — | no |
-| `announcements.*.timings.fadeIn` | Int | ticks | no |
-| `announcements.*.timings.stay` | Int | ticks | no |
-| `announcements.*.timings.fadeOut` | Int | ticks | no |
+| `announcements.*.timings.fadeIn` | String | client ticks | no |
+| `announcements.*.timings.stay` | String | client ticks | no |
+| `announcements.*.timings.fadeOut` | String | client ticks | no |
 | `announcements.*.titles` | list of String | — | no |
 | `announcements.*.actionbar` | list of String | — | no |
 | `messages` | map of object | — | no |
@@ -961,13 +1053,13 @@ enabled: false
 
 messages:
   welcome:
-    title: "<green>This is the 1st title announcement</green>"
-    subtitle: "<green>This is the subtitle</green>"
-    actionbar: "<green>This is the 1st actionbar announcement</green>"
+    title: "<aqua><bold>Skyhaven</bold></aqua>"
+    subtitle: "<white>Welcome, %{name}!</white>"
+    actionbar: "<gray>Invite a friend to explore with you</gray>"
   reminder:
-    title: "<aqua>This is the 2nd title announcement</aqua>"
-    subtitle: "<aqua>This is the subtitle</aqua>"
-    actionbar: "<aqua>This is the 2nd actionbar announcement</aqua>"
+    title: "<yellow><bold>Build together</bold></yellow>"
+    subtitle: "<white>Respect other builds</white>"
+    actionbar: "<aqua>Leave a sign by your creations</aqua>"
 
 schedules:
   example:
@@ -1004,14 +1096,14 @@ Use `actionbar: {reference: reward, duration: 5s}` for a named message from `act
 Inline and named Actionbars accept the same lifetime, expiration and animation settings. Replacing an Actionbar leaves the Title running.
 Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.
 Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`.
-Enable Boss bars in `boss-bars.yml`. Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.
+Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.
 Override `text`, `color`, `style`, `progress` and `duration` locally. Omit duration for a controlled bar. A bar with `follow: true` requires an active Countdown and cannot have a duration.
 Global bars include late arrivals at current progress. Scoped sends keep their original audience. Minecraft 1.8 skips the bar and keeps supported displays.
 The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.
 Reload keeps the next activation and applies new text then. A changed interval starts over. A new schedule uses its initial delay.
 Removing a schedule drops pending sends and lets visible displays finish. Legacy rotations restart at the first pair after a full interval.
 
-Replay Quest in the Viewer with the [schedule](../examples/announcements/announcements.yml),
+Replay Quest with the [schedule](../examples/announcements/announcements.yml),
 [personal Countdown](../examples/announcements/countdowns.yml), [background](../examples/announcements/actionbar.yml),
 [Boss bar](../examples/announcements/boss-bars.yml) and [settings](../examples/announcements/advanced.yml).
 Include the disabled [Welcome Title](../examples/announcements/welcome-title.yml), [Welcome Actionbar](../examples/announcements/welcome-actionbar.yml),
@@ -1032,21 +1124,11 @@ For each legacy announcement, omitted keys use these values.
 ```text
 interval: 60
 timings:
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: "20t"
+  stay: "40t"
+  fadeOut: "20t"
 titles: []
 actionbar: []
-```
-
-## `integrations.yml`
-
-| Key | Type | Unit | Required |
-| --- | --- | --- | --- |
-| `combatLogX` | Boolean | — | no |
-
-```yaml
-combatLogX: true
 ```
 
 ## `countdowns.yml`
@@ -1098,17 +1180,17 @@ A disconnect pause resumes on return. A manual pause stays in effect. Continuing
 Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.
 
 Try the [Countdown definitions](../examples/countdowns/countdowns.yml) with the [Player list](../examples/countdowns/player-list.yml).
-At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the Viewer dates before deployment.
+At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the simulation dates before deployment.
 Try [two Countdowns](../examples/linked-clocks/countdowns.yml) and [linked Boss bars](../examples/linked-clocks/boss-bars.yml) at 10 TPS.
 At tick 20 the elapsed bar shows 2s and 50%, while the tick bar shows 3s and 75%. They disappear at ticks 40 and 80 respectively.
 Use `%{countdown:event}` for remaining time. After the name, add `:remaining`, `:elapsed`, `:seconds`, `:percentage`, `:state` or a pattern as in `%{countdown:event:HH:mm:ss}`.
 Keep the bare `%{countdown}` alias and the independent `${countdown:10}` animation separate. The animation counts from ten to one in one-second steps.
 The validator flags undeclared names for a runtime check. Confirm the spelling or start an ad hoc timer with `/tm cd start bonus 30s`.
-Use synthetic players for previews. Exclude `playerinfo.sqlite` and `countdown-state.json` from all packages.
+Use synthetic players for previews. Exclude `data/`, `playerinfo.sqlite` and `countdown-state.json` from all packages.
 
 ## Registered values
 
-Each row lists equivalent spellings. Define literal or computed aliases in `placeholder.yml`.
+Each row lists equivalent spellings. Define literal or computed aliases in `placeholders.yml`.
 Under `aliases`, set `Health: Vitality`, `reading: '%{builtin:health|fixed:2}'` and `status: '%{Health} %{reading}'` to show each player's points with a label.
 Aliases may reference one another in any order. If validation reports a cycle, break the chain at the named key and reload.
 Names ignore case. An alias named `Health` keeps its value in `%{health}`. Use `%{builtin:health}` to read the player's health.
@@ -1130,7 +1212,7 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 | `%{world-online}`, `%{world-players}` | Players in this world |
 | `%{world}`, `%{world-name}` | Current world name |
 | `%{world-time}` | World time in ticks |
-| `%{server-time}` | Server clock formatted by `placeholder.yml` |
+| `%{server-time}` | Server clock formatted by `formatting.dateFormat` in `config.yml` |
 | `%{24h-world-time}` | World clock in the indicated format |
 | `%{12h-world-time}` | World clock in the indicated format |
 | `%{name}`, `%{player}`, `%{username}` | Player username |
@@ -1178,6 +1260,7 @@ Check `/tm diagnostics` for fallback readings and missing APIs. Use `%{is-swimmi
 | `%{direction}`, `%{builtin:direction}` | Nearest of eight compass directions, such as Southwest. |
 | `%{biome}`, `%{builtin:biome}` | Biome at the player's feet, such as Dark Forest. Servers with one biome per column ignore height and report this in diagnostics. |
 | `%{dimension}`, `%{builtin:dimension}` | Overworld, Nether, The End or Custom. Use `%{world}` for the world's name. |
+| `%{server-label}` | Example alias from `placeholders.yml`. Change it to your server name. |
 
 ## Registered animations
 
@@ -1241,16 +1324,36 @@ A nested colour overrides the moving gradient or shine on that span. Put the col
 
 ## Minecraft compatibility
 
-These are Java Server version selector results using the known server revisions. Every group offers Titles and Sidebar.
-Confirm capabilities with `/tm diagnostics`. Packaging and server forks can change selection. These checks do not prove live delivery.
+Target Minecraft 1.8 through 26.3 on Java 11 or later.
+Full covers the default HUD. Partial means a display or custom Title timing is missing. Unsupported means no maintained route.
+Every listed release offers Titles and a Sidebar. Boss bars are optional. Default timing ignores custom fades and stay.
+For example, Minecraft 1.7.10 is unsupported.
 
-| Server versions | Player list | Actionbar | Colour |
-| --- | --- | --- | --- |
-| 1.8, 1.8.3, 1.8.8, 1.9, 1.9.2, 1.9.4, 1.10.2, 1.11, 1.11.2, 1.12, 1.12.1, 1.12.2, 1.13, 1.13.1, 1.13.2, 1.14, 1.14.2, 1.14.3, 1.14.4, 1.15, 1.15.1, 1.15.2 | yes | yes | legacy |
-| 1.8.1, 1.8.2, 1.8.4, 1.8.5, 1.8.6, 1.8.7, 1.8.9, 1.9.1, 1.9.3, 1.10, 1.10.1, 1.11.1 | no | no | legacy |
-| 1.14.1 | no | yes | legacy |
-| 1.16 | no | yes | RGB |
-| 1.16.1, 1.16.2, 1.16.3, 1.16.4, 1.16.5, 1.17, 1.17.1, 1.18, 1.18.1, 1.18.2, 1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4, 1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4, 1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | yes | yes | RGB |
+Without a matching revision module, 1.8 through 1.11.2 uses default Title timing and lacks Actionbar and Player list.
+On 1.12 through 1.16.1 the API fallback lacks only the Player list.
+
+Verified Spigot builds on Java 11 for Minecraft 1.8, 1.8.3, 1.8.4, 1.8.5, 1.8.6, 1.8.7, 1.8.8, 1.9, 1.9.2, 1.9.4, 1.10, 1.10.2, 1.11, 1.11.1, 1.11.2, 1.12.2, 1.13, 1.13.2, 1.14.4, 1.15.2, 1.16.1, 1.16.3, 1.16.5.
+Verified Spigot builds on Java 16 for Minecraft 1.17.1.
+Verified Spigot builds on Java 17 for Minecraft 1.20.3. Requires an external classpath with matching server libraries.
+Verified Spigot builds on Java 21 for Minecraft 1.21.2.
+Verified Spigot builds on Java 25 for Minecraft 26.1.
+Verified Paper builds on Java 11 for Minecraft 1.12, 1.12.1. Start the patched JAR directly. The old Paperclip launcher rejects this JVM.
+Verified Paper builds on Java 11 for Minecraft 1.13.1, 1.14, 1.14.1, 1.14.2, 1.14.3, 1.15, 1.15.1, 1.16.2, 1.16.4.
+Verified Paper builds on Java 16 for Minecraft 1.17.
+Verified Paper builds on Java 17 for Minecraft 1.18, 1.18.1.
+Verified Paper builds on Java 25 for Minecraft 1.18.2, 1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4, 1.20, 1.20.1, 1.20.2, 1.20.4, 1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1.1, 26.1.2, 26.2, 26.3.
+
+Use a Java version your server accepts. Some older launchers reject newer JVMs before loading any plugin. Other builds and forks remain unverified.
+Check the [live build results](https://github.com/Puharesource/TitleManager/issues/885) before installing. The table describes adapter selection. Confirm the selected route with `/tm diagnostics`.
+
+| Server versions | Player list | Actionbar | Colour | Title timing | Boss bar | Support |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.8, 1.8.3, 1.8.4, 1.8.5, 1.8.6, 1.8.7, 1.8.8 | yes | yes | legacy | custom | no | Full |
+| 1.8.1, 1.8.2, 1.8.9 | no | no | legacy | default | no | Partial |
+| 1.9, 1.9.2, 1.9.4, 1.10, 1.10.2, 1.11, 1.11.1, 1.11.2, 1.12, 1.12.1, 1.12.2, 1.13, 1.13.1, 1.13.2, 1.14, 1.14.1, 1.14.2, 1.14.3, 1.14.4, 1.15, 1.15.1, 1.15.2 | yes | yes | legacy | custom | yes | Full |
+| 1.9.1, 1.9.3, 1.10.1 | no | no | legacy | default | yes | Partial |
+| 1.16 | no | yes | RGB | custom | yes | Partial |
+| 1.16.1, 1.16.2, 1.16.3, 1.16.4, 1.16.5, 1.17, 1.17.1, 1.18, 1.18.1, 1.18.2, 1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4, 1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4, 1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | yes | yes | RGB | custom | yes | Full |
 
 A legacy server maps RGB to the nearest of 16 colours. A Client version before 1.16 also needs the legacy palette.
 Through 1.12.2, budget 32 UTF-16 units for a Sidebar heading and two fields of 16 for each row, including formatting.

@@ -39,8 +39,7 @@ class AnnouncerService internal constructor(
     private var catalog = manager.announcements
     private var configuration = manager.announcerConfiguration
 
-    private val store = AnnouncementHistoryStore(plugin.dataFolder.toPath(), plugin.logger)
-    private var starting = true
+    private var store: AnnouncementHistoryStore? = null
     private val active = linkedMapOf<String, Schedule>()
     private val registrations = linkedSetOf<Registration>()
     private val direct = mutableListOf<Activation>()
@@ -53,16 +52,15 @@ class AnnouncerService internal constructor(
     private val tasks = mutableListOf<BukkitTask>()
     private val indexesByAnnouncement = mutableMapOf<String, Int>()
 
-    fun start() {
+    internal val hasStore get() = store != null
+
+    internal fun start(prepared: AnnouncementHistoryStore? = null) {
+        if (prepared != null) store = prepared
         // Rebuild in file order. Dropped schedules stop updating without closing visible displays.
         val previous = active.toMap()
         active.clear()
-        val saved = if (starting && configuration.enabled && catalog.schedules.values.any { it.persistSelection }) {
-            store.load()
-        } else {
-            emptyMap()
-        }
-        starting = false
+        val persistent = catalog.schedules.filterValues { it.persistSelection }.keys
+        store?.retain(persistent)
         if (!configuration.enabled) {
             return
         }
@@ -86,6 +84,7 @@ class AnnouncerService internal constructor(
                         definition.avoidRepeats,
                         plugin.announcementSeed(id),
                     ),
+                    historyStore = if (definition.persistSelection) store else null,
                     warned = true, // Configuration warnings are reported at load time.
                 )
             }
@@ -95,7 +94,7 @@ class AnnouncerService internal constructor(
                 if (old != null) {
                     schedule.restore(old, initial)
                 } else {
-                    schedule.reset(initial, saved[id]?.takeIf { schedules.getValue(id).persistSelection })
+                    schedule.reset(initial, if (id in persistent) store?.load(id) else null)
                 }
             }
             startUpdates()
@@ -136,20 +135,25 @@ class AnnouncerService internal constructor(
                 active.values.forEach { it.update(now) }
                 registrations.forEach { it.schedule.update(now) }
                 direct.removeAll { it.update(now) }
-                if (active.isEmpty() && registrations.isEmpty() && direct.isEmpty()) {
-                    updateTask?.cancel()
-                    updateTask = null
-                }
+                stopIfIdle()
             },
             1L,
             1L,
         )
     }
 
+    private fun stopIfIdle() {
+        if (active.isEmpty() && registrations.isEmpty() && direct.isEmpty()) {
+            updateTask?.cancel()
+            updateTask = null
+        }
+    }
+
     // A schedule's update may run later in the same server tick as a Milestone.
     // Measure delays on the triggering clock so that tick never counts twice.
     internal inner class CountdownDelivery(private val clock: CountdownClock) {
         private val pending = mutableListOf<Activation>()
+        val hasPending get() = pending.isNotEmpty()
         private fun moment() = AnnouncementTime(clock.serverTicks, clock.elapsedMillis)
 
         fun send(entry: AnnouncementEntry, playerId: UUID?, format: TextFormat) {
@@ -362,6 +366,7 @@ class AnnouncerService internal constructor(
         private val id: String,
         private var plan: AnnouncementSchedule<AnnouncementEntry>,
         private val owner: Plugin = plugin,
+        private val historyStore: AnnouncementHistoryStore? = null,
         private var warned: Boolean = false,
     ) {
         private lateinit var run: AnnouncementRun<AnnouncementEntry>
@@ -387,6 +392,7 @@ class AnnouncerService internal constructor(
 
         fun restore(previous: Schedule, now: AnnouncementTime) {
             run = plan.continueFrom(previous.run, now)
+            historyStore?.save(id, run.history())
             pending += previous.pending
             latest = previous.latest
         }
@@ -396,11 +402,10 @@ class AnnouncerService internal constructor(
             plan = updated
         }
 
-        fun history() = run.history()
-
         fun reset(now: AnnouncementTime, history: SelectionHistory? = null) {
             val paused = ::run.isInitialized && run.isPaused
             run = plan.start(now, history)
+            historyStore?.save(id, run.history())
             if (paused) run.pause(now)
             if (run.isDue(now)) next(now)
         }
@@ -408,6 +413,7 @@ class AnnouncerService internal constructor(
         fun next(now: AnnouncementTime) {
             val audience = online()
             val choice = run.next(now, audience.isNotEmpty()) ?: return
+            historyStore?.save(id, run.history())
             if (!warned) {
                 choice.warning?.let {
                     warned = true
@@ -526,7 +532,12 @@ class AnnouncerService internal constructor(
     }
 
     internal fun attach(manager: ConfigurationManager, contexts: PlayerContextManager, displays: AnnouncementDisplays) {
-        if (!manager.advancedConfiguration.usingConfig) active.clear()
+        if (!manager.advancedConfiguration.usingConfig) {
+            active.clear()
+            store?.close()
+            store = null
+            stopIfIdle()
+        }
         catalog = manager.announcements
         configuration = manager.announcerConfiguration
         playerContextManager = contexts
@@ -544,10 +555,7 @@ class AnnouncerService internal constructor(
     override fun close() {
         if (closed) return
         closed = true
-        if (!starting) {
-            val persisted = active.filterKeys { catalog.schedules.getValue(it).persistSelection }
-            store.save(persisted.mapValues { it.value.history() })
-        }
+        store?.close()
         detach()
         active.clear()
         updateTask?.cancel()

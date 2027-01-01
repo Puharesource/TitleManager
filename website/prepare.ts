@@ -13,6 +13,7 @@ import {
 import { unzipSync, zipSync } from "fflate"
 import { parse } from "yaml"
 import { apiPage } from "./api-pages"
+import recording from "./vendor/skyhaven.json"
 const root = "../skills/titlemanager-minecraft-config"
 const read = (p: string) => readFileSync(p, "utf8")
 const save = (name: string, data: unknown) =>
@@ -51,7 +52,6 @@ const topics = [
   "actionbar-messages",
   "player-list",
   "scoreboard",
-  "web-viewer",
   "api-reference",
   "runtime-support",
 ]
@@ -121,24 +121,14 @@ if (release) {
 }
 writeFileSync("src/generated/hud.d.mts", 'export * from "../../vendor/hud-3.0.0-SNAPSHOT.mjs"\n')
 save("bukkit-api", { version: apiVersion, jar, browser, coreVersion })
+// Remove stale generated pages in checkouts that built the old standalone preview.
 rmSync("public/hud-preview", { recursive: true, force: true })
-if (release) {
-  cpSync("../build/docs/hud-preview", "public/hud-preview", { recursive: true })
-} else {
-  mkdirSync("public/hud-preview")
-  const sample = "https://titlemanager.tarkan.dev/hud-preview/"
-  writeFileSync(
-    "public/hud-preview/index.html",
-    `<!doctype html><title>HUD Viewer</title><meta http-equiv="refresh" content="0;url=${sample}"><a href="${sample}">Open the sample Viewer</a>`,
-  )
-}
-// The website and local Viewer use the very same HUD geometry, fonts and license.
-const viewer = "../testing/hud-client/src/jsMain/resources/"
+const layout = "../testing/hud-client/src/jsMain/resources/"
 writeFileSync(
   "src/generated/hud-dom.js",
-  read(viewer + "hud-dom.js") + "\nexport { drawBoard, drawBars, drawList }\n",
+  read(layout + "hud-dom.js") + "\nexport { drawBoard, drawBars, drawList }\n",
 )
-cpSync(viewer + "minecraft-hud.css", "src/generated/minecraft-hud.css")
+cpSync(layout + "minecraft-hud.css", "src/generated/minecraft-hud.css")
 cpSync("public/fonts/minecraft", "src/generated/fonts", { recursive: true })
 cpSync("public/fonts/minecraft/LICENSE", "public/Minecraft-font-LICENSE.txt")
 for (const part of ["javadoc", "core", "bukkit"] as const) {
@@ -211,6 +201,12 @@ cpSync(root + "/references/configuration.md", "public/configuration.md")
 const reference = read(root + "/references/configuration.md")
 if (!reference.startsWith("# TitleManager " + apiVersion + " configuration\n"))
   throw Error("Configuration version changed")
+const compatibility = reference.split("## Minecraft compatibility\n")[1]?.split("\n## ")[0].trim()
+const java = compatibility?.match(/on Java (\d+) or later/u)?.[1]
+if (!java) throw Error("Missing Java requirement in the compatibility guide")
+save("compatibility", { java, compatibility })
+// Append new files so existing numeric setting links stay stable.
+const additions = new Set(["config.yml", "placeholders.yml", "styles.yml", "icons.yml"])
 const tables = reference
   .split(/^## /m)
   .slice(1)
@@ -238,6 +234,16 @@ const tables = reference
     }
   })
   .filter((t) => t.rows.length)
+  .sort((a, b) => Number(additions.has(a.title)) - Number(additions.has(b.title)))
+  .map((table, i) => {
+    // Preserve bookmarks after retiring integrations.yml (file 11) and advanced.yml's connection string (row 5).
+    const number = i < 11 ? i : i + 1
+    const rowIds = table.rows.map((_, j) => {
+      const row = table.title === "advanced.yml" && j >= 5 ? j + 1 : j
+      return "r-" + number + "-" + row
+    })
+    return { ...table, number, rowIds }
+  })
 save("reference", tables)
 save(
   "effects",
@@ -279,6 +285,23 @@ const designs = ["ravnborg", "cirrus", "clash", "grove", "orbit", "classic"].map
   return data
 })
 save("designs", designs)
+// Use the installation manifest from the shipped benchmark, excluding split upgrade files.
+const resources = "../apps/bukkit-plugin/src/main/resources/"
+const shipped = Object.fromEntries(
+  recording.files.map((file) => {
+    if (!/^(?:[\w-]+\.yml|animations\/[\w-]+\.txt)$/.test(file))
+      throw Error("Invalid shipped file " + file)
+    const resource = file.endsWith(".yml")
+      ? "DefaultConfigs/" + file
+      : file.replace("animations/", "DefaultAnimations/")
+    return [file, read(resources + resource)]
+  }),
+)
+if (createHash("sha256").update(JSON.stringify(shipped)).digest("hex") !== recording.workload)
+  throw Error(
+    "Stale Showcase. Refresh the recording with bun website/verify-showcase.ts NEW_DIRECTORY --write from the repository root.",
+  )
+save("shipped", shipped)
 const perf = read("../docs/performance/reviewed.md")
   .split("\n")
   .filter(

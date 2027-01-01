@@ -10,6 +10,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownScope
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownSettings
 import dev.tarkan.titlemanager.bukkit.configuration.EntryFields
+import dev.tarkan.titlemanager.bukkit.configuration.GLOBAL_SCHEMA_VERSION
+import dev.tarkan.titlemanager.bukkit.configuration.GlobalConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.NamedIcon
 import dev.tarkan.titlemanager.bukkit.configuration.ScheduleEntryFields
@@ -39,16 +41,21 @@ import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.serializer
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.writeText
 
 private val json = Json { prettyPrint = true }
 
+private val schemaFiles = configurationModels.keys + ConfigurationFiles.historicalNames.filterKeys { it in configurationModels }.values
+
 fun main(args: Array<String>) {
     val output = Path.of(args[1])
+    // A previous release may have generated schemas for retired inputs in this build directory.
+    for (file in ConfigurationFiles.acceptedNames - schemaFiles) output.resolve(schemaName(file)).deleteIfExists()
     generateConfigurationSchemas(args[0], output)
     val settings = buildJsonObject {
         putJsonObject("yaml.schemas") {
-            for (file in ConfigurationFiles.acceptedNames) {
+            for (file in schemaFiles) {
                 put("./${args[2]}/${schemaName(file)}", "**/plugins/TitleManager/$file")
             }
         }
@@ -61,8 +68,8 @@ private fun schemaName(file: String) = file.removeSuffix(".yml") + ".schema.json
 fun generateConfigurationSchemas(version: String, output: Path) {
     output.createDirectories()
     val aliases = ConfigurationFiles.historicalNames.entries.associate { (current, historical) -> historical to current }
-    for (file in ConfigurationFiles.acceptedNames) {
-        val current = aliases[file] ?: file
+    for (file in schemaFiles) {
+        val current = if (file in configurationModels) file else aliases.getValue(file)
         val model = configurationModels.getValue(current)
         val path = ConfigurationFiles.defaultResourcePath(current)
         val example = ConfigurationFiles::class.java.classLoader.getResourceAsStream(path)?.bufferedReader()?.use { loadYamlValues(it.readText()) }
@@ -103,7 +110,7 @@ private fun SerialDescriptor.schema(field: String = "", example: Any? = null, ro
 
         PrimitiveKind.DOUBLE -> put("type", "number")
 
-        PrimitiveKind.INT, PrimitiveKind.LONG -> integerSchema(field)
+        PrimitiveKind.INT, PrimitiveKind.LONG -> put("type", "integer")
 
         else -> error("Unsupported schema type $serialName")
     }
@@ -134,6 +141,15 @@ private fun JsonObjectBuilder.objectSchema(model: SerialDescriptor, example: Any
 }
 
 private fun JsonObjectBuilder.objectConstraints(model: SerialDescriptor) = with(model) {
+    for (key in listOf("delay", "updateInterval", "refreshIntervals")) {
+        if ("${key}Milliseconds" in elementNames) {
+            putJsonObject("dependencies") {
+                putJsonObject(key) {
+                    putJsonObject("not") { putJsonArray("required") { add("${key}Milliseconds") } }
+                }
+            }
+        }
+    }
     if (isModel<CountdownSettings>()) {
         exactlyOne("duration", "deadline")
         putJsonObject("dependencies") {
@@ -179,19 +195,12 @@ private fun JsonObjectBuilder.objectConstraints(model: SerialDescriptor) = with(
     }
 }
 
-private fun JsonObjectBuilder.integerSchema(field: String) {
-    put("type", "integer")
-    if (field == "schemaVersion") put("const", sidebarVersion)
-}
-
-private fun JsonObjectBuilder.sidebarInterval(model: SerialDescriptor, key: String) {
-    if (key == "updateIntervalMilliseconds" && "rows" in model.elementNames) put("minimum", 1)
-}
-
 private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject = buildJsonObject {
     val key = getElementName(i)
     val unit = getElementAnnotations(i).filterIsInstance<TimeUnit>().singleOrNull()?.name
-    sidebarInterval(this@propertySchema, key)
+    if (key == "schemaVersion") put("const", if (isModel<GlobalConfiguration>()) GLOBAL_SCHEMA_VERSION else sidebarVersion)
+    if (key == "updateIntervalMilliseconds") put("minimum", 1)
+    if (key == "delayMilliseconds") put("minimum", 0)
     if (key == "weight") put("exclusiveMinimum", 0)
     if (key == "interval" && unit == "seconds") put("minimum", 1)
     // Fresh-install values can differ from the fallback used when an existing file omits a key.
@@ -206,12 +215,24 @@ private fun SerialDescriptor.propertySchema(i: Int, example: Any?): JsonObject =
 
 private fun JsonObjectBuilder.propertyType(model: SerialDescriptor, key: String, unit: String?, i: Int, example: Any?) {
     when {
-        unit == "ticks or elapsed" -> {
+        unit == "ticks or elapsed" || unit == "client ticks" -> {
             putJsonArray("type") {
                 add("integer")
                 add("string")
             }
-            put("minimum", if (key == "interval") 1 else 0)
+            put("minimum", if (key == "interval" || key == "updateInterval") 1 else 0)
+        }
+
+        key == "refreshIntervals" -> {
+            put("type", "object")
+            putJsonObject("additionalProperties") {
+                putJsonArray("type") {
+                    add("integer")
+                    add("string")
+                }
+                put("minimum", 2)
+                put("maximum", 1728000)
+            }
         }
 
         key == "selection" -> choices(SelectionStrategy.entries.map { it.name.lowercase() })

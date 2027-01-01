@@ -1,0 +1,160 @@
+{
+    "revision": "f1930c97a77bc9f75ba6dd22cb9e68f98bcd4a52",
+    "jvm": "Eclipse Adoptium OpenJDK 64-Bit Server VM 25.0.5.1+2-LTS, heap 2147483648, G1 Young Generation, G1 Concurrent GC, G1 Old Generation",
+    "hardware": "Mac OS X 27.2.1 aarch64 Apple M5 Pro, 18 CPUs, 51539607552 bytes",
+    "server": "1.20.4 git-Paper-499 bukkit-api",
+    "warmups": 3,
+    "ticks": 60,
+    "workloads": [
+        {
+            "name": "idle",
+            "players": 0,
+            "configuration": "ca478e1a0ea848b8d7bc24ceda9ad6aab9d5bf1e5c843da24b1f9aeaf196c9cb",
+            "samples": [
+                {
+                    "mainThreadCpuNanos": 55000,
+                    "totalCpuNanos": 130000,
+                    "allocatedBytes": 12536,
+                    "retainedBytes": 576
+                },
+                {
+                    "mainThreadCpuNanos": 68000,
+                    "totalCpuNanos": 167000,
+                    "allocatedBytes": 12536,
+                    "retainedBytes": 1992
+                },
+                {
+                    "mainThreadCpuNanos": 42000,
+                    "totalCpuNanos": 89000,
+                    "allocatedBytes": 12536,
+                    "retainedBytes": 2656
+                }
+            ]
+        },
+        {
+            "name": "static",
+            "players": 100,
+            "configuration": "e37d730aba9181de1d604e5824f21838d63007b8c58ff0b0271c8ed54b7f8c75",
+            "samples": [
+                {
+                    "mainThreadCpuNanos": 149000,
+                    "totalCpuNanos": 208000,
+                    "allocatedBytes": 113336,
+                    "retainedBytes": 726064
+                },
+                {
+                    "mainThreadCpuNanos": 145000,
+                    "totalCpuNanos": 203000,
+                    "allocatedBytes": 113336,
+                    "retainedBytes": 726064
+                },
+                {
+                    "mainThreadCpuNanos": 175000,
+                    "totalCpuNanos": 228000,
+                    "allocatedBytes": 114144,
+                    "retainedBytes": 726728
+                }
+            ]
+        },
+        {
+            "name": "default",
+            "players": 100,
+            "configuration": "ca478e1a0ea848b8d7bc24ceda9ad6aab9d5bf1e5c843da24b1f9aeaf196c9cb",
+            "samples": [
+                {
+                    "mainThreadCpuNanos": 80711000,
+                    "totalCpuNanos": 147344000,
+                    "allocatedBytes": 327439240,
+                    "retainedBytes": 8670560
+                },
+                {
+                    "mainThreadCpuNanos": 79785000,
+                    "totalCpuNanos": 145000000,
+                    "allocatedBytes": 327430248,
+                    "retainedBytes": 8670832
+                },
+                {
+                    "mainThreadCpuNanos": 85336000,
+                    "totalCpuNanos": 156153000,
+                    "allocatedBytes": 327417744,
+                    "retainedBytes": 8669200
+                }
+            ]
+        },
+        {
+            "name": "heavy",
+            "players": 100,
+            "configuration": "60627905285383f95d5af2744e0094e319e9555e2323caa2bccc5a57d0be8b1a",
+            "samples": [
+                {
+                    "mainThreadCpuNanos": 56174000,
+                    "totalCpuNanos": 194267000,
+                    "allocatedBytes": 315098952,
+                    "retainedBytes": 8794704
+                },
+                {
+                    "mainThreadCpuNanos": 55261000,
+                    "totalCpuNanos": 193949000,
+                    "allocatedBytes": 315098952,
+                    "retainedBytes": 8769488
+                },
+                {
+                    "mainThreadCpuNanos": 53570000,
+                    "totalCpuNanos": 186328000,
+                    "allocatedBytes": 315098952,
+                    "retainedBytes": 8794632
+                }
+            ]
+        },
+        {
+            "name": "placeholders",
+            "players": 100,
+            "configuration": "30a3622db1b4817e9261588f7077069fe3c94e36cce63200fa1f1ff758066359",
+            "samples": [
+                {
+                    "mainThreadCpuNanos": 1508000,
+                    "totalCpuNanos": 5277000,
+                    "allocatedBytes": 7036504,
+                    "retainedBytes": 5182200
+                },
+                {
+                    "mainThreadCpuNanos": 1491000,
+                    "totalCpuNanos": 5250000,
+                    "allocatedBytes": 7029304,
+                    "retainedBytes": 5183344
+                },
+                {
+                    "mainThreadCpuNanos": 1683000,
+                    "totalCpuNanos": 5805000,
+                    "allocatedBytes": 7002904,
+                    "retainedBytes": 5182200
+                }
+            ]
+        }
+    ],
+    "shipped": {
+        "name": "shipped",
+        "players": 100,
+        "configuration": "4c001d2267671fecf37cbedb3ea807dda0c427225746c58d43ae2b8ee566ca8c",
+        "samples": [
+            {
+                "mainThreadCpuNanos": 153355000,
+                "totalCpuNanos": 156751000,
+                "allocatedBytes": 384787728,
+                "retainedBytes": 15611656
+            },
+            {
+                "mainThreadCpuNanos": 159726000,
+                "totalCpuNanos": 162924000,
+                "allocatedBytes": 384724944,
+                "retainedBytes": 15599704
+            },
+            {
+                "mainThreadCpuNanos": 167942000,
+                "totalCpuNanos": 171426000,
+                "allocatedBytes": 384720688,
+                "retainedBytes": 15620520
+            }
+        ]
+    }
+}

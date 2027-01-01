@@ -1,18 +1,16 @@
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import { test } from "node:test"
-import { decodeHTML } from "entities"
+import { htmlText as text } from "../html-text.ts"
 
 const built = (file) => readFileSync("../build/pages/" + file, "utf8")
 const manual = (topic) => built("manual/" + topic + "/index.html")
-const text = (html) => decodeHTML(html.replace(/<[^>]+>/g, ""))
 
 await test("each manual page and release alias preserves its section links", () => {
   for (const file of readdirSync("manual")) {
     const id = file.replace(/\.mdx$/, "")
     const html = manual(id)
-    if (id === "web-viewer") assert.equal(built("web-viewer.html"), html)
-    else if (id !== "introduction")
+    if (id !== "introduction")
       assert.equal(readFileSync("../build/docs/aliases/" + id + ".html", "utf8"), html)
     for (const [, topic, hash] of html.matchAll(/href="\/manual\/([\w-]+)\/#([^"]+)"/g)) {
       assert.ok(manual(topic).includes('id="' + hash + '"'), file + " → " + topic + "#" + hash)
@@ -39,9 +37,12 @@ await test("admins can inspect the release prompt, install the skill and review 
         "npx skills@latest add " + source + " --skill titlemanager-minecraft-config",
       ),
     )
-  assert.ok(guide.includes('href="/hud-preview/"'))
-  assert.ok(guide.includes('href="/manual/web-viewer/#review-an-ai-proposal"'))
-  assert.ok(built("web-viewer.html").includes('id="review-an-ai-proposal"'))
+  assert.ok(guide.includes('href="/showcase/"'))
+  assert.ok(guide.includes('href="/playground/"'))
+  const rules = built("_redirects")
+  assert.ok(rules.includes("/web-viewer.html /playground/ 301"))
+  assert.ok(rules.includes("/hud-preview/ /showcase/ 301"))
+  assert.ok(built("reference/index.html").includes("docs/offline-validation.md"))
 })
 
 await test("the HUD Designer guide leads to the offline editor instructions for the installed release", () => {

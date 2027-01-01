@@ -8,6 +8,20 @@ import kotlin.test.assertEquals
 
 class WorkScenarioTest {
     @Test
+    fun `external refresh shares rank across displays without sampling unrelated player state`() {
+        val trace = benchmarkWorkloads(2).single { it.name == "placeholders" }.run { files ->
+            reload(files)
+            advanceTo(25)
+            val initial = placeholderRequests
+            advanceTo(85)
+            assertEquals(6, placeholderRequests - initial)
+        }
+        val measured = 26L..85L
+        assertEquals(HudWork(renders = 12, lookups = 66, conversions = 12, scheduled = 60, packets = 12, bytes = 900, formats = 3), trace.work(measured))
+        assertEquals(0, trace.operations.count { it.tick in measured && it.kind == HudOperation.Kind.PLAYER_SNAPSHOT })
+    }
+
+    @Test
     fun `live input does not extend the pulse cycle and spinner reads the selected location`() {
         val inputs = mapOf(
             "advanced.yml" to "usingConfig: true\ntextFormat: mixed",
@@ -15,7 +29,7 @@ class WorkScenarioTest {
             "actionbar.yml" to $$"enabled: true\nupdateIntervalMilliseconds: 50\ntext: '${spinner:[ticks=32]%{biome};%{coordinates};Facing %{direction};%{dimension}}'",
             "scoreboard.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val colors = Regex("§.")
@@ -48,7 +62,7 @@ class WorkScenarioTest {
             "player-list.yml" to $$"header: '${counter:[ticks=1,hold=0]%{online}}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
             "scoreboard.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 fun count() = client("Alice").apply { playerListOpen = true }.playerList!!.header.replace(Regex("§."), "")
                 join("Alice")
@@ -75,13 +89,9 @@ class WorkScenarioTest {
         }
         val list = trace.work(26L..85L, display = Display.PLAYER_LIST)
         val sidebar = trace.work(26L..85L, display = Display.SIDEBAR)
-        assertEquals(72, list.packets)
-        assertEquals(270, sidebar.packets)
-        assertEquals(0, list.lookups)
-        assertEquals(0, sidebar.lookups)
-        assertEquals(list.renders, list.conversions)
-        assertEquals(sidebar.renders, sidebar.conversions)
-        assertEquals(48, sidebar.renders)
+        // Equal rich frames are shared across players. Only actual visual changes need packets.
+        assertEquals(HudWork(renders = 4, conversions = 4, scheduled = 120, packets = 30, bytes = 14710), list)
+        assertEquals(HudWork(renders = 8, conversions = 8, scheduled = 120, packets = 18, bytes = 3340), sidebar)
     }
 
     @Test
@@ -92,7 +102,7 @@ class WorkScenarioTest {
             "player-list.yml" to "header: '\${step}'\nfooter: Lobby\nupdateIntervalMilliseconds: 50",
             "scoreboard.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -116,7 +126,7 @@ class WorkScenarioTest {
             "player-list.yml" to "header: '%{brand}'\nfooter: '%{name}'",
             "scoreboard.yml" to "title: '%{brand}'\nrows: [{text: '%{name}', value: '%{online}'}]",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 advanceTo(50)
@@ -144,7 +154,7 @@ class WorkScenarioTest {
             "player-list.yml" to "enabled: false",
             "scoreboard.yml" to "title: Stats\nshowScores: false\nrows: [Rules, Rules]",
         )
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -179,7 +189,7 @@ class WorkScenarioTest {
             advanceTo(11)
             assertEquals("Island", header("Alice"))
             assertEquals("§aWelcome", header("Bob"))
-            api.setPlayerListHeaderAndFooter(alice, "Island", "Lobby")
+            api.playerLists.show(alice, "Island", "Lobby")
             advanceTo(14)
             assertEquals("Island", header("Alice"))
             reload(inputs("News"))
@@ -201,8 +211,8 @@ class WorkScenarioTest {
         val trace = scenario("1.20.4") {
             for (name in listOf("Alice", "Bob")) {
                 val player = join(name)
-                api.setPlayerListHeaderAndFooter(player, "[2]&aHello", "Lobby")
-                api.setSidebar(player, "Stats", listOf("Coins", "", "Coins"))
+                api.playerLists.show(player, "[2]&aHello", "Lobby")
+                api.sidebars.show(player, "Stats", listOf("Coins", "", "Coins"))
             }
             advanceTo(2)
             // One minute per tick crosses even a UInt millisecond deadline.
@@ -228,12 +238,12 @@ class WorkScenarioTest {
             "advanced.yml" to "usingConfig: false\npreventDuplicatePackets: false\n",
             "animations/repeat.txt" to "[0;2;0]Blue\n[0;2;0]Blue\n",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val frame = $$"${repeat}"
-                api.setPlayerListHeaderAndFooter(alice, frame, "")
-                api.setSidebar(alice, frame, listOf(frame))
+                api.playerLists.show(alice, frame, "")
+                api.sidebars.show(alice, frame, listOf(frame))
                 advanceTo(12)
                 val client = client("Alice").apply { playerListOpen = true }
                 assertEquals("Blue", client.playerList!!.header)
@@ -258,7 +268,7 @@ class WorkScenarioTest {
     fun `a static Player list has one initial delivery and no recurring work`() {
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
-            api.setPlayerListHeaderAndFooter(alice, "Hello", "")
+            api.playerLists.show(alice, "Hello", "")
             advanceTo(1)
             assertEquals(listOf(PlayerListPacket.HeaderFooter("Hello", "")), decoded("Alice"))
             advanceTo(1200)
@@ -275,7 +285,7 @@ class WorkScenarioTest {
     fun `a quiet Player list still expands placeholders before a rank change reaches the client`() {
         val guest = IntegrationResponses(ranks = mapOf("Alice" to "Guest"))
         val trace = scenario("1.20.4", integrations = guest) {
-            api.setPlayerListHeaderAndFooter(join("Alice"), "%hud_rank%", "%{name}")
+            api.playerLists.show(join("Alice"), "%hud_rank%", "%{name}")
             advanceTo(25)
             assertEquals("Guest", client("Alice").apply { playerListOpen = true }.playerList!!.header)
             integrations(IntegrationResponses(ranks = mapOf("Alice" to "Guide")))
@@ -297,8 +307,8 @@ class WorkScenarioTest {
         val trace = scenario("1.20.4") {
             val alice = join("Alice")
             val bob = join("Bob")
-            api.setSidebar(alice, "Stats", listOf("Coins"))
-            api.setPlayerListHeaderAndFooter(bob, "Hello", "")
+            api.sidebars.show(alice, "Stats", listOf("Coins"))
+            api.playerLists.show(bob, "Hello", "")
             advanceTo(2)
             assertEquals("Stats", client("Alice").sidebar!!.title)
             assertEquals("Coins", client("Alice").sidebar!!.rows.single().text)
@@ -323,11 +333,11 @@ class WorkScenarioTest {
         )) {
             fun run() = scenario(version, adapter = adapter) {
                 val alice = join("Alice")
-                api.showTitle(alice, "Quest", "Active", Timing.createStatic(6000u))
-                api.sendActionbar(alice, "Hello")
+                api.titles.show(alice, "Quest", "Active", Timing.createStatic(6000u))
+                api.actionbars.send(alice, "Hello")
                 advanceTo(51)
                 assertEquals(0.5, client("Alice").actionbarOpacity)
-                api.sendActionbar(alice, "Hello")
+                api.actionbars.send(alice, "Hello")
                 advanceTo(52)
                 assertEquals(1.0, client("Alice").actionbarOpacity)
                 advanceTo(111)

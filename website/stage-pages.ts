@@ -40,7 +40,7 @@ const redirects: Record<string, string> = {
   "player-list": "docs/player-list",
   "reload-command": "docs/commands/reload",
   "runtime-support": "reference/compatibility",
-  "scoreboard-toggle-command": "docs/commands/sidebar",
+  "scoreboard-toggle-command": "docs/commands/toggle",
   scoreboard: "docs/sidebar",
   scripts: "docs/migration",
   "server-administrators": "docs/server",
@@ -50,6 +50,9 @@ const redirects: Record<string, string> = {
   "title-messages": "docs/getting-started",
   troubleshooting: "docs/troubleshooting",
   "version-command": "docs/commands/version",
+  "hud-preview": "showcase",
+  "web-viewer": "playground",
+  "manual/web-viewer": "manual/animation-playground",
 }
 
 rmSync(output, { recursive: true, force: true })
@@ -93,36 +96,11 @@ for (const name of new Bun.Glob("**/*.html").scanSync(output + "/api/kotlin")) {
   writeFileSync(file, dokkaPage(readFileSync(file, "utf8")))
 }
 
-// The public URL has no trailing slash. Keep the same file in the release ZIP.
-cpSync(output + "/manual/web-viewer/index.html", output + "/web-viewer.html")
-
-// Pages serves only the sample replay. The standalone viewer can also connect
-// to a live server and must keep its own controls.
-const viewer = output + "/hud-preview/index.html"
-writeFileSync(
-  viewer,
-  readFileSync(viewer, "utf8")
-    .replace("<body>", '<body class="sample">')
-    .replace('id="sampleInfo" hidden', 'id="sampleInfo"')
-    .replace('id="detail"', 'id="detail" hidden')
-    .replace(
-      "</head>",
-      `<style>
-      header h1 { min-inline-size: 8.7em }
-      #connection { min-inline-size: 7rem; text-align: end; line-height: 1.5rem }
-      #count { min-block-size: calc(1.6em + 4px) }
-      #version { min-inline-size: 10.6em }
-      #recipient { min-inline-size: 5em }
-      #position { min-height: 1.6em }
-      #viewport { --gui-font: 1.875cqw }
-    </style></head>`,
-    ),
-)
 // Cloudflare uses the existing redirects. Static release hosts can serve the
 // original flat filenames directly, including their in-page bookmarks.
 rmSync(aliases, { recursive: true, force: true })
 for (const { id } of topics) {
-  if (id === "introduction" || id === "web-viewer") continue
+  if (id === "introduction") continue
   if (!(id in redirects) && !existsSync(output + "/" + id + "/index.html"))
     throw Error("Unmapped manual page " + id)
   cpSync(output + "/manual/" + id + "/index.html", aliases + "/" + id + ".html")
@@ -139,7 +117,7 @@ for (const [from, to] of Object.entries(redirects)) {
   if (!existsSync(output + "/" + to + "/index.html")) throw Error("Missing destination " + to)
   for (const suffix of ["", "/", ".html"]) rules.push("/" + from + suffix + " /" + to + "/ 301")
 }
-rules.push("/developers.html /developers/ 301", "/web-viewer/ /web-viewer 301")
+rules.push("/developers.html /developers/ 301")
 writeFileSync(output + "/_redirects", rules.join("\n") + "\n")
 if (
   !jar ||
@@ -157,7 +135,6 @@ if (
   throw Error("Pages must ship the tested browser packages")
 for (const path of [
   "_headers",
-  "hud-preview/index.html",
   "hud-designer/titlemanager-minecraft-config.zip",
   "titlemanager-minecraft-config.zip",
   "fonts/minecraft/Minecraft.otf",

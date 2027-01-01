@@ -10,8 +10,30 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class HudDesignerReferenceTest {
+    @Test
+    fun `the world example keeps timing and blank fields across restarts`(@TempDir folder: Path) {
+        val example = reference.substringAfter("### Override a Player list header", "")
+            .substringAfter("```yaml\n", "").substringBefore("\n```")
+        assertContains(example, "shop: {header: Shop}")
+        folder.resolve("config.yml").writeText("schemaVersion: 1")
+        folder.resolve("player-list.yml").writeText(example)
+        val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
+        repeat(2) {
+            val lists = ConfigurationManager(resources, folder).playerListConfiguration
+            val shop = lists.worlds.getValue("shop")
+            assertEquals("Shop", shop.header)
+            assertEquals("Info", shop.footer)
+            assertEquals(500L, shop.updateIntervalMilliseconds)
+            assertEquals("", lists.worlds.getValue("arena").footer)
+            assertEquals(false, lists.worlds.getValue("quiet").enabled)
+            assertEquals(null, lists.worlds["world_nether"])
+            assertEquals(example, folder.resolve("player-list.yml").readText())
+        }
+    }
+
     @Test
     fun `the portable mining Sidebar uses the same files in the docs and HUD Designer`() {
         val example = Path.of("../../skills/titlemanager-minecraft-config/examples/mining")
@@ -63,7 +85,7 @@ class HudDesignerReferenceTest {
         for (file in listOf("advanced.yml", "boss-bars.yml", "announcements.yml", "welcome-title.yml")) {
             assertContains(reference, "(../examples/boss-bars/$file)")
         }
-        assertContains(reference, "Show plugin Boss bar")
+        assertContains(reference, "`pluginBossBar`")
     }
 
     @Test
@@ -71,7 +93,7 @@ class HudDesignerReferenceTest {
         for (file in listOf("actionbar.yml", "welcome-actionbar.yml", "announcements.yml", "animations/status.txt")) {
             assertContains(reference, "(../examples/actionbar/$file)")
         }
-        assertContains(reference, "Suspend Actionbar output")
+        assertContains(reference, "`actionbarSuspended`")
     }
 
     @Test
@@ -79,6 +101,8 @@ class HudDesignerReferenceTest {
         assertContains(reference, "/tm actionbar msg -duration=20t Alice")
         assertContains(reference, "/tm actionbar msg -duration=1s Bob")
         assertContains(reference, "delayMilliseconds: 20")
+        assertFalse("delay: null\n  delayMilliseconds:" in reference)
+        assertFalse("updateInterval: null\nupdateIntervalMilliseconds:" in reference)
         assertContains(reference, "interval: 1")
         assertContains(reference, "20 server ticks")
     }
@@ -122,14 +146,30 @@ class HudDesignerReferenceTest {
 
     @Test
     fun `compatibility separates legacy fallbacks from direct delivery and RGB support`() {
-        val section = reference.substringAfter("## Minecraft compatibility", "")
+        val section = hudConfigurationGuide(System.getProperty("titleManagerVersion"))
+            .substringAfter("## Minecraft compatibility", "")
+        assertContains(section, "Minecraft 1.8 through 26.3 on Java 11 or later")
+        assertContains(section, "Unsupported")
+        assertContains(section, "1.7.10 is unsupported")
+        assertContains(section, "Without a matching revision")
+        assertContains(section, "1.8 through 1.11.2")
+        assertContains(section, "1.12 through 1.16.1")
+        assertContains(section, "Verified Spigot builds on Java 11 for Minecraft 1.8, 1.8.3, 1.8.4")
+        assertContains(section, "Verified Paper builds on Java 25 for Minecraft 1.18.2, 1.19")
+        assertContains(section, "issues/885")
+        assertContains(section, "| Server versions | Player list | Actionbar | Colour | Title timing | Boss bar | Support |")
         fun limits(version: String) = section.lineSequence().single { row ->
-            version in row.removePrefix("| ").substringBefore(" |").split(", ")
+            row.startsWith("| ") && version in row.removePrefix("| ").substringBefore(" |").split(", ")
         }.substringAfter(" | ")
-        assertEquals("yes | yes | legacy |", limits("1.8.8"))
-        assertEquals("no | no | legacy |", limits("1.8.9"))
-        assertEquals("yes | yes | RGB |", limits("1.16.5"))
-        assertEquals("yes | yes | RGB |", limits("1.20.4"))
+        assertEquals("yes | yes | legacy | custom | no | Full |", limits("1.8.8"))
+        assertEquals("no | no | legacy | default | no | Partial |", limits("1.8.9"))
+        assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.11.1"))
+        assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.12"))
+        assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.14.1"))
+        assertEquals("yes | yes | legacy | custom | yes | Full |", limits("1.15.2"))
+        assertEquals("no | yes | RGB | custom | yes | Partial |", limits("1.16"))
+        assertEquals("yes | yes | RGB | custom | yes | Full |", limits("1.16.1"))
+        assertEquals("yes | yes | RGB | custom | yes | Full |", limits("26.3"))
     }
 
     @Test
@@ -150,7 +190,7 @@ class HudDesignerReferenceTest {
         assertContains(reference, "configVersion: 0")
         assertContains(reference, "nether-world")
         assertContains(reference, "`delayMilliseconds` | Long | milliseconds")
-        assertContains(reference, "`firstJoin.stay` | Int | ticks")
+        assertContains(reference, "`firstJoin.stay` | String | client ticks")
         assertContains(reference, "`announcements.*.interval` | Long | seconds")
     }
 }

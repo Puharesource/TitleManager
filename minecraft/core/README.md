@@ -19,7 +19,7 @@ check(alice.frameAt(550).remainingMillis == 50L)
 alice.close()
 ```
 
-Pass a file's base name and contents, including any leading spaces. File names are case insensitive. An existing file takes precedence over a motion with the same name. Supply named gradients with `files.gradient(name, NamedGradient(colors, colorSpace), precision)`. The mode comes from the current display. Declaring a file or compiling a field uses [legacy grammar](../../minecraft/expressions/README.md) unless that specific call opts in to qualification.
+Pass a file's base name and contents, including any leading spaces. File names are case insensitive. An existing file takes precedence over a built-in effect with the same name. Supply named gradients with `files.gradient(name, NamedGradient(colors, colorSpace), precision)`. The mode comes from the current display. Declaring a file or compiling a field uses [legacy grammar](../../minecraft/expressions/README.md) unless that specific call opts in to qualification.
 
 Compile once per distinct set of inputs. Compilation takes a snapshot. Nested Placeholders read from the same Evaluation. Ordinary strings remain literal, including markup and other expressions. Supply portable Rich text for a styled insertion. Share a Definition across matching players, use independent starts for each run and recompile affected fields on input changes. Resolve icons and recipient fallback at delivery. Retain the source and context for Diagnostics when a file, gradient or required input is missing.
 
@@ -29,6 +29,12 @@ Compile once per distinct set of inputs. Compilation takes a snapshot. Nested Pl
 - Shine, marquee and motion use nominal 50 ms steps. Write, delete and countdown use 1 s steps. Cycle and gradient phase triples are already milliseconds. Keep the final frame on a single pass until the host ends the display. A loop restarts after the last hold.
 - Sample the elapsed clock at delivery. At 10 ticks per second a 20-unit animation frame still lasts 1 s. A gameplay lifetime of 20 Server ticks lasts 2 s. Run commands, Announcement schedules, expiry and clear operations on their own clocks. Seeking skips obsolete visual frames only.
 - Sidebar, Player list and Actionbar readers can pass each field and its mode to `compile`. Keep independent field refreshes and display sessions. Boss bars and Countdowns keep numeric values and their gameplay clocks separately. Welcome and Announcement readers must preserve variant selection and scheduling before choosing a visual. The plugin uses shared frame selection, character plans, motion, gradient arguments and file parsing while retaining live provider support. The snapshot API processes visual expressions and receives already evaluated inputs. Plugin-specific pipelines and resource packs stay with their hosts.
+
+## Compare effect playback
+
+The plugin and website use the [portable effects](../../engine/animation/README.md#animate-a-label) for reveal, marquee, shine and palette rotation. Minecraft supplies the markers and timing above. A named gradient colours each visible grapheme once, including joined emoji and combining accents. A clamped palette contains one extra sample. The separator travels with its grapheme.
+
+Run the [timed comparison](src/test/kotlin/dev/tarkan/titlemanager/animation/EffectReplayTest.kt) on JVM and JS with `./gradlew :minecraft:core:allTests`. The [browser check](../../scripts/contracts/minecraft-animations.mjs) samples the same three graphemes at 573 ms, after two missed loops. Run the browser commands below and `bun run test` in `website` to check the shipped bundle. The [stall Scenario](../../testing/hud-simulation/src/test/kotlin/AnimationStallTest.kt) also checks that a file called `shine.txt` wins and the server sends only the current frame.
 
 ## Register an equivalent effect
 
@@ -48,11 +54,11 @@ engine.close()
 
 The file adapter supplies a one-second step and uses the returned frame delays until an effect reports a terminal hold. That hold counts as one frame and occupies one step in a sequence. Custom effects must be seekable. Use the engine directly for indefinite extension playback.
 
-Snapshots allow 2,000 frames per custom effect or inline countdown by default. Compilation rejects an effect that exceeds its limit without truncating it. For a trusted hour-long countdown, use `MinecraftAnimations(TextMode.MIXED, maxEffectFrames = 3600)` in Kotlin or `new MinecraftAnimations(TextMode.MIXED, undefined, 3600)` in JavaScript. If supplying your own engine, pass it second and the limit third. Choose a positive integer and allow for the memory and preparation time of each additional frame. Existing Flow callers and the Viewer's separate timeline safety settings keep their original limits.
+Snapshots allow 2,000 frames per custom effect or inline countdown by default. Compilation rejects an effect that exceeds its limit without truncating it. For a trusted hour-long countdown, use `MinecraftAnimations(TextMode.MIXED, maxEffectFrames = 3600)` in Kotlin or `new MinecraftAnimations(TextMode.MIXED, undefined, 3600)` in JavaScript. If supplying your own engine, pass it second and the limit third. Choose a positive integer and allow for the memory and preparation time of each additional frame. Existing Flow callers and the website's separate timeline safety settings keep their original limits.
 
 ## Browser and verification
 
-Build `@titlemanager/core` with `./gradlew :minecraft:core:verifyJsPackageMetadata`. The [ES module example](../../scripts/contracts/minecraft-animations.mjs) loads the shipped left-to-right animation, supplies a name, samples a styled reveal and seeks the same legacy timeline as the web Viewer. JavaScript uses an optional boolean for qualified grammar on each file and field. The [HUD Scenario](../../testing/hud-simulation/src/test/kotlin/AnimationStallTest.kt) checks the same pair on the simulated Client after a stall.
+Build `@titlemanager/core` with `./gradlew :minecraft:core:verifyJsPackageMetadata`. The [ES module example](../../scripts/contracts/minecraft-animations.mjs) loads the shipped left-to-right animation, supplies a name, samples a styled reveal and seeks the same legacy timeline as the Animation Playground. JavaScript uses an optional boolean for qualified grammar on each file and field. The [HUD Scenario](../../testing/hud-simulation/src/test/kotlin/AnimationStallTest.kt) checks the same pair on the simulated Client after a stall.
 
 Run `python3 scripts/contracts/check.py` for publication and packaged plugin checks. Run `./gradlew :minecraft:core:allTests :testing:hud-simulation:test --tests '*AnimationStallTest*'` for timing and work counts. After building the formatting tests with `:minecraft:formatting:jsNodeTest`, run `bun verify-gradients.ts` in `website` with Chromium installed.
 

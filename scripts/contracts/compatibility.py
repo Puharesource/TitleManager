@@ -1,4 +1,4 @@
-"""Record external JVM fixtures or replay a trusted archive against a new staged build."""
+"""Record external JVM and TypeScript fixtures or replay a trusted archive against a new staged build."""
 
 import argparse
 import hashlib
@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+from presentation import check as check_frames
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -34,12 +36,22 @@ class Release:
         # Only the two deliberately modified builds diverge from the reviewed API.
         abi = ["checkKotlinAbi"] if self.root == ROOT else []
         print("Staging", self.version, flush=True)
-        subprocess.run([
-            *self.gradle, "-p", self.root, *abi, "syncPublicMavenRepository", "preparePluginReleaseJar",
-        ], check=True)
+        subprocess.run(
+            [
+                *self.gradle,
+                "-p",
+                self.root,
+                *abi,
+                "syncPublicMavenRepository",
+                "preparePluginReleaseJar",
+                "bundleBrowserPackages",
+            ],
+            check=True,
+        )
 
     def compile_examples(self, source, work):
-        copy_sources(source, work)
+        copy_jvm_sources(source, work)
+        check_browser_packages(self.root, self.version, source, work / "browser")
         command = [*self.external, "--no-build-cache"]
         subprocess.run([
             *command, "-p", work / "consumer", ":animation:jvmJar", ":animation:jvmRun",
@@ -73,12 +85,28 @@ def fingerprints(directory):
     }
 
 
-def copy_sources(source, destination):
+def copy_browser_sources(source, destination):
+    for name in (
+        "engine.mts",
+        "presentation.ts",
+        "presentation.txt",
+        "sidebar.ts",
+        "sidebar.txt",
+    ):
+        shutil.copy(source / name, destination)
+
+
+def copy_jvm_sources(source, destination):
     for name in ("consumer", "embedded"):
         shutil.copytree(
             source / name, destination / name,
             ignore=shutil.ignore_patterns("build", ".gradle", ".kotlin", "node_modules"),
         )
+
+
+def copy_sources(source, destination):
+    copy_jvm_sources(source, destination)
+    copy_browser_sources(source, destination)
 
 
 def copy_signatures(source, destination):
@@ -113,6 +141,88 @@ def record(fixture, work, version):
     print("Recorded", version, fixture, flush=True)
 
 
+def typescript():
+    return [
+        ROOT / "build/js/node_modules/.bin/tsc",
+        "--strict",
+        "--target",
+        "es2022",
+        "--module",
+        "nodenext",
+    ]
+
+
+def check_browser_packages(root, version, source, work):
+    archive = root / f"build/distributions/titlemanager-browser-{version}.zip"
+    shutil.unpack_archive(archive, work / "node_modules")
+    packages = work / "node_modules/@titlemanager"
+    required = {
+        "engine",
+        "animation",
+        "color",
+        "text",
+        "placeholder",
+        "playback",
+        "formatting",
+        "sidebar",
+        "core",
+    }
+    missing = required - {package.name for package in packages.iterdir()}
+    if missing:
+        raise SystemExit(f"Missing browser packages: {sorted(missing)}")
+    for package in packages.iterdir():
+        metadata = json.loads((package / "package.json").read_text())
+        if (
+            metadata["name"] != f"@titlemanager/{package.name}"
+            or metadata["version"] != version
+        ):
+            raise SystemExit(f"Unexpected browser package identity: {metadata}")
+        for key in ("main", "types"):
+            if not (package / metadata[key]).is_file():
+                raise SystemExit(f"Missing {key} in {package}")
+        for key in (
+            "dependencies",
+            "peerDependencies",
+            "optionalDependencies",
+            "bundledDependencies",
+        ):
+            if metadata.get(key):
+                raise SystemExit(f"Unexpected {package.name} {key}: {metadata[key]}")
+    copy_browser_sources(source, work)
+    (work / "package.json").write_text('{"type":"module"}')
+    subprocess.run(
+        [*typescript(), "engine.mts", "presentation.ts", "sidebar.ts"],
+        cwd=work,
+        check=True,
+    )
+    subprocess.run(["node", "engine.mjs"], cwd=work, check=True)
+    for name in ("presentation", "sidebar"):
+        check_frames("Node", ["node", f"{name}.js"], work, name, references=work)
+
+
+def reject_browser_breaks(work, reject):
+    # Only alter the unpacked scratch packages, after the positive replay.
+    packages = work / "node_modules/@titlemanager"
+    color = packages / "color"
+    types = color / json.loads((color / "package.json").read_text())["types"]
+    types.write_text("export {}\n")
+    reject(
+        [*typescript(), "--noEmit", "presentation.ts"],
+        "TS2305",
+        "@titlemanager/color",
+        "Gradient",
+        cwd=work,
+    )
+
+    engine = packages / "engine"
+    module = engine / json.loads((engine / "package.json").read_text())["main"]
+    module.rename(engine / "original.mjs")
+    module.write_text(
+        'export * from "./original.mjs"\nexport class Gradient { sampleRgb() { return 0 } }\n'
+    )
+    reject(["node", "engine.mjs"], "Error: Unexpected frame", cwd=work)
+
+
 def rehearse(gradle, work, reject):
     fixture = work / "fixture"
     record(fixture, work, PROPERTIES["titleManagerJvmVersion"])
@@ -143,6 +253,7 @@ def rehearse(gradle, work, reject):
         if signature not in output:
             raise SystemExit(f"Missing packaged additive overload: {signature}")
     additive.compare(fixture, work / "additive")
+    reject_browser_breaks(work / "additive/recompiled/browser", reject)
 
     # Break the consumer's JVM descriptor and the engine's call into old providers.
     titles.write_text(titles.read_text().replace(show, '@JvmName("showAt") ' + show))

@@ -2,7 +2,7 @@ import { sample } from "./sample"
 import { featureSettings, type FeatureSettings } from "./features"
 import { defaultSettings, effectById, effectExpression, usesDisplayText } from "./effects"
 import { exampleServer } from "./content"
-import { core, frames, palette, timeline } from "./engine"
+import { core, frames, Gradient, palette, parseColorRgb, timeline } from "./engine"
 export const locationReadings = {
   Biome: "%{biome}",
   Coords: "%{coordinates}",
@@ -257,9 +257,7 @@ export function render(d: Draft & { layout?: string }) {
       if (!/^\d+$/.test(source) || Number(source) < 1 || Number(source) > limit)
         throw Error("Use a whole number from 1 to " + limit + ".")
     }
-    const colors = d.colors.map(
-      (value) => "#" + core.parseColorRgb(value).toString(16).padStart(6, "0"),
-    )
+    const colors = d.colors.map((value) => "#" + parseColorRgb(value).toString(16).padStart(6, "0"))
     const line = effectExpression(d.motion, source, d.settings, colors, d.space, d.ticks, format)
     try {
       return timeline(line)
@@ -382,7 +380,7 @@ export function render(d: Draft & { layout?: string }) {
     if (!animated) return "&f" + readings[0]
     // One complete pass of the name per reading (4.8 seconds for the default wave).
     const duration = animation.items.at(-1)!.endMilliseconds!
-    const light = core.createGradient(["#b1c6de", "#ffffff"], "OKLCH")
+    const light = new Gradient(["#b1c6de", "#ffffff"], "OKLCH")
     const lines = readings.flatMap((reading) =>
       animation.items.map(({ startMilliseconds, stayMilliseconds }) => {
         const time = startMilliseconds + stayMilliseconds / 2
@@ -432,14 +430,14 @@ export function render(d: Draft & { layout?: string }) {
   const configs = {
     sidebar: {
       ...common,
-      updateIntervalMilliseconds: Math.min(100, d.ticks * 50),
+      updateInterval: Math.min(100, d.ticks * 50) + "ms",
       showScores: false,
       title: text,
       rows: sidebarRows(),
     },
     hint: {
       ...common,
-      updateIntervalMilliseconds: 50,
+      updateInterval: "50ms",
       text: feature
         ? main + (reading ? "  &7|  &f" + reading : "")
         : "<sprite:item/compass_16> " + withShadow(main + "  &7|  &f" + reading),
@@ -450,7 +448,7 @@ export function render(d: Draft & { layout?: string }) {
     },
     list: {
       ...common,
-      updateIntervalMilliseconds: Math.min(100, d.ticks * 50),
+      updateInterval: Math.min(100, d.ticks * 50) + "ms",
       // Gem bookends and dividers keep the header wider than the rotating news.
       header: feature
         ? [text, feature.line].filter(Boolean).join("\n")

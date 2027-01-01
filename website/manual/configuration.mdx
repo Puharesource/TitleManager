@@ -14,11 +14,13 @@ Back up affected files before editing. After saving, run [`/tm reload`](/manual/
 
 | Fresh installation | Also accepted |
 | --- | --- |
+| `placeholders.yml` | `placeholder.yml` |
 | `sidebar.yml` | `scoreboard.yml` |
 | `announcements.yml` | `announcer.yml` |
-| `integrations.yml` | `hooks.yml` |
 
-Keep editing the file that contains your settings. Even `enabled: false` counts. Renaming a file preserves Sidebar row order, Announcement clocks and integration settings. The editor schemas cover both names.
+Keep editing the file that contains your settings. Even `enabled: false` counts. Renaming a file preserves Sidebar row order and Announcement clocks. The editor schemas cover both names.
+
+Older `hooks.yml` and `integrations.yml` files only controlled the retired CombatLogX setting. TitleManager warns when it finds the setting and reports a conflict if both files contain settings. New installations create neither file.
 
 If both files in a pair contain settings, validation identifies them together. Back up the folder and combine your settings in one file before reloading. Empty files and files containing only comments or whitespace do not count as settings in these pairs. If neither name contains settings, TitleManager checks for [2.x migration](/manual/migration-2-to-3/) before supplying defaults. The offline validator does this on a temporary copy.
 
@@ -37,7 +39,7 @@ the build commit in `snapshot-<short SHA>`. Keep the ZIP with your JAR for offli
    `.vscode/settings.json`. Keep unrelated settings. Replace any previous mappings for these
    files when you upgrade. Each workspace can keep using its own release while newer folders sit alongside it.
 3. In another schema-aware editor, associate each `*.schema.json` with its corresponding
-   YAML file. For example, associate `advanced.schema.json` with `plugins/TitleManager/advanced.yml`.
+   YAML file. For example, associate `config.schema.json` with a versioned `plugins/TitleManager/config.yml`.
    Every schema is self-contained. No YAML edits or TitleManager extension are needed.
 
 ### Try the bundled example
@@ -55,7 +57,7 @@ writes to `apps/bukkit-plugin/build/schemas/`.
 The schemas check keys, types and choices. They accept custom names, including icons with
 either a Sprite or a Player head. Only Sprites can set `atlas`. Use `fallback: ""` to hide a missing icon.
 
-Run the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+Run the [offline validator](https://github.com/Puharesource/TitleManager/blob/main/docs/offline-validation.md)
 on the whole folder to check references between files, durations and placeholder expressions.
 Confirm live providers and resource pack availability on the server.
 
@@ -71,7 +73,7 @@ Core keys remain strict, including keys alongside `extensions`.
 
 ## Choose a text format
 
-Set `textFormat` in `advanced.yml`. To switch one feature at a time, put the same key at the top of
+Set `formatting.textFormat` in `config.yml` or `textFormat` in an existing `advanced.yml`. To switch one feature at a time, put `textFormat` at the top of
 `welcome.yml`, `welcome-title.yml`, `welcome-actionbar.yml`, `actionbar.yml`, `boss-bars.yml`, `announcements.yml`, `countdowns.yml`, `player-list.yml` or `sidebar.yml`.
 The feature setting applies to its worlds, first visits and animation frames.
 
@@ -97,7 +99,7 @@ Interactive chat actions are unavailable in these fields. String API calls and c
 Close spans from the inside out. Shorthand that continues to the end of a string and `<reset>`
 are accepted. A reset ends all active formatting. Escape a literal tag with a backslash,
 for example `title: '\<gold>'` in single-quoted YAML. Use `|-` for multiline Player list text.
-The [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline)
+The [offline validator](https://github.com/Puharesource/TitleManager/blob/main/docs/offline-validation.md)
 and server log identify malformed arguments and warn when a span appears to be missing its closing tag.
 
 ## Convert legacy text
@@ -112,7 +114,9 @@ java -jar TitleManager.jar ./candidate --text-format=preview
 Review the proposed YAML or add `--json` to read `textConversion.proposed` by filename.
 The preview leaves the folder untouched. Stop here to cancel. To convert a single feature,
 copy its proposed edits into the working copy. To accept all unambiguous edits, run the
-command again with `--text-format=apply`. Validate and [replay the copy](/manual/web-viewer/)
+command again with `--text-format=apply`. Before replacing a file, the converter saves the
+original beside it with a `.backup` suffix. If that name is taken, it tries `.backup-1`,
+`.backup-2` and so on. Validate and [replay the copy](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md)
 before installing it. Reapplying skips converted text.
 
 For example, `&b&lWelcome &f%{player}` becomes
@@ -127,7 +131,7 @@ Check referenced frames and aliases before switching those features to `minimess
 If the preview identifies mixed syntax, incomplete RGB codes or possible tags, review the
 reported path. The whole feature keeps its original formatting so one setting cannot
 reinterpret a neighbouring field. YAML editors can highlight strings. Use the validator
-to check embedded markup and the Viewer to compare frames and fonts. Pack-specific glyphs
+to check embedded markup and local capture to compare frames and fonts. Pack-specific glyphs
 and widths still need a client check.
 
 To include structural migrations in one preview, use the same mode for every option.
@@ -172,7 +176,8 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 
 | File                    | Purpose                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- |
-| `advanced.yml`          | Global settings, update checks, duplicate-packet prevention, and storage. |
+| `config.yml`            | Global settings, formatting and integrations.                              |
+| `placeholders.yml`      | Aliases, named formats and refresh intervals.                               |
 | `player-list.yml`       | Player-list header and footer shown while holding <kbd>TAB</kbd>.         |
 | `welcome.yml`           | Unified Welcome settings and variants for fresh installs.                            |
 | `welcome-title.yml`     | Join title and subtitle messages.                                         |
@@ -182,28 +187,92 @@ Use spaces, not tabs. Save files as UTF-8 when using Unicode characters.
 | `sidebar.yml`        | Sidebar title and content.                                                |
 | `gradients.yml`         | Named gradients for `cycle`, `gradient` and `cgradient`.                  |
 | `announcements.yml`         | Reusable Announcements and automatic schedules.                              |
-| `integrations.yml`             | Optional integration behavior.                                            |
 | `countdowns.yml`        | Named timers and absolute deadlines.                                      |
 
-## `advanced.yml`
+## Back up and restore saved state
+
+The installed plugin keeps preferences, Welcome history, persistent Countdowns and saved Announcement rotations in `data/titlemanager.sqlite` under `plugins/TitleManager/`. Keep the database and backups private. They contain player identifiers.
+
+1. Before an upgrade, stop the server normally and copy the entire plugin directory to a separate location. Leave `playerinfo.sqlite`, `countdown-state.json` and `announcement-history.json` in place if present.
+2. Start the server with the intended Countdown definitions and `persistSelection` schedules enabled. As each store opens, TitleManager backs up its old file in `data/backups/` and imports it once. Each import commits its rows and completion marker together. An interruption leaves completed imports intact. Fix any reported input error and restart with the original files in place. A changed input gets a numbered backup on retry.
+3. For regular backups, stop the server normally, check the shutdown log for save failures and copy the plugin directory again. The upgrade backups only cover old files. Later changes live in the database.
+4. To restore, stop the server and move the current plugin directory aside. Restore one complete backup with its matching configuration and plugin version. Keep SQLite journal files with their own database. Start the server, check `/tm diagnostics` and verify a returning player's choices, a saved rotation and a timer.
+
+### Check the last save
+
+In `/tm diagnostics`, SQLite counts changes accepted for background saving and snapshots committed since enable. Several pending changes to one key can become a single commit, so subtracting the counters cannot tell you the queue length. A rejected or failed save marks SQLite as degraded and lists the affected categories through reloads. Check the server log for the cause, including disk space, write access or a locked database. Repair it and verify the affected state after a fresh save. A later success does not recover an earlier failed change automatically.
+
+A normal stop waits for queued saves. A crash can lose every uncommitted change, including the last preference change, Welcome choice, Announcement choice or timer control. Those choices can repeat after restart. Running timers that freeze offline also risk progress since their last checkpoint, scheduled every 200 server ticks (about 10 seconds at 20 ticks per second). Add any wait for a successful commit. There is no fixed time limit during a storage failure. Paused timers keep their committed balance and elapsed timers that continue offline follow their saved clock or deadline.
+
+## `config.yml`
+
+The [shipped global settings](/manual/generated-defaults/#defaultconfigsconfigyml) start with `schemaVersion: 1` and `mode: standard`.
+The older `configVersion` records release metadata. A `config.yml` without `schemaVersion` is a 2.x migration source.
+Keep it unmarked when upgrading so TitleManager can recognise and back it up. An unsupported version stops loading before files change.
+
+- `general` controls debug logging and update checks. Checks are off by default.
+- `formatting` sets the text format, locale, date pattern, number format and optional font fallbacks.
+- `integrations.bungeeCord` turns on proxy support. It defaults to `false`.
+
+An existing installation can keep `advanced.yml` and `placeholder.yml` in place.
+When a versioned `config.yml` supplies the same setting as either file, the values must agree.
+Resolve a conflict by keeping the setting in one file. A rejected reload leaves the running design active.
+
+### Update notifications
+
+In `config.yml`, set `general.checkForUpdates` to `true` and run `/tm reload` to opt in. TitleManager checks the [release index](https://repo.tarkan.dev/releases.json) once when you enable checks, start the plugin or change the track. It never installs an update. Existing installations keep their choice when upgrading.
+
+Choose the least stable release you want with `general.updateTrack`. Your installed build does not change this choice.
+
+| Track | Releases included |
+| --- | --- |
+| `stable` (default) | Stable |
+| `beta` | Stable and beta |
+| `alpha` | Stable, beta and alpha |
+| `snapshot` | All four tracks |
+
+For example, a snapshot installation on the default track can discover a newer stable release. For two snapshots of the same version, TitleManager compares the published build numbers. A local build without a build number skips that comparison.
+
+When a newer release qualifies, `/tm version` shows it and players with `titlemanager.update.notify` receive a notice on join. The check runs in the background. If the index is unavailable or takes more than five seconds to respond, the command still shows your installed version. Turn checks off and reload to clear the notice.
+
+### API-only mode
+
+If another plugin controls the HUD, create `plugins/TitleManager/config.yml` before first startup with these two lines.
 
 ```yaml
-textFormat: minimessage
-debug: false
-usingConfig: true
-usingBungeeCord: false
-checkForUpdates: false
-databaseConnectionString: "username"
+schemaVersion: 1
+mode: api-only
 ```
 
-`usingConfig` controls config-driven player-facing features. TitleManager automatically skips unchanged Player list and Sidebar updates within a display session.
+TitleManager skips example files, automatic displays, Announcement schedules and automatic Countdowns.
+Commands and plugins can still request displays, use named messages and bars, and render animations and placeholders.
+Keep any existing definition files in place. Saved player preferences apply from the first request.
+
+Use `/tm cd start race` to run a Countdown defined as `race` in `countdowns.yml`. API-only runs leave standard
+mode's persistent Countdown checkpoints untouched. Switching modes ends configured runs. A plugin's own
+timers and displays survive a reload. Switch to `mode: standard` to resume automatic behaviour and fill missing examples.
+
+An older `advanced.yml` with `usingConfig: false` keeps its previous behaviour, including disabled Countdown
+commands and named Boss bar requests. To opt in, set `mode: api-only` in a versioned `config.yml`.
+
+## `placeholders.yml`
+
+Keep aliases, named formats and refresh intervals together. For example, use `%{brand}` in a display after adding this alias.
+
+```yaml
+aliases:
+  brand: Lobby
+```
+
+The older `placeholder.yml` also accepts `locale`, `dateFormat` and `numberFormat`. Move these three settings into
+`formatting` in a versioned `config.yml` before switching to `placeholders.yml`.
 
 ## `player-list.yml`
 
 ```yaml
 enabled: true
 
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 
 header: |-
 
@@ -220,25 +289,20 @@ footer: |-
 
 
 worlds:
-  "world_nether":
-    enabled: true
-    updateIntervalMilliseconds: 50
-    header: |-
-
-      ${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}
-      <reset>
-
-    footer: |-
-
-      <gray>World time: <aqua>%{12h-world-time}</aqua></gray>
-      <gray>Server time: <aqua>%{server-time}</aqua></gray>
-
-
-      ${right-to-left} <gray><aqua>%{online}</aqua>/<aqua>%{max}</aqua> Online Players</gray> ${left-to-right}
+  world_nether: {header: "Nether"}
+  world_the_end: {enabled: false}
 ```
 
-Each world replaces the whole Player list. Use `worlds: {}` for one layout everywhere. Omitting `worlds` keeps the default Nether layout.
-The interval is in milliseconds. A static header can stay unchanged while the footer animates.
+With `schemaVersion: 1` in `config.yml`, the Nether keeps the main footer and interval.
+The End hides the header and footer. Omit `worlds` to use the main settings everywhere.
+
+In older installations each world replaces the whole Player list. Omitting `worlds` keeps the
+default Nether layout. Use `worlds: {}` to remove it. Before switching to versioned global settings,
+write out each layout’s own header, footer, enabled state and interval, including the Nether if used.
+
+Use a positive `updateInterval`. The default is `50ms`. The same setting works on the Sidebar, background Actionbar and Boss bars. Choose either `updateInterval` or `updateIntervalMilliseconds` in each layout. A world can use a different spelling from the main layout. Similarly, split Welcome files accept either `delay` or `delayMilliseconds` at the root, under `firstJoin` or in each world.
+
+Bare numbers on the new keys count server ticks. At 10 TPS, `updateInterval: 20` takes two seconds while `updateInterval: 1s` takes one. Existing `updateIntervalMilliseconds: 20` still means 20 ms. Reloading leaves the files intact. Animation markers such as `[20]` keep their existing meaning. A static header can stay unchanged while the footer animates.
 If an enabled Player list or Actionbar or a named Actionbar message references a missing animation, reload keeps the previous design.
 Check the reported field, restore the named file under `animations/` and reload again.
 
@@ -282,8 +346,8 @@ A first visit inherits the subtitle, Actionbar, delay and timings here. Omit
 `firstJoin` to reuse the whole greeting or set `firstJoin: {enabled: false}`
 to skip it. Use `actionbar: Ready` for a native Actionbar with the shared delay.
 
-Enable Boss bars in `boss-bars.yml` to include a personal bar. Use a name from
-that file, such as `bossBar: guide`, or add a definition to the greeting.
+To include a personal bar, use a name from [`boss-bars.yml`](#boss-barsyml),
+such as `bossBar: guide`, or add a definition to the greeting.
 
 ```yaml
 bossBar:
@@ -331,7 +395,10 @@ Turning a display off before its delay ends skips that part without choosing
 another greeting. Turning a display on applies to future selections.
 
 Welcome history is saved per player UUID and effective greeting in
-`playerinfo.sqlite`. A choice counts once the first part reaches the player.
+`data/titlemanager.sqlite`, even for players who keep all default preferences.
+During upgrades, leave `playerinfo.sqlite` in place. TitleManager backs it up
+to `data/backups/playerinfo.sqlite` and imports preferences and history once.
+A choice counts once the first part reaches the player.
 Disconnecting before that leaves the choice available. Explicit `firstJoin`,
 `onJoin` and `onEnter` overrides each have separate history. Keep variant
 identifiers when reordering or editing content to retain progress. Deleted
@@ -383,8 +450,8 @@ preview the proposed greeting with the matching plugin jar.
 java -jar TitleManager.jar ./candidate --welcome=preview
 ```
 
-Compare first visits, returning joins and world changes in the Viewer. The converter
-keeps separate delays in milliseconds, Title phases in ticks and the Actionbar
+Compare first visits, returning joins and world changes in a simulated Scenario. The converter
+keeps separate delays on their original clocks, Title phases in ticks and the Actionbar
 lifetime. It writes `actionbarTextFormat` when the Actionbar used a different format
 from the Title. It resolves missing settings the same way as the split loader.
 Omitting `worlds` can include the model's `nether-world` entry. Use `worlds: {}`
@@ -410,41 +477,42 @@ are expected. Remove the new file and reload to return to the split settings.
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
-fadeIn: 20
-stay: 40
-fadeOut: 20
+fadeIn: 20t
+stay: 40t
+fadeOut: 20t
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: 20t
+  stay: 40t
+  fadeOut: 20t
 worlds:
   "world_nether":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
     subtitle: "<red>Hope you enjoy your stay</red>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "<dark_purple>Welcome to the End!</dark_purple>"
     subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 ```
 
-Timings are in ticks. `delayMilliseconds` controls how long TitleManager waits after the triggering event before sending the message.
+The Title phases use client ticks. Write `20t`, `40t` and `20t` for the defaults. Whole numbers still count client ticks. Elapsed phases must be a whole number of 50 ms client ticks.
+Use `delay: 1.5s` for a 1500 ms wait or `delay: 20t` to wait for 20 server ticks.
 
 ## `actionbar.yml`
 
@@ -454,7 +522,7 @@ To show it only in one world, keep the top level disabled and set `enabled: true
 ```yaml
 enabled: true
 textFormat: minimessage
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 animationMode: loop
 text: "<aqua>%{name}</aqua> <gray>|</gray> <white>%{ping}ms</white>"
 worlds:
@@ -466,7 +534,7 @@ worlds:
 
 World names must match exactly. Each world inherits omitted settings. The Nether replaces the text and keeps
 the 50 ms interval. The End disables the background. You can also use an animation such as `text: "${banner}"`
-with `animations/banner.txt`. Set a positive `updateIntervalMilliseconds` to limit how often changed frames
+with `animations/banner.txt`. Set a positive `updateInterval` to limit how often changed frames
 appear. The root interval also controls updates for timed and persistent foreground messages.
 TitleManager refreshes unchanged text about once per second to keep it visible.
 
@@ -502,11 +570,17 @@ message or `persistent: true` to keep it until cleared or replaced. Only timed m
 
 ## `boss-bars.yml`
 
-Boss bars start disabled. Set `enabled: true` and run `/tm reload` to show a greeting to current players and new arrivals.
-Keep `usingConfig: true` in `advanced.yml`. The [bundled file](/manual/generated-defaults/#defaultconfigsboss-barsyml)
-also includes two definitions you can start on demand. Run `/tm bb bc -bar=server-capacity` to show the
-animated online count with a segmented fill, then `/tm bb bc -bar=double-xp` to show a ten-minute timer
-above the greeting. Use `/tm bb remove server-capacity` when you no longer need the count.
+With `schemaVersion: 1` in `config.yml`, the top-level `enabled` switch controls automatic starts.
+In standard mode, set it to `true` and run `/tm reload` to start persistent bars and follow active Countdowns.
+Leave it `false` to use timed and controlled bars only when a command, integration, Welcome or Announcement requests one.
+Turning off automatic bars leaves those requests running. A bar's own switch, player preferences and server support still apply.
+
+Before migration, named requests still require `usingConfig: true` in `advanced.yml` and `enabled: true` in `boss-bars.yml`.
+Review those definitions before adopting the versioned global settings.
+
+The [bundled file](/manual/generated-defaults/#defaultconfigsboss-barsyml) includes two definitions you can start on demand. Run `/tm bossbar broadcast -bar=server-capacity` to show the
+animated online count with a segmented fill, then `/tm bossbar broadcast -bar=double-xp` to show a ten-minute timer
+above the count. Use `/tm bossbar remove server-capacity` when you no longer need the count.
 
 The following alternative greeting uses MiniMessage.
 
@@ -532,7 +606,7 @@ bars:
 ```
 
 Name each entry without spaces. A bar defaults to enabled and persistent. Set `enabled: false` on an entry to hide it.
-Only persistent bars appear automatically. Reload applies edits and removes deleted bars. Invalid settings leave the current bars intact.
+Persistent bars and bars that follow a Countdown can appear automatically. Reload applies edits and removes deleted bars. Invalid settings leave the current bars intact.
 
 By default, a timed or controlled definition waits for explicit activation through [Boss bar commands](/manual/commands/#boss-bars), [Announcements](#scheduled-boss-bars) or the API. For example, add these entries under `bars`.
 
@@ -644,7 +718,7 @@ To reverse a source, use `progress: { value: elapsed, inverted: true }` or add `
 The same `value` form accepts a fixed percentage, numeric placeholder or animation.
 
 Changes apply immediately by default. A positive `transition` such as `300ms` or `6t` smooths changes from the current fill.
-Set `updateIntervalMilliseconds` beside `enabled` to adjust the refresh interval (default 50 ms). Expiry keeps its own clock.
+Set `updateInterval` beside `enabled` to adjust the refresh interval (default 50 ms). Expiry keeps its own clock.
 After lag, the player sees the current frame.
 
 TitleManager rejects invalid fixed values and clamps live percentages to 0–100. If a placeholder fails or a maximum becomes zero,
@@ -658,16 +732,16 @@ On Minecraft 1.9 through 1.13.0, enabling fog or music activates both.
 
 ```yaml
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
 worlds:
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&5;&d]Welcome to My Server}"
 ```
 
@@ -682,16 +756,16 @@ enabled. Omit `duration` to let Minecraft fade the final frame.
 
 ```yaml
 title: "Welcome back!"
-delayMilliseconds: 2000
+delay: 2s
 duration: 5s
 firstJoin:
   title: "Visit the guide at spawn."
-  delayMilliseconds: 0
+  delay: 0ms
   duration: 100t
 worlds:
   arena:
     title: "Welcome to the arena!"
-    delayMilliseconds: 500
+    delay: 500ms
     duration: 3s
 ```
 
@@ -701,7 +775,7 @@ Turning off Welcomes cancels a pending or visible greeting. Both settings leave 
 
 ### Check a duration offline
 
-Use the [offline validator](https://github.com/Puharesource/TitleManager#validate-a-configuration-offline) to check these same fields before reloading.
+Use the [offline validator](https://github.com/Puharesource/TitleManager/blob/main/docs/offline-validation.md) to check these same fields before reloading.
 
 - `20t`, `20` and `"20"` mean 20 server ticks. At 10 ticks per second they take two seconds. Existing `delayMilliseconds: 20` still means 20 milliseconds.
 - For elapsed time, use each unit once in descending order, from weeks to milliseconds (`w`, `d`, `h`, `m`, `s`, `ms`). Case and spaces between components are optional.
@@ -715,7 +789,7 @@ This older layout uses legacy codes. See [Sidebar](/manual/scoreboard/) for stru
 ```yaml
 textFormat: legacy
 enabled: true
-updateIntervalMilliseconds: 50
+updateInterval: 50ms
 title: "${shine:[0;2;0][0;25;0][0;25;0][&3;&b]My Server}"
 content: |-
   ${cycle:sunset}&m----------------------------------
@@ -731,7 +805,7 @@ content: |-
 worlds:
   "world_nether":
     enabled: true
-    updateIntervalMilliseconds: 50
+    updateInterval: 50ms
     title: "${shine:[0;2;0][0;25;0][0;25;0][&4;&c]My Server}"
     content: |-
       &c&m----------------------------------
@@ -820,7 +894,7 @@ TitleManager keeps the previous configuration running.
 
 ### Reusable Announcement previews
 
-[Replay a Quest in the local Viewer](https://github.com/Puharesource/TitleManager/tree/main/testing/hud-simulation#replay-a-scheduled-announcement-and-a-personal-countdown)
+[Replay a Quest locally](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md)
 to compare a scheduled Announcement with a personal Countdown that uses the same definition.
 Check who receives the delayed Actionbar and what remains after cancellation.
 
@@ -927,7 +1001,7 @@ Title running. When the current notice ends, the eligible background returns.
 
 ### Scheduled Boss bars
 
-Set `enabled: true` in `boss-bars.yml`. Use `bossBar: double-xp` to show the
+Use `bossBar: double-xp` to show the
 ten-minute bar defined above. To shorten it for one Announcement, use a local
 override. These schedule entries show a thirty-second promotion followed by
 an inline reminder on the next start.
@@ -1024,10 +1098,17 @@ order. Shuffle skips entries already shown in this cycle and includes new
 entries. Removing an entry forgets its history. Changing `selection` starts
 the new strategy fresh and keeps the last surviving choice for `avoidRepeats`.
 
-Set `persistSelection: true` to save this history in `announcement-history.json`
-on clean shutdown. By default, each restart starts a new rotation. In both
-cases the schedule starts with its configured initial delay. Pending displays
-and pauses end at shutdown.
+Set `persistSelection: true` to resume a schedule from `data/titlemanager.sqlite`.
+On upgrade, TitleManager backs up `announcement-history.json` under `data/backups/`
+and imports opted-in schedules once. Existing database records take precedence.
+
+A scheduled choice or `/tm ann next` counts when at least one player is online,
+even if the message has a delay. Previews and direct sends leave the rotation
+alone. TitleManager saves changes in the background and waits for pending writes
+during a clean shutdown. A crash can lose choices that have yet to commit.
+
+By default, each restart starts a new rotation. All schedules start with their
+configured initial delay. Pending displays and pauses end at shutdown.
 
 ```yaml
 enabled: true
@@ -1061,9 +1142,9 @@ announcements:
   example:
     interval: 60
     timings:
-      fadeIn: 20
-      stay: 40
-      fadeOut: 20
+      fadeIn: 20t
+      stay: 40t
+      fadeOut: 20t
     titles:
       - "<green>This is the 1st title announcement</green><nl><green>This is the subtitle</green>"
       - "<aqua>This is the 2nd title announcement</aqua><nl><aqua>This is the subtitle</aqua>"
@@ -1100,14 +1181,6 @@ schedule waits 60 elapsed seconds and fires on the next available update.
 To replace the candidate file, repeat with `--announcements=apply`. Validate
 again before deploying. Running conversion again skips existing schedules.
 
-## `integrations.yml`
-
-```yaml
-combatLogX: true
-```
-
-Optional hooks depend on the matching plugin being installed and enabled.
-
 ## `countdowns.yml`
 
 The shipped file contains an empty `countdowns` map. Replace it with one entry per timer. Use unique names without spaces or placeholder delimiters.
@@ -1143,7 +1216,7 @@ countdowns:
     timezone: Europe/Copenhagen
 ```
 
-With `usingConfig: true`, each `scope: global` Countdown has one server-wide timeline. This is the default scope. A Countdown tracks time and never executes a server command.
+Each `scope: global` Countdown has one server-wide timeline. This is the default scope. A Countdown tracks time and never executes a server command.
 
 - Choose a positive `duration` for a relative Countdown. Durations default to `start: manual`. Set `start: automatic` to begin at server startup for global timers or on join for personal timers. Both `40` and `40t` mean 40 server ticks. Use `2s` for two elapsed seconds even under lag.
 - Choose a `deadline` for an absolute Countdown. Deadlines start automatically unless set to `manual`. The Copenhagen deadline above equals `2027-12-24T18:00:00+01:00` on any host. Give each timestamp an offset or set a named `timezone`. If a local time occurs twice when clocks go back, specify its offset. Skipped local times are invalid.
@@ -1166,13 +1239,15 @@ Reaching zero, including by subtraction, supersedes all warnings and triggers `o
 
 A successful reload changes the display format, text and Milestones immediately. A running or paused timer keeps its clock, total and remaining time until you reset or start it again. Removing a definition removes its runs silently. A rejected reload leaves existing timers unchanged.
 
-Relative timers start fresh after a server restart by default. Set `persistent: true` on a definition to save its server-wide or personal runs at plugin shutdown. Absolute timers always keep their progress origin and deadline, including an adjusted deadline.
+Relative timers start fresh after a server restart by default. Set `persistent: true` on a definition to save its server-wide or personal runs in `data/titlemanager.sqlite`. Absolute timers always keep their progress origin and deadline, including an adjusted deadline.
 
 - A running elapsed timer with 10 seconds left has 6 seconds left after 4 seconds offline. If it expires offline, it returns as completed without a completion notification.
 - A running tick timer with 40 ticks left still has 40 ticks left after a restart. Paused timers keep their exact balance on either clock.
 - Named completed and cancelled timers remain inspectable until reset or the next activation. The top-level `adHocRetention` setting applies only to ended ad hoc runs. It defaults to `5m` and accepts elapsed or tick durations.
 
-Keep `countdown-state.json` private. It can contain player UUIDs. Include only `countdowns.yml` when sharing timer settings or preparing a Viewer package.
+Starts, controls and endings queue a save in the background. Every 200 server ticks TitleManager also saves the balance of running tick timers and personal timers that pause on disconnect. A clean shutdown saves the latest balances and waits for pending writes. After a crash, changes still waiting for a write can be lost. Timers that freeze offline can return to their last committed checkpoint. A missing quit event still applies the personal disconnect policy.
+
+On upgrade, TitleManager backs up `countdown-state.json` under `data/backups/` and imports it once. Existing database runs take precedence. Keep the original file, database and backups private because they can contain player UUIDs. Include only `countdowns.yml` when sharing timer settings or preparing a capture directory.
 
 ### Personal Countdowns
 

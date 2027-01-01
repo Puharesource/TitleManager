@@ -9,8 +9,7 @@ import java.math.RoundingMode
 import kotlin.math.roundToInt
 
 internal val externalPlaceholder = PlayerVariable("papi") { data, context ->
-    val token = "%$data%"
-    context.playerSnapshot().external(token) { context.expandExternal(token) }
+    context.requestValue("%$data%")
 }
 
 internal val playerPlaceholders = listOf(
@@ -18,8 +17,8 @@ internal val playerPlaceholders = listOf(
     playerNumber("health") { health },
     playerNumber("max-health") { maximumHealth },
     playerNumber("health-percentage") { percentage(health, maximumHealth) },
-    playerNumber("hearts") { health.divide(BigDecimal.TWO) },
-    playerNumber("max-hearts") { maximumHealth.divide(BigDecimal.TWO) },
+    playerNumber("hearts") { health.divide(BigDecimal.valueOf(2)) },
+    playerNumber("max-hearts") { maximumHealth.divide(BigDecimal.valueOf(2)) },
     playerNumber("absorption") { absorption },
     playerNumber("level") { level.toBigDecimal() },
     playerNumber("xp") { xpEarned.toBigDecimal() },
@@ -59,17 +58,8 @@ private val directions = listOf("South", "Southwest", "West", "Northwest", "Nort
 
 // Displays refreshing in the same tick share readings without polling unreferenced properties.
 internal class PlayerSnapshot(val tick: Int, context: PlayerContext) {
-    private var balance: PlaceholderValue? = null
-
-    @Synchronized
-    fun balance(resolve: () -> PlaceholderValue): PlaceholderValue = balance ?: resolve().also { balance = it }
-
-    private val externalValues by lazy { mutableMapOf<String, PlaceholderValue>() }
-
-    @Synchronized
-    fun external(token: String, resolve: () -> String): PlaceholderValue = externalValues.getOrPut(token) {
-        val display = resolve()
-        PlaceholderValue(display, available = display != token)
+    init {
+        context.plugin.hudObserver?.playerSnapshot()
     }
 
     val location by lazy { context.player.location }

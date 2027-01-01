@@ -20,7 +20,7 @@ export const descriptions: Record<string, string> = {
   "/download/":
     "Download TitleManager for your Minecraft server. Choose a stable release or development build and check the release notes and installation guide.",
   "/stats/":
-    "Explore servers and players using TitleManager over time, plus Minecraft versions, server software and locations reported to bStats.",
+    "Explore server and player trends, Minecraft and Java versions, server software, plugin versions and settings reported to bStats by TitleManager servers.",
 }
 
 export const resources = [

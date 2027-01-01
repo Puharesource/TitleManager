@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.animation
 
+import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
 import dev.tarkan.titlemanager.time.TimedItem
 import dev.tarkan.titlemanager.time.Timing
 import kotlin.math.PI
@@ -130,7 +131,7 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
 
                     "flare" -> bell(distance - (1.7 * p - 0.35), 0.32)
 
-                    "shine" -> bell(x - (1.5 * p - 0.25), 0.23)
+                    "shine" -> bell(x - EffectFrames.sweepCenter(p, 1.0, 0.25), 0.23)
 
                     "sparkle" -> swell(wave + seed).pow(18)
 
@@ -155,12 +156,12 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
 
                     else -> 0.0
                 }
-                rgb = brighten(rgb, power)
+                rgb = EffectFrames.brighten(rgb, power)
             }
             if (effect in decorated && glyph.source >= 0) {
-                rgb = brighten(rgb, bell(1.45 * p - 0.2 - x, 0.18))
+                rgb = EffectFrames.brighten(rgb, bell(1.45 * p - 0.2 - x, 0.18))
             }
-            glyph.copy(rgb = if (spec.intensity == 1.0) rgb else mix(spec.color(x), rgb, spec.intensity))
+            glyph.copy(rgb = if (spec.intensity == 1.0) rgb else EffectFrames.mix(spec.color(x), rgb, spec.intensity))
         }
     }
 
@@ -170,7 +171,7 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
         val last = count - 1
         return when (effect) {
             "typewriter" -> {
-                val shown = min(n, (min(step, last - step) * n / max(1, (last - 8) / 2)))
+                val shown = EffectFrames.reveal(min(step, last - step).toLong() * n / max(1, (last - 8) / 2), n)
                 text.take(shown) + if (spec.cursor) listOf(MotionGlyph(if (step % 8 < 5) "_" else " ")) else emptyList()
             }
 
@@ -354,15 +355,6 @@ class MotionPlan(private val spec: MotionSpec, private val text: MotionLine, pri
     private fun noise(i: Int) = ((i * 131 + 19) * (i * 7 + 37) % 997) / 997.0
     private fun swell(x: Double) = (1 - cos(2 * PI * x)) / 2
     private fun bell(x: Double, radius: Double) = (1 - abs(x) / radius).coerceAtLeast(0.0).pow(2)
-    private fun brighten(color: Int, fraction: Double) = mix(color, 0xffffff, fraction)
-    private fun mix(a: Int, b: Int, t: Double): Int {
-        fun channel(bit: Int): Int {
-            val x = (a shr bit) and 255
-            val y = (b shr bit) and 255
-            return (x + (y - x) * t).roundToInt() shl bit
-        }
-        return channel(16) or channel(8) or channel(0)
-    }
 
     companion object {
         private val directional = setOf("mining", "projectile", "transfer")

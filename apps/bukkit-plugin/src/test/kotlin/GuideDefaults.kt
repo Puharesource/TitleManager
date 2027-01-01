@@ -25,15 +25,7 @@ internal fun JsonElement.renderDefaults(model: SerialDescriptor): String {
 }
 
 private fun JsonElement.node(model: SerialDescriptor): Node = when (this) {
-    is JsonObject -> {
-        val map = model.kind == StructureKind.MAP
-        val entries = entries.map { (key, value) ->
-            val style = if (map) ScalarStyle.DOUBLE_QUOTED else ScalarStyle.PLAIN
-            val child = model.getElementDescriptor(if (map) 1 else model.getElementIndex(key))
-            NodeTuple(ScalarNode(Tag.STR, key, style), value.node(child))
-        }
-        MappingNode(Tag.MAP, entries, FlowStyle.BLOCK)
-    }
+    is JsonObject -> mappingNode(model)
 
     is JsonArray -> SequenceNode(Tag.SEQ, map { it.node(model.getElementDescriptor(0)) }, FlowStyle.BLOCK)
 
@@ -43,4 +35,18 @@ private fun JsonElement.node(model: SerialDescriptor): Node = when (this) {
         booleanOrNull != null -> ScalarNode(Tag.BOOL, content, ScalarStyle.PLAIN)
         else -> ScalarNode(if (content.toLongOrNull() != null) Tag.INT else Tag.FLOAT, content, ScalarStyle.PLAIN)
     }
+}
+
+private fun JsonObject.mappingNode(model: SerialDescriptor): MappingNode {
+    val map = model.kind == StructureKind.MAP
+    // The metadata lists both aliases. A runnable example can only contain one.
+    val entries = entries.mapNotNull { (key, value) ->
+        if (!map && key.endsWith("Milliseconds") && key.removeSuffix("Milliseconds") in this) return@mapNotNull null
+        val style = if (map) ScalarStyle.DOUBLE_QUOTED else ScalarStyle.PLAIN
+        val child = model.getElementDescriptor(if (map) 1 else model.getElementIndex(key))
+        val fallback = if (!map && value is JsonNull) this["${key}Milliseconds"] as? JsonPrimitive else null
+        val setting = if (fallback == null || fallback is JsonNull) value else JsonPrimitive("${fallback.content}ms")
+        NodeTuple(ScalarNode(Tag.STR, key, style), setting.node(child))
+    }
+    return MappingNode(Tag.MAP, entries, FlowStyle.BLOCK)
 }

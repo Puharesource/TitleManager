@@ -1,6 +1,5 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -53,9 +52,9 @@ import java.sql.SQLException
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -71,7 +70,7 @@ import kotlin.test.assertTrue
 class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport() {
 
     @Test
-    fun `plugin enters safe mode when legacy script files are present`() {
+    fun `unused scripts leave the plugin running normally`() {
         val server = MockBukkit.mock()
 
         try {
@@ -83,38 +82,34 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
-
-            server.executeConsole("titlemanager", "diagnostics").apply {
-                assertTrue(hasSucceeded())
-                assertEquals("TitleManager diagnostics", sender.nextMessage())
-                assertEquals("Mode: safe-mode", sender.nextMessage())
-                repeat(10) {
-                    sender.nextMessage()
-                }
-                assertEquals("Validation errors:", sender.nextMessage())
-                assertTrue(sender.nextMessage()!!.contains("Legacy script files in the scripts folder are not supported"))
-                assertNull(sender.nextMessage())
-            }
+            assertNotNull(TitleManagerServices.findFor(plugin))
+            assertEquals("print('legacy')", scriptsDirectory.resolve("legacy-script.js").readText())
         } finally {
             MockBukkit.unmock()
         }
     }
 
     @Test
-    fun `safe mode reload recovers after legacy script files are removed`() {
+    fun `fixing an unresolved script reference restores service with the script still present`() {
         val server = MockBukkit.mock()
 
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val scriptFile = plugin.dataFolder.toPath().resolve("scripts").also { it.createDirectories() }.resolve("legacy-script.js")
             scriptFile.writeText("print('legacy')")
+            val list = plugin.dataFolder.toPath().resolve("player-list.yml")
+            list.writeText("enabled: true\nheader: '\${legacy-script:Hello}'")
 
             server.pluginManager.enablePlugin(plugin)
             assertTrue(plugin.isEnabled)
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
 
-            scriptFile.deleteExisting()
+            server.executeConsole("titlemanager", "diagnostics").apply {
+                val errors = generateSequence { sender.nextMessage() }.joinToString()
+                for (detail in listOf("player-list.yml", "header", "legacy-script")) assertTrue(detail in errors, errors)
+            }
+
+            list.writeText("enabled: true\nheader: Hello")
 
             server.executeConsole("titlemanager", "reload").apply {
                 assertTrue(hasSucceeded())
@@ -123,7 +118,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 assertNull(sender.nextMessage())
             }
 
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
         } finally {
             MockBukkit.unmock()
         }
@@ -142,7 +137,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
 
             assertTrue(plugin.isEnabled)
             assertNotNull(server.getPluginCommand("titlemanager"))
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
 
             server.executeConsole("titlemanager").apply {
                 assertTrue(hasSucceeded())
@@ -182,6 +177,36 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
     }
 
     @Test
+    fun `safe mode help and shortcuts respect individual player permissions`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            writeInvalidAdvancedConfig(plugin.dataFolder.toPath().resolve("advanced.yml"))
+            server.pluginManager.enablePlugin(plugin)
+            val player = server.addPlayer("Helper")
+
+            fun replies(vararg args: String): List<String> {
+                assertTrue(server.execute("titlemanager", player, *args).hasSucceeded())
+                return generateSequence { player.nextMessage() }.toList()
+            }
+
+            assertEquals(listOf("You do not have permission to use any TitleManager commands."), replies())
+            player.addAttachment(plugin, "titlemanager.command.version", true)
+            assertEquals(listOf("Available safe-mode commands: /tm version"), replies("unknown"))
+            assertEquals(listOf("TitleManager v${plugin.pluginVersion} is running in safe mode."), replies("V"))
+            assertTrue("titlemanager.command.diagnostics" in replies("diag").single())
+
+            player.addAttachment(plugin, "titlemanager.command.diagnostics", true)
+            assertTrue(replies("diag").any { "advanced.yml" in it })
+            val help = replies()
+            assertTrue(help.any { "advanced.yml" in it })
+            assertEquals("Available safe-mode commands: /tm version, /tm diagnostics", help.last())
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `plugin enters safe mode when legacy Spigot fallback cannot support enabled player-list`() {
         val server = MockBukkit.mock()
 
@@ -197,6 +222,7 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 )
             }
 
+            plugin.dataFolder.resolve("player-list.yml").writeText("enabled: true\nheader: Requested")
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
@@ -233,6 +259,8 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
                 )
             }
 
+            plugin.dataFolder.resolve("player-list.yml").writeText("enabled: true\nheader: Requested")
+            plugin.dataFolder.resolve("welcome.yml").writeText("enabled: true\nvariants: {greeting: {title: Hello, actionbar: Requested}}")
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
@@ -279,12 +307,18 @@ class TitleManagerPluginSafeModeTest : TitleManagerPluginMockBukkitTestSupport()
             }.reader().use { it.readText() }
             advancedConfigFile.writeText(defaultAdvancedConfig)
 
-            server.executeConsole("titlemanager", "reload").apply {
-                assertTrue(hasSucceeded())
-                assertEquals("Reloading TitleManager from safe mode...", sender.nextMessage())
-                assertEquals("Reload finished. TitleManager is now running normally.", sender.nextMessage())
-                assertNull(sender.nextMessage())
-            }
+            val operator = server.addPlayer("Operator")
+            server.execute("titlemanager", operator, "reload")
+            assertNull(TitleManagerServices.findFor(plugin))
+            assertTrue("titlemanager.command.reload" in operator.nextMessage().orEmpty())
+            assertNull(operator.nextMessage())
+
+            operator.addAttachment(plugin, "titlemanager.command.reload", true)
+            assertTrue(server.execute("titlemanager", operator, "reload").hasSucceeded())
+            assertEquals("Reloading TitleManager from safe mode...", operator.nextMessage())
+            assertEquals("Reload finished. TitleManager is now running normally.", operator.nextMessage())
+            assertNull(operator.nextMessage())
+            assertNotNull(TitleManagerServices.findFor(plugin))
 
             server.executeConsole("titlemanager", "version").apply {
                 assertTrue(hasSucceeded())

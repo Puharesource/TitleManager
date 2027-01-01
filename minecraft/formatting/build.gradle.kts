@@ -65,3 +65,10 @@ kotlin {
 }
 
 apply(from = rootProject.file("gradle/publish-multiplatform.gradle.kts"))
+
+// Compare the packaged Adventure parser with the Paper reference on the same fixtures.
+tasks.named<Test>("jvmTest") {
+    val pluginJar = project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
+    inputs.file(pluginJar)
+    systemProperty("hud.plugin", pluginJar.get().asFile.absolutePath)
+}

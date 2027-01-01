@@ -18,6 +18,6 @@ The file limit applies to cleanup. A shared dependency or public API change may 
 
 ## Tool responsibilities
 
-Use EditorConfig, Spotless and ktlint for Kotlin formatting. Pilot detekt as the primary Kotlin analyzer. Keep Qodana advisory while repairing import and evaluating the additional findings it provides. Remove it if it cannot provide reliable, distinct results. Confirm external Sonar use before retiring unused configuration.
+Use EditorConfig, Spotless and ktlint for Kotlin formatting. Keep detekt as the primary Kotlin analyzer. [Qodana was retired](../tooling-review.md#qodana) after incomplete imports. Retire the unused Kover declaration and Sonar configuration in the 3.0.0 cleanup. The maintainer confirmed the cleanup after the [Sonar review](../tooling-review.md#sonar) found no repository integration.
 
 Keep the executable checks in the repository so local and CI results agree. The TitleManager Doctor skill selects the scope and mode, explains findings and reports unavailable checks. It must not suppress diagnostics, lower thresholds or update baselines automatically.

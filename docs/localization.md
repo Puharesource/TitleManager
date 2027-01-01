@@ -2,21 +2,24 @@
 
 The [#772 experiment](https://github.com/Puharesource/TitleManager/issues/772) saved **678,810 bytes (2.69%)** with a small Kotlin generator. Both implementations handled the sampled commands. Keep i18n4k 0.11.2 for now. The prototype assumes exactly two languages, valid Kotlin keys and contiguous single-digit parameters. It can silently ignore translation-only keys or accept a translation with the wrong slots. The saving is real, but these tests cannot establish safe migration of every message or future catalog edits.
 
-The application has 114 English messages in 20 bundles. Three have Danish translations, all in the Actionbar broadcast bundle. The [properties](../apps/bukkit-plugin/src/main/i18n) remain unchanged. The Bukkit application alone declares the runtime dependency. Engine consumers have no localization requirement.
+Only the Bukkit application requires i18n4k. Keep the [UTF-8 catalogues](../apps/bukkit-plugin/src/main/i18n) there. The engine and Minecraft libraries have no command translation dependency.
 
-## Reproduce
+## Current checks
 
-Run from a full checkout containing `1c894f19f7052873ed35cc57997a5da4b8cb83ea` with Git, tar, Python 3.11+ and JDK 25 on a Unix host. Omit `--offline` to populate Gradle caches, including the Hangar plugin's build dependencies after removing the i18n4k Gradle plugin.
+The [command integration tests](../apps/bukkit-plugin/src/test/kotlin/TitleManagerPluginCommandIntegrationTest.kt) run the installed command through MockBukkit. A migrated Danish console receives a literal `{0}` in its confirmation and Danish usage inside the English error. A Canadian French player gets English fallback messages while the Player list keeps the server's Danish decimal separator and weekday. [ValidatorCliTest](../apps/bukkit-plugin/src/test/kotlin/ValidatorCliTest.kt) checks that the packaged plugin includes i18n4k.
 
 ```sh
-python3 -u scripts/localization/compare.py --offline
+./gradlew :apps:bukkit-plugin:test --tests 'TitleManagerPluginCommandIntegrationTest.migrated command*' \
+    --tests 'TitleManagerPluginCommandIntegrationTest.untranslated*' --tests 'ValidatorCliTest.the plugin bundles*'
 ```
 
-The [runner](../scripts/localization/compare.py) exports that revision twice into a temporary directory. It applies the [prototype](../scripts/localization/generate.gradle.kts) only to the second export. Both builds use the wrapper, three workers, no build cache and the same [distribution collector](tooling-review.md#compare-the-bukkit-distribution). The runner prints the full comparison and timing samples, then removes both exports. The experiment is outside the production build.
+## Historical comparison
+
+To reproduce the measurements, follow the [original instructions at `a7ad5419`](https://github.com/Puharesource/TitleManager/blob/a7ad541990f1aa1263243fa24a36b84c280df3b2/docs/localization.md#reproduce) in a checkout of that revision. Its [runner and generator](https://github.com/Puharesource/TitleManager/tree/a7ad541990f1aa1263243fa24a36b84c280df3b2/scripts/localization) compared two temporary exports of [`1c894f19`](https://github.com/Puharesource/TitleManager/commit/1c894f19f7052873ed35cc57997a5da4b8cb83ea), applying the prototype only to the second. Both builds used three workers and disabled the build cache. At that revision the 20 bundles contained 114 English messages and three Danish translations.
 
 ## Command behaviour
 
-The [dispatcher fixture](../scripts/localization/BroadcastTest.kt) registers the real Actionbar broadcast command directly as `bc`. It captures the console sender's text with legacy colour codes stripped. The server has no recipients. The fixture tests confirmations and errors, leaving delivery and styling outside this comparison.
+The historical dispatcher fixture registers the real Actionbar broadcast command directly as `bc`. It captures the console sender's text with legacy colour codes stripped. The server has no recipients. The fixture tests confirmations and errors, leaving delivery and styling outside this comparison.
 
 | Input | Both implementations |
 | --- | --- |
@@ -44,7 +47,7 @@ Apple M5 Pro, macOS 27.2.1, Temurin 25.0.5.1+2, Gradle 9.9.4 and Kotlin 2.5.0. T
 
 The only removed shipped artifacts were `i18n4k-core-jvm:0.11.2` and its transitives `atomicfu-jvm:0.32.1` and `kotlinx-collections-immutable-jvm:0.4.0`. Their compressed classes account for 272,259, 53,382 and 209,959 bytes respectively. TitleManager classes fell by 23,263 bytes, resources by 651 and ZIP overhead by 119,296. No artifacts were added.
 
-Build times come from one Gradle profile per export, i18n4k first. Shared daemon state and concurrent work can affect either build. The [Java probe](../scripts/localization/Lookup.java) compiles against each release JAR separately. Runtime values show the median and range across six fresh JVMs per variant, reversing order each pair. The first lookup includes bundle initialization and class loading after JVM startup. Warm runs alternate Danish and Canadian French and store each result in a volatile field. They measure one million description lookups after 100,000 warmups and 100,000 text-to-component operations after 20,000 warmups. The latter includes Adventure rendering.
+Build times come from one Gradle profile per export, i18n4k first. Shared daemon state and concurrent work can affect either build. The historical Java probe compiles against each release JAR separately. Runtime values show the median and range across six fresh JVMs per variant, reversing order each pair. The first lookup includes bundle initialization and class loading after JVM startup. Warm runs alternate Danish and Canadian French and store each result in a volatile field. They measure one million description lookups after 100,000 warmups and 100,000 text-to-component operations after 20,000 warmups. The latter includes Adventure rendering.
 
 These are isolated estimates. Commands and suggestions trigger lookups on demand. This exercise cannot predict plugin enable time, allocation, retained memory or Paper tick cost. No runtime, dependencies or shipped defaults change, so the HUD benchmarks and live Paper profile are exempt for this evaluation.
 

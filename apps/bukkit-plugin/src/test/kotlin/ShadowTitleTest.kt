@@ -75,7 +75,7 @@ class ShadowTitleTest : TitleManagerPluginMockBukkitTestSupport() {
                   emphasis: {italic: true}
                 """.trimIndent(),
             )
-            plugin.dataFolder.resolve("placeholder.yml").writeText(
+            plugin.dataFolder.resolve("placeholders.yml").writeText(
                 """
                 aliases:
                   badge: '<style:subtle>%{name}</style><style:emphasis>!</style>'

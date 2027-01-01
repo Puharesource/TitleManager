@@ -64,9 +64,9 @@ Minecraft 1.20.3 introduced score formatting. TitleManager checks whether the ru
 
 When the server cannot display a custom value, `fallback` replaces the entire row. Without a fallback, TitleManager joins the two nonempty sides with one space. A value alone gets no leading space. Keep the whole inline row short enough for the server’s text limit. On 1.12.2 it fits at most 32 UTF-16 units including colour codes. Check `/tm diagnostics` for formatting limitations.
 
-### Compare the two columns in the Viewer
+### Compare the two columns across versions
 
-Load the first example, set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these five positions in order.
+Use the first example in a [local Scenario](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md), set Alice’s ping to 24 and switch between the two matching server and client versions. Look for these five positions in order.
 
 | Position | Paper 1.20.4 label | Right value | Paper 1.20.2 inline text | Score |
 | --- | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ After validation, the converter saves the original beside the selected file as `
 
 ## API sidebars
 
-Call `api.setSidebar(player, sidebar)` with rows in top-to-bottom order. The player sees the name above the ping, a blank separator and then the online count. Scores are hidden by default. These examples use [the Bukkit plugin API](/manual/getting-started/).
+Call `api.sidebars.show(player, sidebar)` with rows in top-to-bottom order. The player sees the name above the ping, a blank separator and then the online count. Scores are hidden by default. These examples use [the Bukkit plugin API](/manual/getting-started/).
 
 <div data-tabs="">
 <section data-tab="Java">
@@ -124,7 +124,7 @@ var sidebar = Sidebar.builder()
     .emptyRow()
     .row("Online", "%{online}")
     .build();
-var session = api.setSidebar(player, sidebar);
+var session = api.getSidebars().show(player, sidebar);
 ```
 
 </section>
@@ -134,7 +134,7 @@ var session = api.setSidebar(player, sidebar);
 import dev.tarkan.titlemanager.bukkit.api.sidebar
 import dev.tarkan.titlemanager.text.richText
 
-val session = api.setSidebar(player, sidebar {
+val session = api.sidebars.show(player, sidebar {
     title("My Server")
     row("Player", richText(player.name, color = "aqua"))
     row {
@@ -154,7 +154,7 @@ Strings in structured Sidebars use the formatting mode and refresh interval from
 
 Use `showScores(true)` and `scoreStyle("<gray>")` on the Sidebar builder to show gray scores in MiniMessage mode. The row builder can override these settings with `showScore(false)` or `scoreStyle("<gold><bold>")`. A value takes precedence, even when empty. Use `value` alone for a right-aligned row without a label.
 
-To replace a layout, call `setSidebar` again and keep the new session. Closing the old session leaves the new layout active. Disconnecting stops updates. Building more than 15 rows or applying an invalid score style throws `IllegalArgumentException` and leaves the current Sidebar in place.
+To replace a layout, call `sidebars.show` again and keep the new session. Closing the old session leaves the new layout active. Disconnecting stops updates. Building more than 15 rows or applying an invalid score style throws `IllegalArgumentException` and leaves the current Sidebar in place.
 
 ### Existing string API
 
@@ -164,7 +164,7 @@ The original overload still accepts a title and string list with legacy formatti
 <section data-tab="Java">
 
 ```java
-TitleManagerSession session = api.setSidebar(
+TitleManagerSession session = api.getSidebars().show(
                 player,
                 "Stats",
                 List.of("Kills: 10", "Coins: 25")
@@ -175,7 +175,7 @@ TitleManagerSession session = api.setSidebar(
 <section data-tab="Kotlin">
 
 ```kotlin
-val session = api.setSidebar(
+val session = api.sidebars.show(
                 player,
                 title = "Stats",
                 lines = listOf("Kills: 10", "Coins: 25")
@@ -191,14 +191,14 @@ val session = api.setSidebar(
 <section data-tab="Java">
 
 ```java
-api.clearSidebar(player);
+session.close();
 ```
 
 </section>
 <section data-tab="Kotlin">
 
 ```kotlin
-api.clearSidebar(player)
+session.close()
 ```
 
 </section>

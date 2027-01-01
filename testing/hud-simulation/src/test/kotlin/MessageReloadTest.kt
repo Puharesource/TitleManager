@@ -8,6 +8,39 @@ import kotlin.test.assertFailsWith
 
 class MessageReloadTest {
     @Test
+    fun `a rejected schema leaves the live HUD idle and a valid alias edit refreshes it`() {
+        val settings = mapOf(
+            "config.yml" to "schemaVersion: 1",
+            "placeholders.yml" to "aliases: {brand: Old}",
+            "sidebar.yml" to "enabled: false",
+            "player-list.yml" to "header: '%{brand}'\nfooter: Lobby",
+            "welcome.yml" to "enabled: false",
+        )
+        val trace = withScenarioFiles(settings) { folder ->
+            scenario("1.20.4", folder) {
+                join("Alice")
+                advanceTo(5)
+                fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
+                assertEquals("Old", header())
+                val jobs = pendingPluginTasks()
+                repeat(2) {
+                    val error = assertFailsWith<ConfigurationException> { reload(settings + ("config.yml" to "schemaVersion: 2")) }
+                    assertContains(error.message.orEmpty(), "schemaVersion")
+                    assertEquals(jobs, pendingPluginTasks())
+                }
+                advanceTo(10)
+                assertEquals("Old", header())
+                reload(settings + ("placeholders.yml" to "aliases: {brand: New}"))
+                advanceTo(15)
+                assertEquals("New", header())
+                advanceTo(30)
+            }
+        }
+        assertEquals(HudWork(), trace.work(6L..9))
+        assertEquals(HudWork(), trace.work(16L..30))
+    }
+
+    @Test
     fun `missing animations cannot replace pending visits or scheduled messages`() {
         val settings = mapOf(
             "advanced.yml" to "usingConfig: true",
@@ -20,7 +53,7 @@ class MessageReloadTest {
                 schedules: {news: {interval: 1h, initialDelay: 8t, messages: [shop]}}
             """.trimIndent(),
         )
-        val trace = withViewerFiles(settings) { folder ->
+        val trace = withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 advanceTo(1)

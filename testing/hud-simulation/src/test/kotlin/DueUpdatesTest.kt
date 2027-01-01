@@ -11,8 +11,8 @@ class DueUpdatesTest {
             advanceTo(3)
             val baseline = pendingPluginTasks()
             for (player in players) {
-                api.setSidebar(player, "Stats", listOf("News", "Rules"))
-                api.setPlayerListHeaderAndFooter(player, "Welcome", "Lobby")
+                api.sidebars.show(player, "Stats", listOf("News", "Rules"))
+                api.playerLists.show(player, "Welcome", "Lobby")
             }
             advanceTo(3) // Let workers post all ready updates before the next Bukkit turn.
             assertEquals(1, pendingPluginTasks() - baseline)
@@ -33,13 +33,13 @@ class DueUpdatesTest {
 
     @Test
     fun `same deadline updates survive cancellation of a peer and stay quiet between frames`() {
-        val trace = withViewerFiles(mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")) { folder ->
+        val trace = withScenarioFiles(mapOf("animations/pulse.txt" to "[4]Blue\n[4]Gold\n")) { folder ->
             scenario("1.20.4", folder) {
                 val text = "\${pulse}"
                 for (name in listOf("Alice", "Bob", "Carol")) {
                     val player = join(name)
-                    api.setPlayerListHeaderAndFooter(player, text, text)
-                    api.setSidebar(player, text, listOf(text, text))
+                    api.playerLists.show(player, text, text)
+                    api.sidebars.show(player, text, listOf(text, text))
                 }
                 advanceTo(3)
                 disconnect("Bob")

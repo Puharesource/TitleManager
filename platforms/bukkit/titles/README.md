@@ -2,7 +2,7 @@
 
 ## Use the installed service
 
-Add `dev.tarkan.titlemanager:titlemanager-bukkit-api` and your server API as compile-only dependencies. Keep the TitleManager libraries out of your JAR so the service and your plugin share the same classes. Declare `depend: [TitleManager]` in plugin.yml. Acquire the handle once in `onEnable`. Pass the current player and a [portable Title](../../../minecraft/platform/README.md) with tick timings on the server thread.
+Add `dev.tarkan.titlemanager:bukkit-api` and your server API as compile-only dependencies. Keep the TitleManager libraries out of your JAR so the service and your plugin share the same classes. Declare `depend: [TitleManager]` in plugin.yml. Acquire the handle once in `onEnable`. Pass the current player and a [portable Title](../../../minecraft/platform/README.md) with tick timings on the server thread.
 
 For an optional integration use `softdepend: [TitleManager]`. Check `server.pluginManager.isPluginEnabled("TitleManager")` before loading the class that references TitleManager. Inside that class `TitleManagerServices.findFor(plugin)` returns null when no provider registered, for example after a startup configuration error. Setting `usingConfig: false` keeps these services available.
 
@@ -40,7 +40,7 @@ The returned `TitleSession.support` reports the route and any formatting changes
 
 The same plugin receives the same handle across configuration reloads. Disabling either plugin retires it. Reacquire on the next enable. Other integrations keep their own handles and Titles when a consumer stops. Disconnect ends the player's sessions.
 
-Use `manager.after(20) { handle.close() }` to close just this Title after twenty ticks. The callback survives reload. Close its return value to cancel early. For a runtime transformation use `manager.transformations.register("tag", {}) { value, _ -> "[$value]" }`. Disable withdraws registrations and cancels outstanding callbacks. For transformations needed during startup validation, keep using `TitleManagerServices.transformations(plugin)` in `onLoad`. The unbound `get` and `require` lookups remain available for earlier calls.
+Use `manager.after(20) { handle.close() }` to close just this Title after twenty ticks. The callback survives reload. Close its return value to cancel early. For a runtime transformation use `manager.transformations.register("tag", {}) { value, _ -> "[$value]" }`. Disable withdraws registrations and cancels outstanding callbacks. For transformations needed during startup validation, keep using `TitleManagerServices.transformations(plugin)` in `onLoad`. If you used v2 or the unbound `get` and `require` lookups, [migrate and recompile](../../../docs/pre-release-migration.md#migrate-a-236-plugin).
 
 To test a consumer, take a `dev.tarkan.titlemanager.bukkit.api.Titles` dependency. Pass `manager.titles` in production and `dev.tarkan.titlemanager.bukkit.api.testing.TitleRecorder().titles` in a test. Keep the recorder to inspect `current(player)`. This tests replacement and closure for a Bukkit player fixture without loading TitleManager. Use the simulator to check client timing and packets.
 
@@ -54,9 +54,11 @@ The installed service selects Title capabilities separately from the other displ
 
 ## Bind a connection in a separate host
 
+Embedded construction requires [experimental opt-in](../../../docs/contracts.md#choose-an-extension-point). The installed service above is stable.
+
 See [Arena](../../../scripts/contracts/embedded/README.md) for a complete Java plugin with private packaging, disconnect cleanup, rollback and opt-in Paper verification.
 
-Use `dev.tarkan.titlemanager:bukkit-titles` with a server-provided Bukkit API. This small JVM artifact depends on Minecraft Platform, Text and Kotlin. It starts no jobs and registers no services. Use one binding per connection on its execution owner. Import `dev.tarkan.titlemanager.bukkit.titles.BukkitTitles`.
+Use `dev.tarkan.titlemanager:bukkit-titles` with a server-provided Bukkit API. This small JVM artifact depends on Minecraft Platform, Text, the opt-in annotations and Kotlin. It starts no jobs and registers no services. Use one binding per connection on its execution owner. Import `dev.tarkan.titlemanager.bukkit.titles.BukkitTitles`.
 
 ```kotlin
 val titles = BukkitTitles(player)

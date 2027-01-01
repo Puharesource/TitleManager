@@ -1,6 +1,5 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -89,8 +88,8 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             }
 
             awaitNextPlayerList(player).apply {
-                assertTrue(header.contains("My Server"))
-                assertTrue(footer.contains("Online Players"))
+                assertTrue(header.contains("Skyhaven"))
+                assertTrue(footer.contains("Online  1"))
                 assertFalse(footer.contains("Unknown-Animation-Placeholder"))
             }
         } finally {
@@ -136,9 +135,11 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
             )
             val economy = mockk<Economy>()
             val permissions = mockk<Permission>()
+            every { permissions.isEnabled } returns true
+            every { economy.isEnabled } returns true
             every { economy.getBalance(any<Player>()) } returns 1234.5
             every { permissions.hasGroupSupport() } returns true
-            every { permissions.getPrimaryGroup(any<Player>()) } returns "&aAdmin"
+            every { permissions.getPrimaryGroup(any<Player>()) } returns "§aAdmin&c"
             server.servicesManager.register(Economy::class.java, economy, plugin, ServicePriority.Normal)
             server.servicesManager.register(Permission::class.java, permissions, plugin, ServicePriority.Normal)
             server.pluginManager.enablePlugin(plugin)
@@ -155,7 +156,7 @@ class TitleManagerPluginPlayerListTest : TitleManagerPluginMockBukkitTestSupport
                 assertEquals(expectedHeader, header)
                 assertTrue(legacyHeader.contains("§#ff0000Red") || legacyHeader.contains("§x§f§f§0§0§0§0Red") || legacyHeader.contains("§cRed"))
                 assertTrue(footer.startsWith("Fancy Alice|Fancy Alice|Fancy Alice|Fancy Alice|"), footer)
-                assertTrue(footer.contains("|6000|12:00|12:00 AM|0|1,234.5|1,234.5|Admin|Admin|"), footer)
+                assertTrue(footer.contains("|6000|12:00|12:00 AM|0|1,234.5|1,234.5|Admin&c|Admin&c|"), footer)
                 assertTrue(legacyFooter.contains("§aAdmin"))
                 assertTrue(footer.contains("|20.0|20.0|20.0|20.0, 20.0, 20.0|20.0, 20.0, 20.0| TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0"))
                 assertTrue(footer.endsWith("|Go"))

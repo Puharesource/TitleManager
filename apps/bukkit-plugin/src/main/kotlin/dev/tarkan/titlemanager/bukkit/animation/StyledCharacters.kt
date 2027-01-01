@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.bukkit.animation
 
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
 import dev.tarkan.titlemanager.engine.text.graphemeEnds
 import dev.tarkan.titlemanager.time.TimedItem
 import kotlinx.coroutines.delay
@@ -27,7 +28,7 @@ internal fun Component.characters(): List<Component> {
                 character.append(Component.text(text.substring(start, next), style))
                 start = next
             }
-            result.add(character.build().compact())
+            result.add(character.asComponent().compact())
         }
         text.clear()
         styles.clear()
@@ -52,8 +53,10 @@ internal fun Component.characters(): List<Component> {
 
 internal fun List<Component>.window(start: Int, width: Int): Component {
     val result = Component.text()
-    repeat(width) { result.append(this[(start + it) % size]) }
-    return result.build().compact()
+    EffectFrames.marqueeSpans(start, width, size) { from, count ->
+        repeat(count) { result.append(this[from + it]) }
+    }
+    return result.asComponent().compact()
 }
 
 /**

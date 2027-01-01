@@ -20,7 +20,7 @@ internal val linkedClocks = mapOf(
 class LinkedClocksTest {
     @Test
     fun `reloads preserve both clocks and leave a single delivery per change`() {
-        val trace = withViewerFiles(linkedClocks) { folder ->
+        val trace = withScenarioFiles(linkedClocks) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 timing(tps = 10)

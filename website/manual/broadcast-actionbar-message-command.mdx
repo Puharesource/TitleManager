@@ -9,10 +9,8 @@ Sends an actionbar message to all players on the server.
 ## Syntax
 
 ```
-/tm actionbar bc [parameters] <message>
-/tm abc [parameters] <message>
-/tm abroadcast [parameters] <message>
-/tm actionbar bc [parameters] -message=<id>
+/tm actionbar broadcast [parameters] <message>
+/tm actionbar broadcast [parameters] -message=<id>
 ```
 
 ## Arguments
@@ -21,6 +19,9 @@ Sends an actionbar message to all players on the server.
 - **`<message>`**: The content of the actionbar message to be broadcast.
 
 ## Supported Parameters
+
+Use at most one [audience option](/manual/commands/#broadcast-audiences) before the message.
+A console broadcast with a radius now sends nothing. Use a named world from the console.
 
 - `-message=<id>` uses a [named Actionbar](/manual/commands/#named-actionbars) in place of literal text.
 - **`-silent`**: Suppresses any response text from the command.

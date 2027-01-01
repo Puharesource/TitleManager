@@ -1,14 +1,17 @@
 package dev.tarkan.titlemanager.testing.platform
 
+import dev.tarkan.titlemanager.ExperimentalTitleManagerApi
 import dev.tarkan.titlemanager.engine.text.richText
 import dev.tarkan.titlemanager.minecraft.hud.title.ActiveTitle
 import dev.tarkan.titlemanager.minecraft.hud.title.Title
 import dev.tarkan.titlemanager.minecraft.platform.PlayerConnection
 
 /** Record the actual target and execution owner at the final write. Null text denotes a clear. */
+@ExperimentalTitleManagerApi
 data class TitleWrite(val player: PlayerConnection, val owner: String, val text: String?)
 
 /** The host's handle for one Title session. Calls on retired handles must leave the display alone. */
+@ExperimentalTitleManagerApi
 interface QueuedTitle {
     /** Queue a prepared sample. The same text with a new start tick is a required refresh. */
     fun update(title: ActiveTitle)
@@ -18,6 +21,7 @@ interface QueuedTitle {
 }
 
 /** Optional driver for hosts that queue delivery. Enqueue off the owner and run work only on flush. */
+@ExperimentalTitleManagerApi
 interface QueuedTitlesHost {
     fun connect(player: PlayerConnection, owner: String)
     fun move(player: PlayerConnection, owner: String)
@@ -32,6 +36,7 @@ interface QueuedTitlesHost {
 }
 
 /** Run with a fresh host and a manually driven clock. Includes a stall, late completions and a reconnect. */
+@ExperimentalTitleManagerApi
 fun verifyQueuedTitles(host: QueuedTitlesHost) {
     val first = PlayerConnection("Alex", "first")
     val second = PlayerConnection("Alex", "second")

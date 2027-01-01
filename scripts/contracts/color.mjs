@@ -1,5 +1,5 @@
 import { Gradient, parseColorRgb } from "../../engine/color/build/dist/js/productionLibrary/TitleManager-engine-color.mjs"
-import { GradientSampler, NamedGradient, OklchColor, TitleManagerCoreApi } from "../../minecraft/core/build/dist/js/productionLibrary/TitleManager-minecraft-core.mjs"
+import { Gradient as CoreGradient, parseColor, NamedGradient, OklchColor, TitleManagerCoreApi } from "../../minecraft/core/build/dist/js/productionLibrary/TitleManager-minecraft-core.mjs"
 
 function equal(actual, expected) {
   if (actual !== expected) throw new Error(`Expected ${expected}, got ${actual}`)
@@ -8,7 +8,7 @@ function equal(actual, expected) {
 const api = TitleManagerCoreApi.getInstance()
 const red = "oklch(62.795536% .2576833 29.23388)"
 equal(parseColorRgb(red), 0xff0000)
-equal(api.parseColor(red) instanceof OklchColor, true)
+equal(parseColor(red) instanceof OklchColor, true)
 for (const [mode, stops, position, expected] of [
   ["RGB", [red, "#00ff00"], 1 / 3, 0xa95500],
   ["HSL", [red, "#0000ff"], .5, 0xff00ff],
@@ -18,9 +18,7 @@ for (const [mode, stops, position, expected] of [
   ["OKLCH Long", ["#000000", "#ffffff"], .5, 0x636363],
 ]) {
   equal(new Gradient(stops, mode).sampleRgb(position), expected)
-  const forwarded = api.createGradient(stops, mode)
-  equal(forwarded instanceof GradientSampler, true)
-  equal(forwarded.sampleRgb(position), expected)
+  equal(new CoreGradient(stops, mode).sampleRgb(position), expected)
 }
 
 const black = "§x§0§0§0§0§0§0"

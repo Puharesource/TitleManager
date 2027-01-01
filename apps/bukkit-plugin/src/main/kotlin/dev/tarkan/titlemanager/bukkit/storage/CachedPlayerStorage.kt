@@ -8,7 +8,10 @@ import org.bukkit.entity.Player
 import java.sql.SQLException
 import java.util.UUID
 
-internal class CachedPlayerStorage(private val persistence: PlayerPersistence<PlayerInfo, SelectionHistory>) : PlayerStorage {
+internal class CachedPlayerStorage(
+    private val persistence: PlayerPersistence<PlayerInfo, SelectionHistory>,
+    private val saves: SaveDiagnostics,
+) : PlayerStorage {
     private class State(var info: PlayerInfo, val welcomes: MutableMap<String, SelectionHistory>)
     private val cache = mutableMapOf<UUID, State>()
     private val pending = mutableMapOf<UUID, Any>()
@@ -22,6 +25,9 @@ internal class CachedPlayerStorage(private val persistence: PlayerPersistence<Pl
         if (state == null && uuid in pending) throw UnsupportedOperationException("Player preferences are loading. Please try again.")
         return requireNotNull(state) { "UUID '$uuid' doesn't exist in cache" }.info
     }
+
+    @Synchronized
+    override fun cached(uuid: UUID): PlayerInfo? = if (uuid in pending) null else cache[uuid]?.info
 
     override suspend fun load(uuid: UUID): PlayerInfo {
         val visit = Any()
@@ -54,7 +60,7 @@ internal class CachedPlayerStorage(private val persistence: PlayerPersistence<Pl
     override fun recordWelcome(uuid: UUID, context: String, history: SelectionHistory) {
         val welcomes = cache[uuid]?.welcomes ?: return
         if (welcomes[context] == history) return
-        persistence.saveWelcome(uuid.toString(), context, history)
+        saves.welcomes.enqueue { persistence.saveWelcome(uuid.toString(), context, history) }
         welcomes[context] = history
     }
 
@@ -62,7 +68,7 @@ internal class CachedPlayerStorage(private val persistence: PlayerPersistence<Pl
         val state = requireNotNull(cache[uuid])
         val next = state.info.change()
         if (state.info != next) {
-            persistence.savePreferences(uuid.toString(), next)
+            saves.preferences.enqueue { persistence.savePreferences(uuid.toString(), next) }
             state.info = next
         }
     }

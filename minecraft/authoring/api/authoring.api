@@ -105,6 +105,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarSource {
 	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
 	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
 	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedCountdowns;Z)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/BossBarType : java/lang/Enum {
@@ -181,8 +182,6 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/DesignValidator {
 	public final fun effect (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
 	public final fun expressions (Ljava/util/List;)Ljava/util/List;
 	public final fun grammar (Ldev/tarkan/titlemanager/minecraft/expressions/MinecraftGrammar;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
-	public final fun providers (Ldev/tarkan/titlemanager/minecraft/authoring/ProviderChecks;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
-	public final fun sidebar (Ldev/tarkan/titlemanager/minecraft/authoring/SidebarReader;)Ljava/util/List;
 	public final fun support (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Support;)Ldev/tarkan/titlemanager/minecraft/authoring/DesignValidator;
 }
 
@@ -199,47 +198,6 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/Diagnostic {
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/DiagnosticKt {
 	public static final fun requirement (Ldev/tarkan/titlemanager/minecraft/authoring/Stage;Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/platform/Support;Ldev/tarkan/titlemanager/minecraft/authoring/SourceLocation;)Ldev/tarkan/titlemanager/minecraft/authoring/Diagnostic;
-}
-
-public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ExtensionDecoder {
-	public abstract fun decode (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)Ljava/lang/Object;
-}
-
-public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionField {
-	public fun <init> (Ljava/lang/String;Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;ZLjava/lang/String;)V
-	public final fun getDescription ()Ljava/lang/String;
-	public final fun getKind ()Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-	public final fun getName ()Ljava/lang/String;
-	public final fun getRequired ()Z
-}
-
-public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind : java/lang/Enum {
-	public static final field BOOLEAN Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-	public static final field INTEGER Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-	public static final field MAPPING Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-	public static final field SEQUENCE Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-	public static final field TEXT Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionField$Kind;
-}
-
-public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSection {
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionDecoder;)V
-	public final fun getId ()Ljava/lang/String;
-	public final fun register (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine$Owner;)V
-}
-
-public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings {
-	public static final field Companion Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings$Companion;
-	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;)V
-	public fun <init> (Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)V
-	public final fun get (Ldev/tarkan/titlemanager/minecraft/authoring/ExtensionSection;)Ljava/lang/Object;
-	public final fun getDiagnostics ()Ljava/util/List;
-}
-
-public final class dev/tarkan/titlemanager/minecraft/authoring/ExtensionSettings$Companion {
-	public final fun schema (Ldev/tarkan/titlemanager/engine/animation/AnimationEngine;)Ljava/util/Map;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/LegacyAnnouncement {
@@ -295,10 +253,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/PlayerListSource 
 	public final fun getSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue;
 	public final fun getTextFormat ()Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;
 	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerLists;
-}
-
-public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/ProviderChecks {
-	public abstract fun check (Ljava/util/List;)Ljava/util/List;
+	public final fun resolve (Ldev/tarkan/titlemanager/minecraft/formatting/TextMode;Z)Ldev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerLists;
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedActionbarMessage {
@@ -330,6 +285,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedBackgroun
 	public final fun getAnimationMode ()Ldev/tarkan/titlemanager/minecraft/authoring/ActionbarMode;
 	public final fun getEnabled ()Z
 	public final fun getText ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
+	public final fun getUpdateInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getUpdateIntervalMilliseconds ()J
 }
 
@@ -339,6 +295,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedBossBars 
 	public final fun getBars ()Ljava/util/Map;
 	public final fun getEnabled ()Z
 	public final fun getMaxVisibleBars ()Ljava/lang/Integer;
+	public final fun getUpdateInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getUpdateIntervalMilliseconds ()J
 }
 
@@ -364,6 +321,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedPlayerLis
 	public final fun getEnabled ()Z
 	public final fun getFooter ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
 	public final fun getHeader ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
+	public final fun getUpdateInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getUpdateIntervalMilliseconds ()J
 }
 
@@ -396,6 +354,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/ResolvedSidebar {
 	public final fun getScoreStyleSource ()Ljava/lang/String;
 	public final fun getShowScores ()Z
 	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdateInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getUpdateIntervalMilliseconds ()J
 	public final fun line (I)Ldev/tarkan/titlemanager/minecraft/hud/sidebar/SidebarLine;
 }
@@ -427,10 +386,6 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/Severity : java/l
 	public static fun values ()[Ldev/tarkan/titlemanager/minecraft/authoring/Severity;
 }
 
-public abstract interface class dev/tarkan/titlemanager/minecraft/authoring/SidebarReader {
-	public abstract fun read ()Ldev/tarkan/titlemanager/minecraft/authoring/SidebarSource;
-}
-
 public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarRowSource {
 	public final fun getFallback ()Ljava/lang/String;
 	public final fun getScoreStyle ()Ljava/lang/String;
@@ -447,6 +402,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SidebarSettings {
 	public final fun getScoreStyle ()Ljava/lang/String;
 	public final fun getShowScores ()Ljava/lang/Boolean;
 	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUpdateInterval ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getUpdateIntervalMilliseconds ()Ljava/lang/Long;
 }
 
@@ -532,6 +488,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SourceValue$Seque
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SplitActionbar {
+	public final fun getDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getDelayMilliseconds ()J
 	public final fun getDuration ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getDurationSource ()Ldev/tarkan/titlemanager/minecraft/authoring/SourceValue$Scalar;
@@ -540,6 +497,7 @@ public final class dev/tarkan/titlemanager/minecraft/authoring/SplitActionbar {
 }
 
 public final class dev/tarkan/titlemanager/minecraft/authoring/SplitTitle {
+	public final fun getDelay ()Ldev/tarkan/titlemanager/time/TitleManagerDuration;
 	public final fun getDelayMilliseconds ()J
 	public final fun getEnabled ()Z
 	public final fun getFadeIn ()I

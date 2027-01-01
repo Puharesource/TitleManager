@@ -4,6 +4,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
+import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
+import dev.tarkan.titlemanager.bukkit.integration.VaultSupport
 import dev.tarkan.titlemanager.bukkit.metrics.MetricsService
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
@@ -35,9 +37,8 @@ class RuntimeDiagnosticsService(
             runtimeCapabilities = runtimeCapabilityRegistry.normalRuntime(plugin.server),
             debugEnabled = advancedConfiguration.debug,
             configEnabled = advancedConfiguration.usingConfig,
-            bungeeCordEnabled = advancedConfiguration.usingBungeeCord,
-            combatLogXHookEnabled = configuration.hooksConfiguration.combatLogX,
-            integrationsFile = configuration.integrationsFile,
+            bungeeCord = if (advancedConfiguration.usingBungeeCord) plugin.runtime.network.value.diagnostics() else null,
+            settingsFile = if (configuration.global == null) ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME else ConfigurationFiles.GLOBAL_FILE_NAME,
             announcerEnabled = announcerEnabled,
             configuredAnnouncements = announcerConfiguration.announcements.size,
             activeAnnouncements = if (announcerEnabled) {
@@ -48,7 +49,8 @@ class RuntimeDiagnosticsService(
             updateCheckerEnabled = updateService.enabled,
             latestVersion = updateService.latestVersion,
             updateAvailable = updateService.isUpdateAvailable,
-            metricsEnabled = metricsService.enabled,
+            metricsStatus = metricsService.status,
+            storageStatus = plugin.saves.snapshot(),
         ).copy(hudWarning = hudWarning, externalLookups = externalCosts.slowest())
     }
 
@@ -58,19 +60,19 @@ class RuntimeDiagnosticsService(
             server: Server,
             loadedAnimationFiles: Int,
             registeredAnimationPlaceholders: Int,
+            storageStatus: DiagnosticsStatus,
             runtimeCapabilities: RuntimeCapabilities = RuntimeCapabilityRegistry().normalRuntime(server),
             debugEnabled: Boolean = false,
             configEnabled: Boolean = true,
-            bungeeCordEnabled: Boolean = false,
-            combatLogXHookEnabled: Boolean = true,
+            bungeeCord: DiagnosticsStatus? = null,
             announcerEnabled: Boolean = false,
             configuredAnnouncements: Int = 0,
             activeAnnouncements: Int = 0,
             updateCheckerEnabled: Boolean = false,
             latestVersion: String? = null,
             updateAvailable: Boolean = false,
-            metricsEnabled: Boolean = false,
-            integrationsFile: String = ConfigurationFiles.HOOKS_CONFIGURATION_FILE_NAME,
+            metricsStatus: String = "unavailable",
+            settingsFile: String = ConfigurationFiles.ADVANCED_CONFIGURATION_FILE_NAME,
         ) = DiagnosticsSnapshot(
             mode = DiagnosticsMode.NORMAL,
             pluginVersion = pluginVersion,
@@ -84,15 +86,10 @@ class RuntimeDiagnosticsService(
             registeredAnimationPlaceholders = registeredAnimationPlaceholders,
             capabilities = runtimeCapabilities.capabilities,
             integrations = listOf(
-                DiagnosticsStatus("SQLite", "active", "player storage"),
-                DiagnosticsStatus("Debug", if (debugEnabled) "active" else "inactive", "advanced.yml"),
-                DiagnosticsStatus("Config", if (configEnabled) "active" else "inactive", "advanced.yml"),
-                DiagnosticsStatus(
-                    "BungeeCord",
-                    if (bungeeCordEnabled) "active" else "inactive",
-                    "plugin messaging",
-                ),
-                server.combatLogXStatus(combatLogXHookEnabled, integrationsFile),
+                storageStatus,
+                DiagnosticsStatus("Debug", if (debugEnabled) "active" else "inactive", settingsFile),
+                DiagnosticsStatus("Config", if (configEnabled) "active" else "inactive", settingsFile),
+                bungeeCord ?: DiagnosticsStatus("BungeeCord", "inactive", "plugin messaging"),
                 DiagnosticsStatus(
                     "Announcer",
                     if (announcerEnabled && activeAnnouncements > 0) "active" else "inactive",
@@ -107,17 +104,13 @@ class RuntimeDiagnosticsService(
                     },
                     latestVersion?.let { "latest=$it" } ?: "latest=unknown",
                 ),
-                DiagnosticsStatus("Metrics", if (metricsEnabled) "active" else "inactive", "bStats"),
+                DiagnosticsStatus("Metrics", metricsStatus, "bStats"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
-                    if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
-                    "plugin lookup",
+                    if (ExternalPlaceholderIntegration.available(server)) "active" else "inactive",
+                    "plugin and API class",
                 ),
-                DiagnosticsStatus(
-                    "Vault",
-                    if (server.hasService(VAULT_ECONOMY_CLASS) || server.hasService(VAULT_PERMISSION_CLASS)) "active" else "inactive",
-                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}",
-                ),
+                VaultSupport(server).diagnostics(),
             ),
             validationErrors = emptyList(),
         )
@@ -142,55 +135,14 @@ class RuntimeDiagnosticsService(
             integrations = listOf(
                 DiagnosticsStatus("Announcer", "inactive", "safe mode"),
                 DiagnosticsStatus("BungeeCord", "inactive", "safe mode"),
-                DiagnosticsStatus("CombatLogX", "inactive", "safe mode"),
                 DiagnosticsStatus(
                     "PlaceholderAPI",
-                    if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) "active" else "inactive",
-                    "plugin lookup",
+                    if (ExternalPlaceholderIntegration.available(server)) "active" else "inactive",
+                    "plugin and API class",
                 ),
-                DiagnosticsStatus(
-                    "Vault",
-                    if (server.hasService(VAULT_ECONOMY_CLASS) || server.hasService(VAULT_PERMISSION_CLASS)) "active" else "inactive",
-                    "economy=${server.serviceStatus(VAULT_ECONOMY_CLASS)}, permissions=${server.permissionStatus()}",
-                ),
+                VaultSupport(server).diagnostics(),
             ),
             validationErrors = listOf(validationError),
         )
-
-        private fun Server.serviceStatus(className: String): String = if (hasService(className)) "active" else "inactive"
-
-        private fun Server.hasService(className: String): Boolean = try {
-            @Suppress("UNCHECKED_CAST")
-            val serviceClass = Class.forName(className) as Class<Any>
-            servicesManager.getRegistration(serviceClass) != null
-        } catch (_: ClassNotFoundException) {
-            false
-        }
-
-        private fun Server.permissionStatus(): String {
-            return try {
-                @Suppress("UNCHECKED_CAST")
-                val serviceClass = Class.forName(VAULT_PERMISSION_CLASS) as Class<Any>
-                val provider = servicesManager.getRegistration(serviceClass)?.provider ?: return "inactive"
-                if (provider.javaClass.getMethod("hasGroupSupport").invoke(provider) == true) {
-                    "active/groups"
-                } else {
-                    "active/no-groups"
-                }
-            } catch (_: ClassNotFoundException) {
-                "inactive"
-            } catch (_: ReflectiveOperationException) {
-                "active/unknown-groups"
-            }
-        }
-
-        private fun Server.combatLogXStatus(hookEnabled: Boolean, integrationsFile: String): DiagnosticsStatus = when {
-            !hookEnabled -> DiagnosticsStatus("CombatLogX", "inactive", "disabled in $integrationsFile")
-            !pluginManager.isPluginEnabled("CombatLogX") -> DiagnosticsStatus("CombatLogX", "inactive", "plugin not installed")
-            else -> DiagnosticsStatus("CombatLogX", "unsupported", "scoreboard combat suppression pending direct hook")
-        }
-
-        private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"
-        private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
     }
 }

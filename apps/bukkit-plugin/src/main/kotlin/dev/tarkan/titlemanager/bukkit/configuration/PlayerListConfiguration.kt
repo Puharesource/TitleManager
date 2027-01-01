@@ -5,7 +5,8 @@ import dev.tarkan.titlemanager.minecraft.authoring.ResolvedPlayerLists
 
 open class PlayerListConfigurationPart internal constructor(list: ResolvedPlayerList) {
     val enabled = list.enabled
-    val updateIntervalMilliseconds = list.updateIntervalMilliseconds
+    val updateInterval = list.updateInterval
+    val updateIntervalMilliseconds get() = updateInterval.toElapsed(50).quantity
     val header = list.header.value
     val footer = list.footer.value
 }

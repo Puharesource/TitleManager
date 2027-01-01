@@ -14,11 +14,11 @@ ROOT = HERE.parents[1]
 WEBSITE = ROOT / "website"
 
 
-def check(target, command, work, fixture="presentation"):
+def check(target, command, work, fixture="presentation", references=HERE):
     result = subprocess.run(command, cwd=work, stdout=subprocess.PIPE, encoding="utf-8", check=False)
     if result.returncode:
         sys.exit(f"{target} failed:\n{result.stdout}")
-    reference = HERE / f"{fixture}.txt"
+    reference = references / f"{fixture}.txt"
     expected = reference.read_text(encoding="utf-8")
     if expected != result.stdout:
         sys.exit("".join(difflib.unified_diff(
@@ -49,8 +49,14 @@ def verify(work, native):
         gradle.append("-PverifyMacosArm64")
     repository = work / "repository"
     modules = ["animation", "color", "text", "placeholder", "playback"]
-    tasks = [f":engine:{module}:publishAllPublicationsToPresentationRepository" for module in modules]
-    tasks.extend(f":minecraft:{module}:publishAllPublicationsToPresentationRepository" for module in ["platform", "sidebar"])
+    tasks = [
+        f":engine:{module}:publishAllPublicationsToPresentationRepository"
+        for module in modules
+    ]
+    tasks.extend(
+        f":minecraft:{module}:publishAllPublicationsToPresentationRepository"
+        for module in ["annotations", "platform", "sidebar"]
+    )
     tasks.append(":minecraft:sidebar:jsNodeProductionLibraryDistribution")
     tasks.extend(f":engine:{module}:jsNodeProductionLibraryDistribution" for module in ["animation", "color"])
     if native:

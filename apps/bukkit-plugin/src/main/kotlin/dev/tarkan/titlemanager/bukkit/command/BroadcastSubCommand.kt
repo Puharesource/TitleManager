@@ -13,33 +13,8 @@ abstract class BroadcastSubCommand(
     permission: String? = null,
 ) : TitleManagerSubCommand(name, *aliases, description = description, permission = permission) {
 
-    protected fun getRecipients(sender: CommandSender, parameters: CommandParameters): Collection<Player> {
-        val radius = parameters.getValue("radius")?.toDoubleOrNull()
-        if (radius == null) {
-            val worldParameter = parameters["world"] ?: return plugin.server.onlinePlayers
-
-            if (worldParameter.value == null) {
-                if (sender !is Player) {
-                    return plugin.server.onlinePlayers
-                }
-
-                return sender.world.players
-            }
-
-            val world = plugin.server.getWorld(worldParameter.value) ?: return emptyList()
-
-            return world.players
-        }
-
-        if (sender !is Player) {
-            return plugin.server.onlinePlayers
-        }
-
-        return getRecipientsWithinRadius(sender, radius)
+    protected fun getRecipients(sender: CommandSender, parameters: CommandParameters, args: Array<out String>): Collection<Player> {
+        checkBroadcastMessage(args.asList())
+        return parameters.targets(sender) ?: plugin.server.onlinePlayers
     }
-
-    private fun getRecipientsWithinRadius(sender: Player, radius: Double): Collection<Player> = sender.getNearbyEntities(radius, radius, radius)
-        .filterIsInstance<Player>()
-        .toMutableSet()
-        .also { it.add(sender) }
 }

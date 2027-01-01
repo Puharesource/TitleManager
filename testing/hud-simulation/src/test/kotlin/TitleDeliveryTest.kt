@@ -11,7 +11,7 @@ class TitleDeliveryTest {
     fun `a packet writer failure in a plugin job fails the scenario without a client assertion`() {
         val error = assertFailsWith<AssertionError> {
             scenario("1.8.8") {
-                api.sendActionbar(join("Alice"), "Q".repeat(33000))
+                api.actionbars.send(join("Alice"), "Q".repeat(33000))
                 advanceTo(3)
             }
         }

@@ -6,7 +6,6 @@ pluginManagement {
             url = uri("https://repo.papermc.io/repository/maven-public/")
         }
     }
-    includeBuild("build-logic")
 }
 
 plugins {
@@ -24,12 +23,12 @@ include("minecraft:core")
 include("minecraft:expressions")
 include("minecraft:time")
 include("minecraft:formatting")
+include("minecraft:annotations")
 include("minecraft:platform")
 include("minecraft:sidebar")
 include("minecraft:storage")
 include("minecraft:authoring")
 include("minecraft:yaml")
-include("minecraft:json")
 include("platforms:bukkit:titles")
 include("platforms:bukkit:api")
 include("platforms:bukkit:runtime-contracts")

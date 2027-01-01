@@ -4,6 +4,26 @@ All notable changes to TitleManager are documented in this file.
 
 ## 3.0.0 (unreleased)
 
+### Before upgrading from 2.3.6
+
+- Use **Java 11 or later**, within your server’s own Java range. Check the [verified builds and JVMs](https://titlemanager.tarkan.dev/reference/compatibility/#verified-builds). TitleManager targets Minecraft 1.8 through 26.3. Some adapters have limited Title timing or lack a Player list or Actionbar. Minecraft 1.7 is unsupported.
+- Stop the server and back up the old JAR and the entire TitleManager folder together. Follow the [upgrade guide](https://titlemanager.tarkan.dev/docs/migration/) for direct import, saved preferences, verification and rollback.
+- **The v2 plugin API is incompatible.** Install rebuilt integrations before switching. Developers should use JDK 25, the compile-only Bukkit API and acquire an owner-scoped service through `TitleManagerServices.requireFor(this)`.
+
+### Added
+
+- Fresh installs show an animated Player list, Sidebar, personalised welcome Title and delayed Actionbar. Configure returning visitors separately and choose world-specific messages.
+- Schedule Announcements, run persistent Countdowns and display Boss bars on compatible servers. Players can use `/tm toggle` to choose their personal displays.
+- Use `/tm diagnostics` to check the selected server adapter, integration status, configuration errors and failed saves. An invalid reload keeps the last working design active.
+- Preview designs in the [Showcase](https://titlemanager.tarkan.dev/showcase/) and use release-matched YAML schemas and HUD Designer examples.
+
+### Changed
+
+- The first start imports an unmarked 2.x configuration into feature files and preserves backups. Keep existing animation files. Legacy scripts no longer execute, customised command responses need review and the CombatLogX hook has been removed.
+- Review [command permissions](https://titlemanager.tarkan.dev/docs/commands/#permission-migration) before granting replacements. Personal toggles default to allowed. Some Actionbar grants now include clearing messages.
+- Saved preferences and persistent state share `data/titlemanager.sqlite`. Check the first start and a restart before removing any backup.
+- Update checks are configurable. The default notification track is stable. Minecraft 1.7 support has ended, and some older adapters have display, colour or timing limits.
+
 ### Fixed
 
 - Servers upgrading from 2.3.6 can now save preferences for players without a

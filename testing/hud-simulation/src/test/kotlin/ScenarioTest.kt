@@ -20,7 +20,7 @@ class ScenarioTest {
                 timing(tps = 10)
                 join("Alice")
                 join("Bob")
-                val carol = join("Carol")
+                join("Carol")
                 command("tm amsg Alice \${quest}")
                 command("tm amsg -duration=1s -expiration=fade Bob \${quest}")
                 command("tm amsg -duration=20t -expiration=clear Carol \${quest}")
@@ -30,7 +30,6 @@ class ScenarioTest {
                 assertEquals("Go", client("Carol").actionbar)
                 advanceTo(21)
                 assertEquals(null, client("Carol").actionbar)
-                api.clearActionbar(carol)
                 advanceTo(31)
                 assertEquals(null, client("Bob").actionbar)
                 advanceTo(36)
@@ -68,7 +67,7 @@ class ScenarioTest {
             scenario(version) {
                 val alice = join("Alice")
                 join("Bob")
-                api.showTitle(alice, "Hello", "World", Timing.createStatic(2500u))
+                api.titles.show(alice, "Hello", "World", Timing.createStatic(2500u))
                 assertEquals(emptyList(), packets("Alice"))
                 advanceTo(1)
                 assertEquals(listOf(1L, 1L, 1L), packets("Alice").map { it.tick })
@@ -83,21 +82,21 @@ class ScenarioTest {
     }
 
     @Test
-    fun `a player command replaces both lines and API clearing removes the visible text`() {
+    fun `a player command replaces both lines and stale API closure preserves them`() {
         for (version in listOf("1.8.8", "1.20.4")) {
             scenario(version) {
                 val alice = join("Alice")
                 val bob = join("Bob").apply { isOp = true }
-                command("tm title msg Alice First<nl>One")
+                val previous = api.titles.show(alice, "First", "One")
                 advanceTo(1)
                 assertEquals("First", client("Alice").title)
                 command("tm title msg Alice Next<nl>Two", bob)
                 advanceTo(2)
                 assertEquals("Next", client("Alice").title)
                 assertEquals("Two", client("Alice").subtitle)
-                api.clearTitle(alice)
-                assertEquals("", client("Alice").title)
-                assertEquals("", client("Alice").subtitle)
+                previous.close()
+                assertEquals("Next", client("Alice").title)
+                assertEquals("Two", client("Alice").subtitle)
                 assertEquals(emptyList(), packets("Bob"))
             }
         }
@@ -112,12 +111,12 @@ class ScenarioTest {
             folder.resolve("animations/long-delay.txt").writeText("[0;72000;0]Before\n[0;20;0]After")
             val trace = scenario("1.8.8", dataDirectory = folder) {
                 val alice = join("Alice")
-                api.showTitle(alice, "\${long-delay}", "", Timing.default)
+                api.titles.show(alice, "\${long-delay}", "", Timing.default)
                 advanceTo(72_000)
                 assertEquals("Before", client("Alice").title)
                 advanceTo(72_001)
                 assertEquals("After", client("Alice").title)
-                api.showTitle(alice, "%{server-time}", "", Timing.default)
+                api.titles.show(alice, "%{server-time}", "", Timing.default)
                 advanceTo(72_002)
                 assertEquals("01:00:00 UTC", client("Alice").title)
                 advanceTo(73_000)
@@ -136,8 +135,8 @@ class ScenarioTest {
             val alice = join("Alice")
             val bob = join("Bob")
             advanceTo(72_000)
-            api.showTitle(bob, "Bob", "", Timing.default)
-            api.showTitle(alice, title, "", Timing.default)
+            api.titles.show(bob, "Bob", "", Timing.default)
+            api.titles.show(alice, title, "", Timing.default)
             advanceTo(72_001)
         }
 
@@ -219,12 +218,18 @@ class ScenarioTest {
     }
 
     @Test
-    fun `a conflicting animation cannot poison the next run`() {
+    fun `an authored countdown replaces the builtin only for this installation`() {
         val folder = createTempDirectory().toFile()
         try {
             folder.resolve("animations").mkdir()
             folder.resolve("animations/countdown.txt").writeText("[0;20;0]Conflict")
-            assertFailsWith<Exception> { scenario("1.8.8", dataDirectory = folder) {} }
+            scenario("1.8.8", dataDirectory = folder) {
+                join("Alice")
+                command("tm title send Alice \${countdown}")
+                advanceTo(1)
+                assertEquals("Conflict", client("Alice").title)
+            }
+            assertEquals("10", runTitle("1.8.8", "\${countdown:10}").client("Alice").title)
             assertEquals("Hello", runTitle("1.8.8", "Hello").client("Alice").title)
         } finally {
             folder.deleteRecursively()

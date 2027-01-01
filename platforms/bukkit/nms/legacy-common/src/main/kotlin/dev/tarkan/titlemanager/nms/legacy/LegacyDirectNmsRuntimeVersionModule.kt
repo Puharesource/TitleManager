@@ -11,6 +11,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeSidebar
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeThreadingPolicy
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
+import dev.tarkan.titlemanager.bukkit.diagnostics.packetJson
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeCapabilityDetail
 import dev.tarkan.titlemanager.bukkit.runtime.RuntimeTextConstants
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.BukkitApiRuntimeAdapter
@@ -19,7 +20,6 @@ import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.LegacySpigotTitl
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.requiresComponent
 import dev.tarkan.titlemanager.bukkit.runtime.hudTextSerializer
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
 import net.kyori.adventure.title.Title
 import org.bukkit.Server
 import org.bukkit.entity.Player
@@ -137,7 +137,7 @@ class LegacyDirectNmsRuntimeVersionModule(
 
     override fun sendPlayerListHeaderAndFooter(player: Player, header: Component, footer: Component) {
         if (packetSink is JsonPlayerListSink && (header.requiresComponent() || footer.requiresComponent())) {
-            val gson = GsonComponentSerializer.gson()
+            val gson = packetJson
             packetSink.sendJsonList(player, gson.serialize(header), gson.serialize(footer))
             return
         }
@@ -242,7 +242,7 @@ interface LegacyDirectNmsPacketSink {
     fun sendPlayerListJson(player: Player, header: String, footer: String)
 }
 
-fun legacyComponentJson(text: String): String = GsonComponentSerializer.gson().serialize(hudTextSerializer.deserialize(text))
+fun legacyComponentJson(text: String): String = packetJson.serialize(hudTextSerializer.deserialize(text))
 
 private fun Title.Times.toLegacyTitleTicks(): LegacyTitleTicks = LegacyTitleTicks(
     fadeIn = fadeIn().toTicks(),

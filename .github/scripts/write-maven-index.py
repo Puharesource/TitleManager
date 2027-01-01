@@ -21,9 +21,9 @@ root.mkdir(parents=True, exist_ok=True)
     maven("https://repo.tarkan.dev")
 }</code></pre>
   <pre><code>dependencies {
-    compileOnly("dev.tarkan.titlemanager:titlemanager-bukkit-api:3.0.0-SNAPSHOT")
+    compileOnly("dev.tarkan.titlemanager:bukkit-api:3.0.0-SNAPSHOT")
 }</code></pre>
-  <p>Use <code>engine</code> for the standalone presentation engine or <code>engine-color</code> for gradients. Import <code>titlemanager-bom</code> to align versions. Existing integrations can still use <code>titlemanager-bukkit-api</code> and <code>titlemanager-core</code>. Legacy artifacts, if migrated into this repository, remain available under their original Maven paths.</p>
+  <p>Use <code>engine</code> for the standalone presentation engine or <code>engine-color</code> for gradients. Import <code>titlemanager-bom</code> to align versions. Use <code>bukkit-api</code> for installed plugins. It includes <code>titlemanager-core</code> transitively. Legacy artifacts, if migrated into this repository, remain available under their original Maven paths.</p>
 </body>
 </html>
 """,

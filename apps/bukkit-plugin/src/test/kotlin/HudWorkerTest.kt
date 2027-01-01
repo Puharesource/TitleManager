@@ -1,4 +1,5 @@
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerSession
 import dev.tarkan.titlemanager.bukkit.plugin.HudObserver
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
@@ -47,9 +48,9 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false\ncheckForUpdates: false")
             plugin.observe(stall)
             server.pluginManager.enablePlugin(plugin)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val players = List(12) { CapturingPlayerMock(server, "Player$it").also { server.addPlayer(it) } }
-            for (player in players) api.setPlayerListHeaderAndFooter(player, player.name, "footer")
+            for (player in players) api.playerLists.show(player, player.name, "footer")
             assertTrue(stall.started.await(2, TimeUnit.SECONDS))
             stall.release.countDown()
             for (player in players) awaitNextPlayerList(player, player.name, "footer")
@@ -57,7 +58,7 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             assertTrue(stall.workers.size in 1..2, "Render threads: ${stall.workers}")
             repeat(4) { round ->
                 plugin.reload()
-                for (player in players) api.setPlayerListHeaderAndFooter(player, player.name, "round $round")
+                for (player in players) api.playerLists.show(player, player.name, "round $round")
                 for (player in players) awaitNextPlayerList(player, player.name, "round $round")
                 assertTrue(stall.workers.size in 1..2, "Render threads: ${stall.workers}")
             }
@@ -78,21 +79,22 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false\ncheckForUpdates: false")
             plugin.observe(stall)
             server.pluginManager.enablePlugin(plugin)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val alice = CapturingPlayerMock(server, "Alice").also { server.addPlayer(it) }
             val bob = CapturingPlayerMock(server, "Bob").also { server.addPlayer(it) }
-            val old = api.setPlayerListHeaderAndFooter(alice, "obsolete", "footer")
-            api.setPlayerListHeaderAndFooter(bob, "Bob", "footer")
+            val old = api.playerLists.show(alice, "obsolete", "footer")
+            api.playerLists.show(bob, "Bob", "footer")
             assertTrue(stall.started.await(2, TimeUnit.SECONDS))
 
-            repeat(4096) { api.sendActionbar(alice, "obsolete $it") }
+            lateinit var last: TitleManagerSession
+            repeat(4096) { last = api.actionbars.send(alice, "obsolete $it") }
             // With a single worker, Bob's display also occupies a queue slot.
             // Any message already delivered before the clear was still current.
             alice.actionBars.clear()
-            api.clearActionbar(alice)
-            api.sendActionbar(alice, "Ready")
-            api.sendActionbar(bob, "Wait")
-            api.setPlayerListHeaderAndFooter(alice, "Alice", "footer")
+            last.close()
+            api.actionbars.send(alice, "Ready")
+            api.actionbars.send(bob, "Wait")
+            api.playerLists.show(alice, "Alice", "footer")
             old.close()
 
             // The main thread can still make progress while every worker is busy.
@@ -128,7 +130,7 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
                     } catch (_: InterruptedException) {
                         stopped.countDown()
                     }
-                    ""
+                    "[]"
                 }
             }
             plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false\ncheckForUpdates: true")
@@ -151,7 +153,7 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             plugin.dataFolder.resolve("animations").mkdirs()
             plugin.dataFolder.resolve("animations/greeting.txt").writeText("[0;20;0]Hello %{displayname}")
             server.pluginManager.enablePlugin(plugin)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val threads = java.util.concurrent.ConcurrentLinkedQueue<Thread>()
             val player = object : PlayerMock(server, "Alice") {
                 override fun displayName(): Component {
@@ -162,8 +164,8 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
             server.addPlayer(player)
             threads.clear()
 
-            api.sendActionbar(player, "Hello %{displayname}")
-            api.setPlayerListHeaderAndFooter(player, "\${greeting}", "footer")
+            api.actionbars.send(player, "Hello %{displayname}")
+            api.playerLists.show(player, "\${greeting}", "footer")
             assertEventually {
                 assertTrue(threads.size >= 2)
                 assertEquals(Component.text("Hello Alice"), player.playerListHeader())

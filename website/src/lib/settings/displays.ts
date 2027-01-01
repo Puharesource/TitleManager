@@ -1,4 +1,22 @@
-import { example, textFormat, updateIntervalMilliseconds, type Settings } from "./shared"
+import {
+  example,
+  textFormat,
+  updateInterval,
+  updateIntervalMilliseconds,
+  type Settings,
+} from "./shared"
+
+function legacyInterval(worlds = true) {
+  return example(
+    "legacy-interval",
+    "Existing millisecond intervals",
+    "Keep the old spelling or replace 500 with updateInterval: 500ms. Use one spelling per layout.",
+    {
+      updateIntervalMilliseconds: 500,
+      ...(worlds ? { worlds: { lobby: { updateIntervalMilliseconds: 250 } } } : {}),
+    },
+  )
+}
 
 const effects = { darkenSky: true, playMusic: false, fog: true }
 const countdownGuide = {
@@ -12,8 +30,10 @@ const boss: Settings = {
   guide: "boss-bar",
   descriptions: {
     textFormat,
+    updateInterval,
     updateIntervalMilliseconds,
-    enabled: "Enable configured Boss bars, including bars sent by Welcomes and Announcements.",
+    enabled:
+      "Start persistent bars and follow Countdowns automatically. With schemaVersion 1 in config.yml, commands, integrations, Welcomes and Announcements can still request bars when this is off. Older installations require this switch for named bars.",
     maxVisibleBars:
       "Limit the bars shown to each player. Mandatory bars reserve slots first and can exceed this limit.",
     bars: "Give each bar a name without spaces. Use that name to refer to it in commands or other files.",
@@ -59,7 +79,7 @@ const boss: Settings = {
       {
         enabled: true,
         textFormat: "minimessage",
-        updateIntervalMilliseconds: 250,
+        updateInterval: "250ms",
         maxVisibleBars: 1,
         bars: {
           level: { enabled: true, type: "persistent", order: 20, text: "Level %{level}" },
@@ -175,6 +195,7 @@ const boss: Settings = {
       },
       countdownGuide,
     ),
+    legacyInterval(false),
   ],
 }
 const lines = [
@@ -186,6 +207,7 @@ const sidebar: Settings = {
   guide: "sidebar",
   descriptions: {
     textFormat,
+    updateInterval,
     updateIntervalMilliseconds,
     schemaVersion: "Use 1 for the current Sidebar format. Existing files can omit this field.",
     configVersion:
@@ -218,7 +240,7 @@ const sidebar: Settings = {
       {
         enabled: true,
         textFormat: "minimessage",
-        updateIntervalMilliseconds: 500,
+        updateInterval: "500ms",
         schemaVersion: 1,
         title: "<green>Survival</green>",
         rows: lines,
@@ -250,7 +272,7 @@ const sidebar: Settings = {
           world_nether: {
             enabled: true,
             title: "Nether",
-            updateIntervalMilliseconds: 500,
+            updateInterval: "500ms",
             showScores: true,
             scoreStyle: "<red>",
             rows: [{ text: "Portal", scoreStyle: "<gold>" }, ...lines],
@@ -270,6 +292,7 @@ const sidebar: Settings = {
         worlds: { world_nether: { title: "Nether", content: "Level %{level}\n%{name}" } },
       },
     ),
+    legacyInterval(),
   ],
 }
 
@@ -277,6 +300,7 @@ const actionbar: Settings = {
   guide: "actionbar",
   descriptions: {
     textFormat,
+    updateInterval,
     updateIntervalMilliseconds,
     enabled: "Enable the background line. Commands, Welcomes and API messages work independently.",
     text: "Set the background text above the hotbar. Temporary messages cover it until they end.",
@@ -304,13 +328,13 @@ const actionbar: Settings = {
         enabled: true,
         textFormat: "minimessage",
         text: "<green>%{biome}</green>",
-        updateIntervalMilliseconds: 500,
+        updateInterval: "500ms",
         animationMode: "loop",
         worlds: {
           world_nether: {
             enabled: true,
             text: "<red>%{world}</red>",
-            updateIntervalMilliseconds: 250,
+            updateInterval: "250ms",
             animationMode: "hold",
           },
           world_the_end: { enabled: false },
@@ -333,19 +357,21 @@ const actionbar: Settings = {
         },
       },
     ),
+    legacyInterval(),
   ],
 }
 const playerList: Settings = {
   guide: "player-list",
   descriptions: {
     textFormat,
+    updateInterval,
     updateIntervalMilliseconds,
     enabled: "Show the configured header and footer when players open the list.",
     header:
       "Put one or more lines above the player names. Each viewer sees their own placeholder values.",
     footer: "Put text below the roster. A YAML block preserves each line break.",
     worlds:
-      "Supply a complete header and footer for each named world. Missing fields use the plugin’s built-in defaults.",
+      "With schemaVersion 1 in config.yml, worlds inherit omitted settings. Older installations replace the whole list per world.",
   },
   examples: [
     example(
@@ -355,7 +381,7 @@ const playerList: Settings = {
       {
         enabled: true,
         textFormat: "minimessage",
-        updateIntervalMilliseconds: 1000,
+        updateInterval: "1s",
         header: "<aqua>%{name}</aqua>\nWorld %{world}",
         footer: "Online %{online}/%{max}\n%{server-time}",
       },
@@ -363,22 +389,19 @@ const playerList: Settings = {
     example(
       "worlds",
       "World rosters",
-      "Use a different header and footer in the Nether. Disable the custom list text entirely in the End.",
+      "The Nether keeps the main footer and interval. The arena changes both. The End hides the list text.",
       {
         enabled: true,
         header: "Survival",
         footer: "Online %{online}",
         worlds: {
-          world_nether: {
-            enabled: true,
-            updateIntervalMilliseconds: 500,
-            header: "Nether",
-            footer: "%{biome}",
-          },
+          world_nether: { header: "Nether" },
+          arena: { footer: "%{biome}", updateInterval: "500ms" },
           world_the_end: { enabled: false },
         },
       },
     ),
+    legacyInterval(),
   ],
 }
 export const displays: Record<string, Settings> = {

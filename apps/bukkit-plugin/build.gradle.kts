@@ -1,4 +1,3 @@
-import io.papermc.hangarpublishplugin.model.Platforms
 import org.gradle.api.file.DuplicatesStrategy
 import java.util.zip.ZipFile
 
@@ -8,7 +7,6 @@ plugins {
 
     id("com.gradleup.shadow") version "9.6.1"
     id("de.comahe.i18n4k") version "0.11.2"
-    id("io.papermc.hangar-publish-plugin") version "0.1.4"
 }
 
 group = "dev.tarkan.titlemanager"
@@ -47,6 +45,16 @@ i18n4k {
 tasks {
     processResources {
         inputs.property("version", project.version)
+        val releaseTag = providers.environmentVariable("TITLEMANAGER_RELEASE_TAG").orNull
+        val sequence = if (project.version.toString().endsWith("-SNAPSHOT") && releaseTag?.startsWith("snapshot-") == true) {
+            providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim()
+        } else {
+            ""
+        }
+        inputs.property("snapshotSequence", sequence)
+        filesMatching("titlemanager-snapshot-sequence.txt") {
+            expand("sequence" to sequence)
+        }
         filesMatching("plugin.yml") {
             expand("version" to project.version)
         }
@@ -65,6 +73,7 @@ tasks {
             include(dependency("org.jetbrains.kotlinx:.*"))
             include(dependency("org.bstats:.*"))
             include(dependency("net.kyori:.*"))
+            include(dependency("com.google.code.gson:gson:.*"))
             include(dependency("it.krzeminski:.*"))
             include(dependency("net.thauvin.erik.urlencoder:.*"))
             include(dependency("com.squareup.okio:.*"))
@@ -94,6 +103,7 @@ tasks {
         relocate("org.apache.commons.logging", "dev.tarkan.titlemanager.shaded.org.apache.commons.logging")
         // SQLite stays bundled under org.sqlite. Its JNI symbols require the original package.
         relocate("org.slf4j", "dev.tarkan.titlemanager.shaded.org.slf4j")
+        relocate("com.google.gson", "dev.tarkan.titlemanager.shaded.com.google.gson")
         relocate("net.kyori", "dev.tarkan.titlemanager.shaded.net.kyori")
         doLast {
             val archive = archiveFile.get().asFile
@@ -103,7 +113,7 @@ tasks {
                 .files
                 .isNotEmpty()
             val containsApiClass = zipTree(archive)
-                .matching { include("dev/tarkan/titlemanager/bukkit/api/TitleManagerApi.class") }
+                .matching { include("dev/tarkan/titlemanager/bukkit/api/TitleManagerServices.class") }
                 .files
                 .isNotEmpty()
             val containsRuntimeClass = zipTree(archive)
@@ -246,7 +256,7 @@ tasks {
                 "Shadow jar does not contain titlemanager-core classes"
             }
             check(containsApiClass) {
-                "Shadow jar does not contain titlemanager-bukkit-api classes"
+                "Shadow jar does not contain bukkit-api classes"
             }
             check(containsRuntimeClass) {
                 "Shadow jar does not contain titlemanager-bukkit-runtime classes"
@@ -337,39 +347,6 @@ tasks {
     }
 }
 
-hangarPublish {
-    publications.register("plugin") {
-        version.set(System.getenv("HANGAR_VERSION") ?: project.version.toString())
-        channel.set(System.getenv("HANGAR_CHANNEL") ?: "Snapshot")
-        id.set(System.getenv("HANGAR_PROJECT_ID") ?: "TitleManager")
-        apiKey.set(System.getenv("HANGAR_API_TOKEN") ?: "")
-        changelog.set(System.getenv("HANGAR_CHANGELOG") ?: "")
-        val hangarDownloadUrl = System.getenv("HANGAR_DOWNLOAD_URL")?.takeIf { it.isNotBlank() }
-
-        platforms {
-            register(Platforms.PAPER) {
-                if (hangarDownloadUrl == null) {
-                    jar.set(tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar").flatMap { it.archiveFile })
-                } else {
-                    url.set(hangarDownloadUrl)
-                }
-                platformVersions.set(supportedMinecraftVersions.get().split(',').map { it.trim() })
-
-                dependencies {
-                    url("PlaceholderAPI", "https://www.spigotmc.org/resources/placeholderapi.6245/") {
-                        required.set(false)
-                    }
-                    url("Vault", "https://www.spigotmc.org/resources/vault.34315/") {
-                        required.set(false)
-                    }
-                    url("CombatLogX", "https://www.spigotmc.org/resources/combatlogx.31689/") {
-                        required.set(false)
-                    }
-                }
-            }
-        }
-    }
-}
 repositories {
     mavenCentral()
 
@@ -390,7 +367,15 @@ repositories {
     }
 }
 
+// Adventure 5 needs Java 21. Use the compatible 4.x line inside the isolated plugin namespace.
+val bundledAdventure by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = false
+}
+configurations.runtimeClasspath { extendsFrom(bundledAdventure) }
+
 dependencies {
+    bundledAdventure(enforcedPlatform("net.kyori:adventure-bom:4.26.1"))
     implementation("io.papermc.paper:paper-api:$minecraftVersion")
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:storage"))
@@ -426,18 +411,33 @@ dependencies {
 
 kotlin {
     jvmToolchain(25)
+    compilerOptions.optIn.add("dev.tarkan.titlemanager.ExperimentalTitleManagerApi")
 }
 
-// Share the Viewer release matrix without pulling simulated servers into the plugin.
+// Only the installed plugin can register the API provider. External Kotlin callers cannot access internal declarations.
+val bukkitApi = project(":platforms:bukkit:api")
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    friendPaths.from(bukkitApi.layout.buildDirectory.dir("classes/kotlin/main"))
+}
+
+// Share the simulation release matrix without pulling simulated servers into the plugin.
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
     source(rootProject.file("testing/hud-simulation/src/main/kotlin/Releases.kt"))
 }
 
+val serverEvidence = rootProject.file(providers.gradleProperty("titleManagerServerEvidence").get())
+val compatibilityProperties = mapOf(
+    "titleManagerServerEvidence" to serverEvidence.absolutePath,
+    "titleManagerJava" to providers.gradleProperty("titleManagerPluginJava").get(),
+    "titleManagerSupportedMinecraftVersions" to supportedMinecraftVersions.get(),
+)
 val hudSkill = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config")
 tasks.register<JavaExec>("generateHudConfigurationGuide") {
     group = "documentation"
     description = "Refresh the HUD Designer reference from the plugin models and defaults."
     classpath = sourceSets.test.get().runtimeClasspath
+    inputs.file(serverEvidence)
+    systemProperties(compatibilityProperties)
     mainClass.set("HudConfigurationGuideKt")
     args(project.version.toString(), hudSkill.file("references/configuration.md").asFile)
 }
@@ -478,5 +478,8 @@ tasks.test {
     systemProperty("validator.jar", pluginJar.get().asFile.absolutePath)
     inputs.dir(hudSkill)
     inputs.file(rootProject.file("website/manual/title-messages.mdx"))
+    inputs.file(rootProject.file("website/vendor/commands.json"))
+    inputs.file(serverEvidence)
+    systemProperties(compatibilityProperties)
     systemProperty("titleManagerVersion", project.version.toString())
 }

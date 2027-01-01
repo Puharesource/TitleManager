@@ -22,6 +22,7 @@ import org.bukkit.command.TabExecutor
 
 class TitleManagerCommand(
     placeholderConfiguration: PlaceholderConfiguration,
+    toggleSubCommand: ToggleSubCommand,
     titleSubCommand: TitleSubCommand,
     announceSubCommand: AnnounceSubCommand,
     actionbarSubCommand: ActionbarSubCommand,
@@ -39,27 +40,32 @@ class TitleManagerCommand(
     versionSubCommand: VersionSubCommand,
     coroutineScopeManager: CoroutineScopeManager,
 ) : TabExecutor {
+    internal val commands = listOf(
+        toggleSubCommand,
+        titleSubCommand,
+        announceSubCommand,
+        actionbarSubCommand,
+        bossBarSubCommand,
+        countdownSubCommand,
+        listAnimationsSubCommand,
+        diagnosticsSubCommand,
+        reloadSubCommand,
+        versionSubCommand,
+    )
+
     private val dispatcher = TitleManagerCommandDispatcher(
         placeholderConfiguration,
         runCommand = { concurrencyType, body ->
             coroutineScopeManager.run(concurrencyType, body)
         },
-        subCommands = listOf(
-            titleSubCommand,
-            announceSubCommand,
-            actionbarSubCommand,
-            bossBarSubCommand,
-            countdownSubCommand,
+        subCommands = commands,
+        shortcuts = listOf(
             sidebarSubCommand,
             playerListSubCommand,
-            listAnimationsSubCommand,
             AliasedSubCommand("broadcast", "bc", delegate = titleBroadcastSubCommand),
             AliasedSubCommand("message", "msg", delegate = titleMessageSubCommand),
             AliasedSubCommand("abroadcast", "abc", delegate = actionbarBroadcastSubCommand),
             AliasedSubCommand("amessage", "amsg", delegate = actionbarMessageSubCommand),
-            diagnosticsSubCommand,
-            reloadSubCommand,
-            versionSubCommand,
         ),
     )
 
@@ -87,6 +93,8 @@ private class AliasedSubCommand(
     override suspend fun executeCommand(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) {
         delegate.executeCommand(sender, args, parameters, context)
     }
+
+    override fun suggest(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext) = delegate.suggest(sender, args, parameters, context)
 
     override fun tabComplete(sender: CommandSender, args: Array<out String>, parameters: CommandParameters, context: CommandContext): List<String> = delegate.tabComplete(sender, args, parameters, context)
 }

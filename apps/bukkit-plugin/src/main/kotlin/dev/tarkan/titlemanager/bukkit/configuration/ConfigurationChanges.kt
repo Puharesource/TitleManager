@@ -11,14 +11,14 @@ internal class ConfigurationSources {
     private val files = mutableMapOf<String, String>()
     private var animations = emptyMap<String, String>()
 
-    fun read(file: Path): String {
-        val text = file.readText()
+    fun read(file: Path, text: String = file.readText()): String {
         files[file.name] = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).toHexString()
         return text
     }
 
-    fun assets(paths: List<Path>): Map<String, String> {
-        animations = paths.animationSources()
+    fun assets(paths: List<Path>, bundled: Map<String, String> = emptyMap()): Map<String, String> {
+        val supplied = paths.animationSources()
+        animations = if (bundled.isEmpty()) supplied else bundled + supplied
         return animations
     }
 
@@ -32,7 +32,7 @@ internal class ConfigurationChanges(previous: ConfigurationManager?, next: Confi
     private val after = next.advancedConfiguration
     private val enabled = before?.usingConfig != after.usingConfig
     val bungee = before?.usingBungeeCord != after.usingBungeeCord
-    val updates = before?.checkForUpdates != after.checkForUpdates
+    val updates = previous == null || previous.updateTrack != next.updateTrack
 
     private val files = ConfigurationFiles.acceptedNames.filterTo(mutableSetOf()) {
         previous == null || !next.sources.sameFile(previous.sources, it)
@@ -45,14 +45,15 @@ internal class ConfigurationChanges(previous: ConfigurationManager?, next: Confi
     val rendering = enabled || bungee || before?.textFormat != after.textFormat ||
         changedFonts.isNotEmpty() || previous == null || previous.transformationIds != next.transformationIds ||
         !next.sources.sameAnimations(previous.sources) ||
-        ConfigurationFiles.PLACEHOLDER_CONFIGURATION_FILE_NAME in files || ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME in files ||
+        previous.placeholderConfiguration != next.placeholderConfiguration || ConfigurationFiles.STYLES_CONFIGURATION_FILE_NAME in files ||
         ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME in files || ConfigurationFiles.GRADIENTS_CONFIGURATION_FILE_NAME in files
 
-    val playerList = rendering || ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME in files
+    val playerList = rendering || (previous?.global == null) != (next.global == null) || ConfigurationFiles.PLAYER_LIST_CONFIGURATION_FILE_NAME in files
     val sidebar = rendering || next.sidebarFile in files
     val actionbar = rendering || ConfigurationFiles.ACTIONBAR_CONFIGURATION_FILE_NAME in files
     private val timers = enabled || ConfigurationFiles.COUNTDOWNS_CONFIGURATION_FILE_NAME in files
-    private val bars = rendering || timers || ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME in files
+    private val bars = rendering || timers || ConfigurationFiles.BOSS_BARS_CONFIGURATION_FILE_NAME in files ||
+        previous?.bossBarsConfiguration?.acceptsRequests != next.bossBarsConfiguration.acceptsRequests
 
     // Welcome and Announcement entries can inherit named messages and Countdown references.
     val welcome = actionbar || bars || ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME in files ||

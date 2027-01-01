@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.animation
 
+import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
 import dev.tarkan.titlemanager.engine.text.graphemeEnds
 
 private val codes = Regex("""[&§]x(?:[&§][0-9a-f]){6}|[&§][0-9a-fklmnor]""", RegexOption.IGNORE_CASE)
@@ -45,18 +46,13 @@ class LegacyCharacters(private val source: String) {
     fun window(start: Int, width: Int): String = buildString {
         if (size == 0 || width <= 0) return@buildString
         require(start in 0 until size)
-        var from = start
-        var left = width
-        while (left > 0) {
-            val count = minOf(left, size - from)
+        EffectFrames.marqueeSpans(start, width, size) { from, count ->
             if (from > 0) {
                 append(styles[from - 1])
             } else if (isNotEmpty() && styles.last().isNotEmpty()) {
                 append("&r")
             }
             append(source, if (from == 0) 0 else ends[from - 1], ends[from + count - 1])
-            left -= count
-            from = 0
         }
     }
 }

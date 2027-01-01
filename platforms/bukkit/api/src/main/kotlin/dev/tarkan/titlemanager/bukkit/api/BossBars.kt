@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.api
 
+import dev.tarkan.titlemanager.bukkit.api.internal.api
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import org.bukkit.entity.Player
 
@@ -12,6 +13,9 @@ class BossBars internal constructor(private val manager: TitleManager) {
     fun support(): Support = manager.api.bossBarSupport(null)
 
     fun support(player: Player): Support = manager.api.bossBarSupport(player)
+
+    /** Show an independent native bar until closed, disconnect or owner disable. Requires Minecraft 1.9+. */
+    fun show(player: Player, display: BossBarDisplay): BossBarSession = manager.trackBar(player, manager.api.showBossBar(player, display))
 
     /** Use the installed definition from boss-bars.yml. */
     fun show(player: Player, id: String): BossBarHandle = manager.api.showBossBar(manager.owner, player, id)

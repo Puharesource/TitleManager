@@ -12,13 +12,16 @@ class TitleManagerCommandDispatcher(
     private val placeholderConfiguration: PlaceholderConfiguration,
     private val runCommand: (ConcurrencyType, suspend CoroutineScope.() -> Unit) -> Unit,
     private val subCommands: List<TitleManagerSubCommand>,
+    shortcuts: List<TitleManagerSubCommand> = emptyList(),
 ) {
+    private val routes = subCommands + shortcuts
+
     fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         val context = CommandContext(
             locale = getLocale(sender),
         )
 
-        val subCommand = subCommands.findByArgument(args.firstOrNull())
+        val subCommand = routes.findByArgument(args.firstOrNull())
 
         if (subCommand == null) {
             sender.sendCommandHelp("/tm", subCommands, context)
@@ -53,18 +56,13 @@ class TitleManagerCommandDispatcher(
             return subCommands.visibleSuggestions(sender, firstArgument, context)
         }
 
-        val subCommand = subCommands.findByArgument(firstArgument) ?: return emptyList()
+        val subCommand = routes.findByArgument(firstArgument) ?: return emptyList()
 
         if (!subCommand.isVisibleTo(sender)) {
             return emptyList()
         }
 
         val subCommandArgs = args.drop(1).toTypedArray()
-        if (!subCommand.acceptsDuration) {
-            val parameterCompletions = completeParameterSuggestions(subCommandArgs)
-            if (parameterCompletions.isNotEmpty()) return parameterCompletions
-        }
-
         val parameters = CommandParameters.forCompletion(subCommandArgs, subCommand.acceptsDuration)
 
         return subCommand.suggest(sender, subCommandArgs.drop(parameters.consumedArgumentCount).toTypedArray(), parameters, context)
@@ -76,14 +74,5 @@ class TitleManagerCommandDispatcher(
         }
 
         return Locale.forLanguageTag(placeholderConfiguration.locale)
-    }
-
-    private fun completeParameterSuggestions(args: Array<out String>): List<CommandSuggestion> {
-        val currentArgument = args.lastOrNull() ?: return emptyList()
-        if (args.dropLast(1).any { !CommandParameters.isParameterArgument(it) }) {
-            return emptyList()
-        }
-
-        return CommandParameters.completeParameterSuggestions(currentArgument)
     }
 }

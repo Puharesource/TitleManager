@@ -1,5 +1,5 @@
 import type { TitleManagerCoreApi } from "./core-3.0.0-SNAPSHOT.mjs"
-export { NamedGradient } from "./core-3.0.0-SNAPSHOT.mjs"
+export { Gradient, NamedGradient, parseColorRgb } from "./core-3.0.0-SNAPSHOT.mjs"
 export const core: ReturnType<typeof TitleManagerCoreApi.getInstance>
 export function previewAnimation(
   text: string,

@@ -34,7 +34,7 @@ class AnnouncementCommandTest {
 
     @Test
     fun `console sends a named notice to one exact player while automatic scheduling is off`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val bob = join("Bob", returning = true)
                 val bobby = join("Bobby", returning = true)
@@ -49,7 +49,7 @@ class AnnouncementCommandTest {
 
     @Test
     fun `world and spherical radius limit a broadcast while unscoped notices reach everyone`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", world = "arena").apply { isOp = true }
                 val bob = join("Bob", world = "arena")
@@ -74,7 +74,7 @@ class AnnouncementCommandTest {
 
     @Test
     fun `invalid targets report an error and never turn into a broadcast`() {
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 val bob = join("Bob")
@@ -100,7 +100,7 @@ class AnnouncementCommandTest {
 
     @Test
     fun `inspection and private previews preserve the schedule clock and next choice`() {
-        withViewerFiles(scheduled) { folder ->
+        withScenarioFiles(scheduled) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 val bob = join("Bob")
@@ -132,7 +132,7 @@ class AnnouncementCommandTest {
 
     @Test
     fun `manual advancement stays paused until resume then waits a full interval`() {
-        withViewerFiles(scheduled) { folder ->
+        withScenarioFiles(scheduled) { folder ->
             scenario("1.8.8", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 val bob = join("Bob")
@@ -158,7 +158,7 @@ class AnnouncementCommandTest {
 
     @Test
     fun `cancel skips the pending part without rewinding and reset restores the first entry and initial delay`() {
-        withViewerFiles(scheduled) { folder ->
+        withScenarioFiles(scheduled) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 val bob = join("Bob")

@@ -19,12 +19,13 @@ class ConfigurationSchemaPackageTest {
     fun `the release archive has the current schema for every split configuration`() {
         val files = with(ConfigurationFiles) {
             SPLIT_CONFIGURATION_FILE_NAMES + listOf(
+                GLOBAL_FILE_NAME,
+                PLACEHOLDER_CONFIGURATION_FILE_NAME,
                 ICONS_CONFIGURATION_FILE_NAME,
                 STYLES_CONFIGURATION_FILE_NAME,
                 WELCOME_CONFIGURATION_FILE_NAME,
                 "scoreboard.yml",
                 "announcer.yml",
-                "hooks.yml",
             )
         }
         val names = files.map { it.removeSuffix(".yml") + ".schema.json" }
@@ -36,7 +37,7 @@ class ConfigurationSchemaPackageTest {
             assertEquals(contents.map { "$directory/$it" }.sorted(), entries.map { it.name }.sorted())
             val settings = zip.getInputStream(zip.getEntry("$directory/vscode-settings.json")).bufferedReader().use { it.readText() }
             val mappings = Json.parseToJsonElement(settings).jsonObject.getValue("yaml.schemas").jsonObject
-            for (file in listOf("scoreboard", "sidebar", "announcer", "announcements", "hooks", "integrations")) {
+            for (file in listOf("config", "placeholders", "placeholder", "scoreboard", "sidebar", "announcer", "announcements")) {
                 assertEquals("**/plugins/TitleManager/$file.yml", mappings.getValue("./$directory/$file.schema.json").jsonPrimitive.content)
             }
             for (name in names) {

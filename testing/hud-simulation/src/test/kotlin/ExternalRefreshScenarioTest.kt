@@ -1,12 +1,221 @@
 package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
+import dev.tarkan.titlemanager.hud.PlayerListPacket
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ExternalRefreshScenarioTest {
+    @Test
+    fun `a failed balance sample shares its refresh while a missing group stays optional`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true",
+            "scoreboard.yml" to "enabled: false",
+            "player-list.yml" to "header: '%{balance|default:N/A} %{money|default:unknown}'\nfooter: '%{group|default:Guest}'",
+        )
+        withScenarioFiles(files) { folder ->
+            fun economy(value: Double) = IntegrationResponses(balances = mapOf("Alice" to value))
+            scenario("1.20.4", folder, integrations = economy(Double.NaN)) {
+                join("Alice")
+                advanceTo(5)
+                fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("N/A unknown", list().header)
+                assertEquals("Guest", list().footer)
+                assertEquals(1, balanceRequests)
+                val report = commandWithFeedback("tm diagnostics", null).message.orEmpty()
+                assertTrue("Vault=partial (economy=active, permissions=inactive)" in report, report)
+                assertTrue(report.lineSequence().any { "Vault balance" in it && "failed=1" in it }, report)
+                assertTrue(report.lineSequence().any { "Vault group" in it && "missing=1" in it }, report)
+                integrations(economy(0.0))
+                advanceTo(45)
+                assertEquals("0 0", list().header)
+                assertEquals("Guest", list().footer)
+                assertEquals(3, balanceRequests)
+                assertEquals(2, decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>().size)
+                assertEquals(0, placeholderRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `a structured legacy row keeps its raw alias in sync with a transformed Sidebar value`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "placeholder.yml" to "aliases: {badge: '[%hud_rank%]'}",
+            "player-list.yml" to "enabled: false",
+            "scoreboard.yml" to "title: Stats\nrows: [{text: '%{badge}'}, {text: 'Rank', value: '%{papi:hud_rank|upper}'}]",
+        )
+        withScenarioFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guest"))) {
+                join("Alice")
+                advanceTo(4)
+                integrations(IntegrationResponses(ranks = mapOf("Alice" to "Guide")))
+                advanceTo(24)
+                val rows = client("Alice").sidebar!!.rows
+                assertEquals("[Guide]", rows.first().text)
+                assertEquals("GUIDE", rows.last().value)
+                assertEquals(2, placeholderRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `a live counter refreshes the same request as a transformed value on its tick deadline`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "refreshIntervals: {'%{papi:hud_balance}': 4t}",
+            "player-list.yml" to $$"header: '${counter:[ticks=1,hold=0]%{papi:hud_balance|fixed:0}}'\nfooter: '%{papi:hud_balance|fixed:1}'\nupdateInterval: 50ms",
+            "scoreboard.yml" to "enabled: false",
+        )
+        withScenarioFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(balances = mapOf("Alice" to 3.0))) {
+                join("Alice")
+                advanceTo(3)
+                integrations(IntegrationResponses(balances = mapOf("Alice" to 4.0)))
+                advanceTo(24)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("4", list.header.replace(Regex("§."), ""))
+                assertEquals("4.0", list.footer)
+                assertEquals(6, placeholderRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `a replacement Title in the same tick takes a fresh sample across both spellings`() {
+        fun values(role: String) = IntegrationResponses(ranks = mapOf("Alice" to role))
+        scenario("1.20.4", integrations = values("Guest")) {
+            val alice = join("Alice")
+            api.titles.show(alice, "%{papi:hud_rank|upper}", "%hud_rank%")
+            integrations(values("Guide"))
+            api.titles.show(alice, "%{papi:hud_rank|upper}", "%hud_rank%")
+            advanceTo(2)
+            assertEquals("GUIDE", client("Alice").title)
+            assertEquals("Guide", client("Alice").subtitle)
+            assertEquals(2, placeholderRequests)
+        }
+    }
+
+    @Test
+    fun `a legacy alias alone and a background Actionbar respect the same tick override`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: legacy",
+            "placeholder.yml" to "refreshIntervals: {'%{papi:hud_rank}': 10t}\naliases: {rank: '%hud_rank%'}",
+            "player-list.yml" to "header: '%{rank}'\nfooter: ''",
+            "scoreboard.yml" to "enabled: false",
+            "welcome-actionbar.yml" to "enabled: false",
+            "actionbar.yml" to "enabled: true\ntext: '%{papi:hud_rank|upper} %hud_rank%'\nupdateInterval: 100ms",
+        )
+        withScenarioFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guest"))) {
+                timing(tps = 10)
+                join("Alice", returning = true)
+                advanceTo(4)
+                integrations(IntegrationResponses(ranks = mapOf("Alice" to "Guide")))
+                fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
+                advanceTo(8)
+                assertEquals("Guest", list().header)
+                assertEquals("GUEST Guest", client("Alice").actionbar)
+                val initial = placeholderRequests
+                assertTrue(initial in 1..2)
+                advanceTo(14)
+                assertEquals("Guide", list().header)
+                assertEquals("GUIDE Guide", client("Alice").actionbar)
+                assertEquals(initial * 2, placeholderRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `persistent Boss bars and a fresh Title resolve each request once before transforming`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "refreshIntervalsMilliseconds: {'%{papi:hud_rank}': 2000}",
+            "player-list.yml" to "enabled: false",
+            "scoreboard.yml" to "enabled: false",
+            "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank% %{papi:hud_rank|upper}'}}",
+        )
+        withScenarioFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guest"))) {
+                val alice = join("Alice")
+                advanceTo(8)
+                integrations(IntegrationResponses(ranks = mapOf("Alice" to "Guide")))
+                advanceTo(23)
+                assertEquals("Guest GUEST", client("Alice").bossBars.single().text)
+                assertEquals(1, placeholderRequests)
+                api.titles.show(alice, "%hud_rank% %{papi:hud_rank|upper}", "%{papi:hud_rank|lower}")
+                advanceTo(26)
+                assertEquals("Guide GUIDE", client("Alice").title)
+                assertEquals("guide", client("Alice").subtitle)
+                assertEquals(2, placeholderRequests)
+                advanceTo(45)
+                assertEquals("Guide GUIDE", client("Alice").bossBars.single().text)
+                assertEquals(3, placeholderRequests)
+            }
+        }
+    }
+
+    @Test
+    fun `legacy and rich fields respect tick and elapsed deadlines through aliases at ten TPS`() {
+        fun values(role: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to role))
+        for (format in listOf("legacy", "minimessage")) {
+            val files = mapOf(
+                "advanced.yml" to "usingConfig: true\ntextFormat: $format",
+                "placeholders.yml" to "refreshIntervals: {'%hud_rank%': 10, '%{balance}': 500ms}\naliases: {rank: '%hud_rank%'}",
+                "player-list.yml" to "header: '%{rank} %{papi:hud_rank|upper}'\nfooter: '%{money|fixed:1} %{balance}'",
+                "scoreboard.yml" to "enabled: false",
+            )
+            withScenarioFiles(files) { folder ->
+                scenario("1.20.4", folder, integrations = values("Guest", 3.0)) {
+                    timing(tps = 10)
+                    join("Alice")
+                    advanceTo(3)
+                    integrations(values("Staff", 12.0))
+                    fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
+                    advanceTo(8)
+                    assertEquals("Guest GUEST", list().header, format)
+                    assertEquals("12.0 12", list().footer, format)
+                    assertEquals(1, placeholderRequests)
+                    assertEquals(2, balanceRequests)
+                    advanceTo(13)
+                    assertEquals("Staff STAFF", list().header, format)
+                    assertEquals(2, placeholderRequests)
+                    assertEquals(3, balanceRequests)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `raw and transformed ranks share the configured elapsed interval and actual provider costs`() {
+        val files = mapOf(
+            "advanced.yml" to "usingConfig: true\ntextFormat: minimessage",
+            "placeholder.yml" to "refreshIntervals: {'%{papi:hud_rank}': 500ms}\naliases: {rank: '%hud_rank%'}",
+            "player-list.yml" to "header: '10% %hud_rank% %{papi:hud_rank|upper}'\nfooter: '%{rank|lower}'",
+            "scoreboard.yml" to "enabled: false",
+        )
+        withScenarioFiles(files) { folder ->
+            scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
+                join("Alice")
+                advanceTo(4)
+                fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("10% Guide GUIDE", list().header)
+                integrations(IntegrationResponses(ranks = mapOf("Alice" to "Staff")))
+                advanceTo(9)
+                assertEquals("guide", list().footer)
+                assertEquals(1, placeholderRequests)
+                advanceTo(15)
+                assertEquals("10% Staff STAFF", list().header)
+                assertEquals("staff", list().footer)
+                assertEquals(2, placeholderRequests)
+                val sender = simulation.executeConsole("titlemanager", "diagnostics").sender
+                assertTrue(generateSequence { sender.nextMessage() }.any { "PlaceholderAPI hud" in it && "2 calls" in it })
+            }
+        }
+    }
+
     @Test
     fun `legacy custom value rows and Boss bars refresh raw tokens at the default interval`() {
         val files = mapOf(
@@ -16,7 +225,7 @@ class ExternalRefreshScenarioTest {
             "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}",
         )
         fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = values("Guest", 3.0)) {
                 join("Alice")
                 advanceTo(4)
@@ -46,7 +255,7 @@ class ExternalRefreshScenarioTest {
             "boss-bars.yml" to "enabled: true\nbars: {live: {type: persistent, text: '%hud_rank%'}}",
         )
         fun values(rank: String, coins: Double) = IntegrationResponses(mapOf("Alice" to coins), mapOf("Alice" to rank))
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = values("Guest", 3.0)) {
                 join("Alice")
                 advanceTo(4)
@@ -78,10 +287,10 @@ class ExternalRefreshScenarioTest {
     fun `a static Sidebar row and a header with an animated footer refresh only when due`() {
         val files = mapOf("animations/footer.txt" to "[0;4;0]Blue\n[0;4;0]Gold")
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guest", "Bob" to "Staff"))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
-                api.setSidebar(join("Alice"), "Stats", listOf("Rank %hud_rank%"))
-                api.setPlayerListHeaderAndFooter(join("Bob"), "%hud_rank%", "\${footer}")
+                api.sidebars.show(join("Alice"), "Stats", listOf("Rank %hud_rank%"))
+                api.playerLists.show(join("Bob"), "%hud_rank%", "\${footer}")
                 fun overlay() = client("Bob").apply { playerListOpen = true }.playerList!!
                 advanceTo(6)
                 assertEquals("Rank Guest", client("Alice").sidebar!!.rows.single().text)
@@ -166,7 +375,7 @@ class ExternalRefreshScenarioTest {
             fun costs() = simulation.executeConsole("titlemanager", "diagnostics").sender.let { sender ->
                 generateSequence { sender.nextMessage() }.filter { it.startsWith("External lookup ") }.toList()
             }
-            api.setSidebar(join("Alice"), "Stats", listOf("%hud_rank% %{balance}"))
+            api.sidebars.show(join("Alice"), "Stats", listOf("%hud_rank% %{balance}"))
             advanceTo(23)
             val lines = costs()
             assertEquals(2, lines.size)
@@ -187,9 +396,9 @@ class ExternalRefreshScenarioTest {
             "scoreboard.yml" to "updateIntervalMilliseconds: 200",
         )
         val initial = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
-                api.setSidebar(join("Alice"), "%hud_rank%", emptyList())
+                api.sidebars.show(join("Alice"), "%hud_rank%", emptyList())
                 advanceTo(1)
                 assertEquals("Guide", client("Alice").sidebar!!.title)
                 integrations(IntegrationResponses(ranks = mapOf("Alice" to "Owner")))
@@ -213,9 +422,9 @@ class ExternalRefreshScenarioTest {
                 files["placeholder.yml"] =
                     "refreshIntervalsMilliseconds:\n  '%hud_rank%': $interval\n  '%{balance}': $interval"
             }
-            val trace = withViewerFiles(files) { folder ->
+            val trace = withScenarioFiles(files) { folder ->
                 scenario("1.20.4", folder, integrations = initial) {
-                    api.setSidebar(join("Alice"), "Stats", listOf("\${status}"))
+                    api.sidebars.show(join("Alice"), "Stats", listOf("\${status}"))
                     fun row() = client("Alice").sidebar!!.rows.single().text
                     advanceTo(2)
                     assertEquals("A Guide 15", row())
@@ -230,25 +439,26 @@ class ExternalRefreshScenarioTest {
     }
 
     @Test
-    fun `a display name can introduce and later remove a provider in a live field`() {
+    fun `a display name in an API Player list stays literal across provider and name changes`() {
         val trace = scenario("1.20.4", integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
             val alice = join("Alice")
-            api.setPlayerListHeaderAndFooter(alice, "%{nick} %{safe-online}", "%{username}")
+            api.playerLists.show(alice, "%{nick} %{safe-online}", "%{username}")
             fun header() = client("Alice").apply { playerListOpen = true }.playerList!!.header
             advanceTo(4)
             assertEquals("Alice 1", header())
             updatePlayer("Alice", displayName = "%hud_rank%")
             advanceTo(24)
-            assertEquals("Guide 1", header())
+            assertEquals("%hud_rank% 1", header())
             integrations(IntegrationResponses(ranks = mapOf("Alice" to "Owner")))
             advanceTo(44)
-            assertEquals("Owner 1", header())
+            assertEquals("%hud_rank% 1", header())
             updatePlayer("Alice", displayName = "Ace")
             advanceTo(64)
             assertEquals("Ace 1", header())
             advanceTo(125)
+            assertEquals(0, placeholderRequests)
         }
-        assertEquals(2, trace.work(25L..44).lookups)
+        assertEquals(HudWork(lookups = 1), trace.work(25L..44))
         assertEquals(HudWork(lookups = 3), trace.work(65L..125))
     }
 
@@ -256,7 +466,7 @@ class ExternalRefreshScenarioTest {
     fun `a repeated token refreshes once across its Sidebar fields and leaves literals intact`() {
         val trace = scenario("1.20.4", integrations = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))) {
             val alice = join("Alice")
-            api.setSidebar(alice, "%{name} %hud_rank%", listOf("%hud_rank%", "[%hud_rank%] %hud_rank%!"))
+            api.sidebars.show(alice, "%{name} %hud_rank%", listOf("%hud_rank%", "[%hud_rank%] %hud_rank%!"))
             advanceTo(1)
             fun state() = client("Alice").sidebar!!.let { sidebar ->
                 listOf(sidebar.title) + sidebar.rows.map { it.text }
@@ -279,8 +489,8 @@ class ExternalRefreshScenarioTest {
         fun ranks(rank: String) = IntegrationResponses(ranks = mapOf("Alice" to rank))
         val trace = scenario("1.20.4", integrations = ranks("Guide")) {
             val alice = join("Alice")
-            api.setSidebar(alice, "%{name} %hud_rank%", listOf("%hud_rank%"))
-            api.setPlayerListHeaderAndFooter(alice, "%{name} %hud_rank%", "")
+            api.sidebars.show(alice, "%{name} %hud_rank%", listOf("%hud_rank%"))
+            api.playerLists.show(alice, "%{name} %hud_rank%", "")
             advanceTo(2)
             integrations(ranks("Owner"))
             advanceTo(21)
@@ -289,7 +499,7 @@ class ExternalRefreshScenarioTest {
             assertEquals("Alice Owner", client("Alice").sidebar!!.title)
             assertEquals("Owner", client("Alice").sidebar!!.rows.single().text)
             integrations(ranks("Staff"))
-            api.setPlayerListHeaderAndFooter(alice, "%{name} %hud_rank%", "")
+            api.playerLists.show(alice, "%{name} %hud_rank%", "")
             advanceTo(22)
             assertEquals("Alice Staff", header())
             assertEquals("Alice Owner", client("Alice").sidebar!!.title)

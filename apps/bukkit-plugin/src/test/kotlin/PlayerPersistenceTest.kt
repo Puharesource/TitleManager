@@ -137,7 +137,7 @@ class PlayerPersistenceTest : TitleManagerPluginMockBukkitTestSupport() {
             server.pluginManager.disablePlugin(host)
             assertFalse(host.store.load(player.uniqueId.toString()).preferences.isSidebarEnabled)
             assertEquals(0, host.store.closes)
-            assertFalse(host.dataFolder.resolve("playerinfo.sqlite").exists())
+            assertFalse(host.dataFolder.resolve("data/titlemanager.sqlite").exists())
         } finally {
             MockBukkit.unmock()
         }

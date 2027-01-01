@@ -9,8 +9,6 @@ kotlin-js-store/
 !**/src/test/**/build/
 
 node_modules/
-apps/web-viewer/.generated/
-apps/web-viewer/dist/
 ### IntelliJ IDEA ###
 .idea/
 .idea/modules.xml

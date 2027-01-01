@@ -32,7 +32,8 @@ class ListingTest(unittest.TestCase):
                 self.assertNotIn("/releases/", text)
                 self.assertNotIn("{{", text)
                 self.assertIn("Apache License 2.0", text)
-                self.assertIn("Bukkit, Spigot and Paper", text)
+                self.assertIn("Spigot and Paper", text)
+                self.assertNotIn("Bukkit, Spigot", text)
                 self.assertIn("/docs/commands/", text)
                 self.assertIn("/docs/placeholderapi/", text)
                 self.assertIn("/developers/getting-started/", text)
@@ -46,6 +47,19 @@ class ListingTest(unittest.TestCase):
                     self.assertEqual(text.count("[CODE]"), 1)
                     self.assertIn("[URL=https://", text)
                     self.assertNotIn("`", text)
+
+    def test_compatibility_copy_distinguishes_selector_support_from_live_checks(self):
+        text = listings.description()
+        self.assertIn("1.8 through 26.3", text)
+        self.assertIn("Java 11 or later", text)
+        self.assertIn("68 full", text)
+        self.assertIn("7 partial", text)
+        self.assertIn("live server", text)
+        self.assertIn("Verified Spigot builds", text)
+        self.assertIn("Verified Paper builds", text)
+        self.assertIn("patched JAR directly", text)
+        self.assertIn("external classpath", text)
+        self.assertIn("1.20.1, 1.20.2, 1.20.4", text)
 
     def test_only_voxel_shop_styles_link_labels(self):
         listings.render(self.output)
@@ -82,11 +96,28 @@ class ListingTest(unittest.TestCase):
                 f'src="media/{name}"', (self.output / "index.html").read_text()
             )
 
+    def test_shipped_capture_and_packet_evidence_stay_in_the_local_preview(self):
+        capture = self.output / "skyhaven/marketplace"
+        capture.mkdir(parents=True)
+        for name in ("frame.png", "packets.json", "evidence.txt"):
+            (capture / name).touch()
+        listings.render(self.output)
+        for file in self.output.iterdir():
+            if not file.is_file():
+                continue
+            text = file.read_text()
+            if file.name == "index.html":
+                self.assertIn("Simulated", text)
+                for name in ("frame.png", "packets.json", "evidence.txt"):
+                    self.assertIn("skyhaven/marketplace/" + name, text)
+            else:
+                self.assertNotIn("skyhaven/marketplace/", text)
+
     def test_missing_metadata_and_unreviewed_template_fields_stop_rendering(self):
         for file, value in (
             ("LICENSE.md", "Unknown"),
             ("gradle.properties", ""),
-            ("apps/bukkit-plugin/build.gradle.kts", ""),
+            (str(listings.GUIDE), ""),
             (listings.SOURCE, listings.local(listings.SOURCE) + "{{other}}"),
             (
                 listings.SOURCE,

@@ -1,6 +1,6 @@
 # HUD performance
 
-Start with [validation after review](reviewed.md) for the latest runtime, stricter client checks, remaining performance gaps and reproducible comparisons. The [pre-review report](combined.md) records the first combined build, including the blocked placeholder regression and its correction.
+Start with the [3.0.0 scope measurements](scope-837.md) for the placeholder fix, matched Skyhaven runs and remaining tick-time goals. The [earlier validation after review](reviewed.md) covers the original client checks and scaling comparisons. The [pre-review report](combined.md) records the first combined build, including the blocked placeholder regression and its correction.
 
 ## Original HUD baseline
 

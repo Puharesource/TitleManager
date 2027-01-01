@@ -1,49 +1,39 @@
+import catalogue from "../../vendor/commands.json" with { type: "json" }
+
 type Action = {
   name: string
   args: string
   help: string
   examples: string[]
-  permission: string
-  playerOnly: boolean
 }
-function action(
-  name: string,
-  args: string,
-  help: string,
-  examples: string[] = [""],
-  permission = name,
-  playerOnly = false,
-): Action {
-  return { name, args, help, examples, permission, playerOnly }
+function action(name: string, args: string, help: string, examples: string[] = [""]): Action {
+  return { name, args, help, examples }
 }
 type Command = {
   name: string
-  aliases: string[]
   summary: string
   notes: string[]
   related: [string, string]
   actions: Action[]
 }
 const targets =
-  "For a broadcast, choose `-world=world_nether` or `-radius=32` to limit the audience. A radius needs a sender with a location."
+  "To limit a broadcast, place one option before the message or ID, such as `-world=world_nether` or `-radius=32`. A radius needs a sender with a location. Invalid or conflicting targets cancel the broadcast."
 const broadcast =
-  "Use `-world=world_nether` for one world. Use `-radius=32` only from a player. From the console a radius sends to everyone."
-const toggle = (help: string) => action("toggle", "", help, [""], "toggle", true)
+  "Players can also use `-world` for their current world. Console broadcasts with a radius now send nothing. Name a world to limit delivery. Omit targeting options to reach everyone."
 const families: Command[] = [
   {
     name: "title",
-    aliases: ["t"],
     summary: "Send a Title and optional subtitle to a player or broadcast them to a group.",
     notes: [
       "Separate the lines with `<nl>`. Begin the message with `<nl>` to send just the subtitle. The separators `{nl}` and `%nl%` also work.",
       "Set `-fadein`, `-stay` and `-fadeout` in ticks before the player or message. At 20 TPS, `-stay=60` holds the Title for three seconds.",
-      "Use `msg` and `bc` as short forms. The root shortcuts are `/tm message`, `/tm msg`, `/tm broadcast` and `/tm bc`.",
+      targets,
       broadcast,
     ],
     related: ["Welcome Titles", "/docs/getting-started/#example-welcome-delivery"],
     actions: [
       action(
-        "message",
+        "send",
         "[options] <player> <text>",
         "Send one online player a Title. The second example sends a subtitle on its own.",
         ["Steve &aLevel up<nl>&fLevel 32", "-stay=60 Alex <nl>Checkpoint reached"],
@@ -54,26 +44,22 @@ const families: Command[] = [
         "Show the same Title to everyone in the selected audience. Omit targeting flags for the whole server.",
         ["-world=world -fadein=10 -stay=60 -fadeout=10 &6Race starts<nl>Meet at spawn"],
       ),
-      toggle(
-        "Turn your own Welcome Title on or off. This preference applies when TitleManager delivers a greeting.",
-      ),
     ],
   },
   {
     name: "actionbar",
-    aliases: ["a"],
     summary:
       "Send a line above the hotbar, display a saved message or inspect the message a player sees.",
     notes: [
       "Use `-duration=5s` for a timed message. Choose `-expiration=clear` or `-expiration=fade`. Use `-persistent` on its own for a message that stays until replaced or cleared.",
       "Timed and persistent messages accept `-animationMode=loop` or `-animationMode=hold`. For a saved message use `-message=checkpoint` in place of literal text.",
-      "Use `msg` and `bc` as short forms. The root shortcuts are `/tm amessage`, `/tm amsg`, `/tm abroadcast` and `/tm abc`.",
+      targets,
       broadcast,
     ],
     related: ["Define checkpoint in actionbar.yml", "/docs/actionbar/#example-actionbar-messages"],
     actions: [
       action(
-        "message",
+        "send",
         "[options] <player> <text>",
         "Send a message to one player. Literal text accepts legacy color codes.",
         ["-duration=5s -expiration=fade Steve &aCheckpoint reached", "-message=checkpoint Alex"],
@@ -89,48 +75,29 @@ const families: Command[] = [
         "[options] <player> <id>",
         "Use the message name from actionbar.yml after the player name.",
         ["Steve checkpoint"],
-        "message",
       ),
-      action("list", "", "List the available named messages from actionbar.yml.", [""], "message"),
+      action("list", "", "List the available named messages from actionbar.yml."),
       action(
         "active",
         "<player>",
         "Check the current message, remaining time and background state.",
         ["Steve"],
-        "message",
       ),
       action(
         "clear",
         "<player>",
         "Clear the foreground message for one player so the background can appear again.",
         ["Steve"],
-        "message",
       ),
-      action(
-        "clearall",
-        "",
-        "Clear foreground messages for all online players.",
-        [""],
-        "broadcast",
-      ),
-      action(
-        "toggle",
-        "[welcome|persistent]",
-        "Toggle the greeting or the regular background line for yourself. With no argument this changes the greeting.",
-        ["welcome", "persistent"],
-        "toggle",
-        true,
-      ),
+      action("clearall", "", "Clear foreground messages for all online players."),
     ],
   },
   {
     name: "bossbar",
-    aliases: ["bb"],
     summary: "Show a named Boss bar, start a temporary bar or control an active broadcast.",
     notes: [
-      "Enable Boss bars in boss-bars.yml. Choose a timed or controlled definition for `show` or `-bar`. Persistent definitions start automatically.",
+      "Choose a timed or controlled definition for `show` or `-bar`. With `schemaVersion: 1` in `config.yml`, these commands work even when automatic bars are off.",
       "For a new bar, set `-duration=30s` to expire it or `-id=raid` to control it by name. Customize it with `-color=red`, `-progress=75` or `-mandatory`.",
-      "Use `msg` for `message` and `bc` for `broadcast`.",
       targets,
     ],
     related: ["Define the raid bar", "/docs/boss-bar/#example-boss-bars-timed"],
@@ -143,7 +110,7 @@ const families: Command[] = [
         ["Steve raid"],
       ),
       action(
-        "message",
+        "send",
         "[options] <player> [text]",
         "Create a personal bar or choose a saved bar with `-bar`. Use only one source.",
         ["-duration=30s -color=green Steve Double XP", "-bar=raid Alex"],
@@ -178,40 +145,44 @@ const families: Command[] = [
         "",
         "Stop all managed temporary and controlled bars. Configured persistent bars stay.",
       ),
-      toggle("Show or hide your optional bars. Mandatory bars remain visible."),
     ],
   },
   {
-    name: "sidebar",
-    aliases: ["sb", "scoreboard"],
-    summary: "Let a player show or hide their own configured Sidebar.",
+    name: "toggle",
+    summary: "See your available display preferences and switch individual displays on or off.",
     notes: [
-      "The command changes the player’s preference. The server and world settings in sidebar.yml still control whether a Sidebar is available.",
+      "Run `/tm toggle` in game to see each available choice and its current state. Run a choice once to change it and again to reverse it. Your choices persist across visits.",
+      "Fresh and upgraded servers allow these choices by default. An explicit permission denial hides the choice and also blocks its old shortcuts.",
+      "Preferences apply when the server provides the display. They cannot start automatic displays in API-only mode or take over another plugin’s display.",
     ],
-    related: ["Sidebar settings", "/docs/sidebar/#settings"],
+    related: ["Configure the Sidebar", "/docs/sidebar/#settings"],
     actions: [
-      toggle(
-        "Run once to switch the Sidebar off or on. Run it again to reverse the preference. The confirmation shows the new state.",
+      action("sidebar", "", "Show or hide your configured Sidebar."),
+      action(
+        "playerlist",
+        "",
+        "Show or hide the Player list header and footer. The player names stay visible.",
       ),
-    ],
-  },
-  {
-    name: "playerlist",
-    aliases: ["pl"],
-    summary: "Switch your own TitleManager header and footer on the Player list.",
-    notes: [
-      "Press Tab to check the result. The roster of players stays available when the custom header and footer are off.",
-    ],
-    related: ["Player list settings", "/docs/player-list/#settings"],
-    actions: [
-      toggle(
-        "Run the command again to restore the previous preference. When enabled, the header and footer use the settings for your current world.",
+      action("welcome-title", "", "Turn the Welcome Title and subtitle on or off."),
+      action(
+        "welcome-actionbar",
+        "",
+        "Turn the Welcome Actionbar on or off. Both Actionbar choices use the same permission.",
+      ),
+      action(
+        "background-actionbar",
+        "",
+        "Change the background line without clearing a persistent foreground message.",
+      ),
+      action(
+        "bossbar",
+        "",
+        "Show or hide optional Boss bars on Minecraft 1.9 and later. Mandatory bars remain visible.",
       ),
     ],
   },
   {
     name: "announce",
-    aliases: ["ann"],
     summary: "Preview and send named Announcements or control a running schedule.",
     notes: [
       "Use a message ID from `messages` for a delivery and a schedule name from `schedules` for rotation controls. The examples use the market message and news schedule in announcements.yml.",
@@ -229,8 +200,6 @@ const families: Command[] = [
         "[-schedule=<schedule>] <id>",
         "Show a message only to yourself. For a schedule, use a unique entry ID or its position starting at `#1`.",
         ["market", "-schedule=news #1"],
-        "preview",
-        true,
       ),
       action("send", "<player> <id>", "Send one named message to an online player.", [
         "Alex market",
@@ -277,7 +246,6 @@ const families: Command[] = [
   },
   {
     name: "countdown",
-    aliases: ["cd"],
     summary: "Start, inspect and adjust shared or personal Countdowns.",
     notes: [
       "By default commands address a global timer. For a personal timer put `-player=Alex` before the ID. Use an online name or a UUID for an existing offline timer.",
@@ -332,7 +300,6 @@ const families: Command[] = [
   },
   {
     name: "reload",
-    aliases: [],
     summary: "Apply changes to TitleManager’s configuration files and animations.",
     notes: [
       "Run this after editing a file under `plugins/TitleManager/`. A successful reload reports the elapsed time. If validation fails, the previous configuration stays active.",
@@ -349,7 +316,6 @@ const families: Command[] = [
   },
   {
     name: "diagnostics",
-    aliases: ["diag"],
     summary:
       "Inspect the current runtime, display support, integrations and configuration warnings.",
     notes: [
@@ -366,17 +332,15 @@ const families: Command[] = [
   },
   {
     name: "version",
-    aliases: ["v"],
     summary: "Check the installed TitleManager version.",
     notes: [
       "When an update is available, the command also reports the available version. Automatic update notices have a separate permission, `titlemanager.update.notify`.",
     ],
-    related: ["Update checks in advanced.yml", "/docs/configuration/#example-advanced-runtime"],
+    related: ["Update checks in config.yml", "/docs/configuration/#example-config-runtime"],
     actions: [action("", "", "Read the version of the plugin currently running on the server.")],
   },
   {
     name: "animations",
-    aliases: [],
     summary: "List the animations registered with TitleManager on this server.",
     notes: [
       "Use a name from the list inside an animation expression such as `${cycle:sunset}`. Each animation accepts its own arguments.",
@@ -392,23 +356,25 @@ const families: Command[] = [
   },
 ]
 
-export const commandPages = families.map((family) => {
-  const href = "/docs/commands/" + family.name + "/"
-  const actions = family.actions.map((item) => {
-    const id = item.name || "usage"
-    const command = ["/tm", family.name, item.name].filter(Boolean).join(" ")
-    const permission = ["titlemanager.command", family.name, item.permission]
-      .filter(Boolean)
-      .join(".")
+// The plugin supplies all paths, permissions and sender restrictions. The site adds prose and examples.
+export const commandPages = catalogue.map(({ name, actions }) => {
+  const family = families.find((guide) => guide.name === name)
+  if (!family) throw new Error("Missing command guide for " + name)
+  const href = "/docs/commands/" + name + "/"
+  const references = actions.map((definition) => {
+    const command = ["/tm", name, definition.name].filter(Boolean).join(" ")
+    const item = family.actions.find((guide) => guide.name === definition.name)
+    if (!item) throw new Error("Missing command examples for " + command)
+    const id = definition.name || "usage"
     return {
       ...item,
+      ...definition,
       id,
       href: href + "#" + id,
       command,
-      permission,
       examples: item.examples.map((args) => [command, args].filter(Boolean).join(" ")),
     }
   })
-  return { ...family, href, actions }
+  return { ...family, href, actions: references }
 })
 export const commandActions = commandPages.flatMap((page) => page.actions)

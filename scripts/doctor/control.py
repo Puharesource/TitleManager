@@ -1,4 +1,4 @@
-"""Reproduce the #800 Standard control in memory, without writing Git objects."""
+"""Verify the permitted Standard comparisons against Git without writing objects."""
 
 import hashlib
 import os
@@ -7,6 +7,11 @@ from pathlib import PurePosixPath
 
 from scope import git
 
+# Main and the last measured Skyhaven revision before the #885 compatibility work.
+SKYHAVEN_TARGET = "f1930c97a77bc9f75ba6dd22cb9e68f98bcd4a52"
+SKYHAVEN_CONTROL = "f9612d121e8c83bc90319e91dcb33e13f8be23ef"
+
+SKYHAVEN_CONFIG = "7233e74af555f742165a6d00e694725ad8da6a073bea995ffc254d90255db19c"
 NAMES = {
     "scoreboard.yml": "sidebar.yml",
     "announcer.yml": "announcements.yml",
@@ -80,7 +85,9 @@ def file_digest(revision, path):
     return hashlib.sha256(os.fsencode(blob(revision, path))).hexdigest()
 
 
-def verify_inputs(revision, directory, metadata):
+def verify_inputs(
+    revision, directory, metadata, *, resources=RESOURCES, skip_legacy_settings=False
+):
     def digest(path):
         return file_digest(revision, directory + path)
 
@@ -105,12 +112,14 @@ def verify_inputs(revision, directory, metadata):
         raise ValueError(f"Standard scripts or fixtures do not match {revision}")
 
     # A fresh install creates a unified Welcome instead of the two split files.
-    defaults = RESOURCES + "DefaultConfigs/"
-    animations = RESOURCES + "DefaultAnimations/"
+    defaults = resources + "DefaultConfigs/"
+    animations = resources + "DefaultAnimations/"
     generated = {}
     for path in files(revision, defaults, animations):
         name = PurePosixPath(path).name
         if name in ("welcome-actionbar.yml", "welcome-title.yml"):
+            continue
+        if skip_legacy_settings and name in ("advanced.yml", "placeholder.yml"):
             continue
         key = "animations/" + name if path.startswith(animations) else name
         generated[key] = file_digest(revision, path)
@@ -137,3 +146,38 @@ def compare_inputs(target, control):
         original[key] = control[key]
     if original != control:
         raise ValueError("Standard control changed the original environment")
+
+
+def verify_skyhaven(target, control, candidate):
+    """Keep the original observations, then compare the same Skyhaven workload."""
+    if target["revision"] != SKYHAVEN_TARGET or control["revision"] != SKYHAVEN_CONTROL:
+        raise ValueError("Unexpected Skyhaven target or control")
+    for ancestor, descendant in ((target, control), (control, candidate)):
+        base = git("merge-base", ancestor["revision"], descendant["revision"]).strip()
+        if base != ancestor["revision"]:
+            raise ValueError("Skyhaven comparison requires the original branch history")
+
+    # Only the plugin and the shipped design with its client assertions changed.
+    for run in (target, control, candidate):
+        verify_inputs(
+            run["revision"],
+            "testing/load-test/",
+            run,
+            resources="apps/bukkit-plugin/src/main/resources/",
+            skip_legacy_settings=run is not target,
+        )
+        expected = dict(
+            target,
+            revision=run["revision"],
+            pluginSha256=run["pluginSha256"],
+            config=run["config"],
+            workload=run["workload"],
+        )
+        if run != expected:
+            raise ValueError(
+                "Skyhaven comparison changed the original environment or fixtures"
+            )
+    if any(control[key] != candidate[key] for key in ("config", "workload")):
+        raise ValueError(
+            "Skyhaven control and candidate must use identical defaults and workload"
+        )

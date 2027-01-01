@@ -35,7 +35,7 @@ private fun compareLayout(label: String, before: ScoreboardConfigurationPart, af
     val rows = before.rows ?: before.content.lines().asReversed().map { SidebarRow(it) }
     require(
         rows == after.rows && before.title == after.title && before.enabled == after.enabled &&
-            before.updateIntervalMilliseconds == after.updateIntervalMilliseconds && before.showScores == after.showScores &&
+            before.updateInterval == after.updateInterval && before.showScores == after.showScores &&
             before.scoreStyle == after.scoreStyle && before.textFormat == after.textFormat,
     ) {
         "$label would change during Sidebar conversion. Check the original settings."
@@ -57,7 +57,9 @@ private fun convertLayouts(source: String, sidebar: ScoreboardConfiguration): St
                 // A legacy world replaces the whole Sidebar. Pin its own defaults
                 // before changing the main layout to one that inherits instead.
                 layout.put("enabled", bool(world.enabled))
-                layout.put("updateIntervalMilliseconds", ScalarNode(Tag.INT, world.updateIntervalMilliseconds.toString(), ScalarStyle.PLAIN))
+                if (layout.value.none { (it.keyNode as ScalarNode).value == "updateIntervalMilliseconds" }) {
+                    layout.put("updateInterval", duration(world.updateInterval.configString()))
+                }
                 layout.put("title", quotedText(world.title))
                 layout.put("showScores", bool(world.showScores))
                 if (sidebar.scoreStyle != null && world.scoreStyle == null) layout.put("inheritScoreStyle", bool(false))

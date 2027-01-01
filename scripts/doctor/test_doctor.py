@@ -246,6 +246,167 @@ class DoctorTest(unittest.TestCase):
         self.assertIn("target-3.json", self.doctor(*args, status=2))
         self.assertEqual("", self.git("status", "--porcelain"))
 
+    def test_runtime_requires_join_measurements_and_matched_skyhaven_benchmarks(self):
+        import control
+        from evidence import hud_comparisons
+
+        self.write("note.md", "candidate")
+        self.commit("Candidate")
+        args = self.runtime_reports()
+        path = self.root.parent / "standard-target-1.json"
+        report = json.loads(path.read_text())
+        del report["phases"]["join"]["plugin"]["mainAllocatedBytes"]
+        path.write_text(json.dumps(report))
+        self.assertIn("mainAllocatedBytes", self.doctor(*args, status=2))
+
+        reports = self.root.parent
+        target = self.git("rev-parse", "release/3").strip()
+        tip = self.git("rev-parse", "HEAD").strip()
+        revisions = {"target": target, "candidate": tip}
+        with self.assertRaisesRegex(ValueError, "matched-reports"):
+            hud_comparisons(reports, revisions, control.SKYHAVEN_CONTROL, None)
+        matched = reports / "matched"
+        matched.mkdir()
+        shutil.copy(reports / "order.txt", matched)
+        for i in range(1, 7):
+            for role in revisions:
+                path = reports / f"{role}-{i}.json"
+                data = json.loads(path.read_text())
+                if role == "target":
+                    data["revision"] = control.SKYHAVEN_CONTROL
+                data["shipped"]["configuration"] = control.SKYHAVEN_CONFIG
+                if role == "candidate":
+                    path.write_text(json.dumps(data))
+                (matched / path.name).write_text(json.dumps(data))
+
+        def compare():
+            return hud_comparisons(reports, revisions, control.SKYHAVEN_CONTROL, matched)
+
+        self.assertEqual([reports, matched], compare())
+        path = matched / "candidate-1.json"
+        path.write_text(path.read_text() + " ")
+        with self.assertRaisesRegex(ValueError, "candidate"):
+            compare()
+        shutil.copy(reports / path.name, path)
+        path = matched / "target-3.json"
+        data = json.loads(path.read_text())
+        data["shipped"]["configuration"] = "different"
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "Skyhaven"):
+            compare()
+
+    def test_skyhaven_preserves_main_and_rejects_changed_inputs(self):
+        import contextlib
+        from unittest.mock import patch
+
+        import control
+        from evidence import validate_standard
+
+        self.git("switch", "release/3")
+        root = "testing/load-test/"
+        resources = "apps/bukkit-plugin/src/main/resources/DefaultConfigs/"
+        scripts = ["run.py", "eula.py", "metrics.py", "standard.py", "build.gradle.kts"]
+        for name in [
+            *scripts,
+            "AppHost.java",
+            "server.properties",
+            "fixtures/test.yml",
+        ]:
+            self.write(root + name, "same")
+        self.write(resources + "sidebar.yml", "original")
+        self.commit("Original displays")
+        target = self.git("rev-parse", "HEAD").strip()
+        self.git("switch", "candidate")
+        self.git("merge", "--ff-only", "release/3")
+        self.write(root + "src/main/kotlin/Standard.kt", "Skyhaven")
+        self.write(resources + "sidebar.yml", "Skyhaven")
+        self.commit("First measured Skyhaven build")
+        matched = self.git("rev-parse", "HEAD").strip()
+        self.write("note.md", "candidate")
+        self.commit("Candidate")
+        tip = self.git("rev-parse", "HEAD").strip()
+        revisions = {"target": target, "candidate": tip}
+        self.runtime_reports()
+
+        def sha(text):
+            return hashlib.sha256(text.encode()).hexdigest()
+
+        def report(role, index, revision, label):
+            path = self.root.parent / f"standard-{role}-{index}.json"
+            data = json.loads(
+                (self.root.parent / f"standard-target-{index}.json").read_text()
+            )
+            workload = dict.fromkeys(scripts, sha("same"))
+            if revision != target:
+                workload["src/main/kotlin/Standard.kt"] = sha(label)
+            data["metadata"].update(
+                revision=revision,
+                workload=workload,
+                config={"sidebar.yml": sha(label)},
+                fixtures={"test.yml": sha("same")},
+                launcherSha256=sha("same"),
+                serverSettingsSha256=sha("same"),
+            )
+            if role == "repeat":
+                data["phases"]["join"]["ticks"] += 500
+            path.write_text(json.dumps(data))
+            return path
+
+        original, repeated = [], []
+        for i in (1, 2):
+            original.append(
+                (
+                    report("target", i, target, "original"),
+                    report("candidate", i, tip, "Skyhaven"),
+                )
+            )
+            repeated.append(
+                (
+                    report("control", i, matched, "Skyhaven"),
+                    report("repeat", i, tip, "Skyhaven"),
+                )
+            )
+
+        def verify():
+            return validate_standard(
+                original, revisions, control=matched, matched=repeated
+            )
+
+        with (
+            contextlib.chdir(self.root),
+            patch.object(control, "SKYHAVEN_TARGET", target),
+            patch.object(control, "SKYHAVEN_CONTROL", matched),
+        ):
+            self.assertEqual(repeated, verify())
+            with self.assertRaisesRegex(ValueError, "repeated"):
+                validate_standard(
+                    original,
+                    revisions,
+                    control=matched,
+                    matched=[
+                        (a, b)
+                        for (a, _), (_, b) in zip(repeated, original, strict=True)
+                    ],
+                )
+            for column, key in [
+                (0, "workload"),
+                (0, "config"),
+                (0, "hostSha256"),
+                (1, "fixtures"),
+            ]:
+                paths = [
+                    pair[column] for pair in original + (repeated if column else [])
+                ]
+                saved = [p.read_bytes() for p in paths]
+                for path in paths:
+                    data = json.loads(path.read_text())
+                    data["metadata"][key] = {"wrong": "digest"}
+                    path.write_text(json.dumps(data))
+                with self.assertRaises(ValueError):
+                    verify()
+                for path, content in zip(paths, saved, strict=True):
+                    path.write_bytes(content)
+
     def test_matched_control_keeps_original_runs_and_checks_the_entire_control(self):
         names = {
             "scoreboard.yml": "sidebar.yml",

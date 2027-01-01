@@ -6,6 +6,27 @@ import kotlin.test.assertFailsWith
 
 class ActionbarTest {
     @Test
+    fun spigotSystemChatMustHaveTheOverlayFlag() {
+        for ((version, id) in mapOf("1.20.4" to 0x69, "1.21.3" to 0x73, "26.1.2" to 0x79)) {
+            val client = Client(version)
+            fun receive(flag: String) = client.receive(Packet(0, "Alice", id, ("08000548656c6c6f" + flag).hexToByteArray()))
+            for (invalid in listOf("", "00", "02", "0100")) {
+                assertFailsWith<IllegalArgumentException> { receive(invalid) }
+            }
+            assertEquals(ActionbarPacket("Hello", null), receive("01"))
+            assertEquals("Hello", client.actionbar)
+        }
+    }
+
+    @Test
+    fun paper117DeliversDedicatedActionbarPackets() {
+        val client = Client("1.17.1")
+        val packet = Packet(0, "Alice", 0x41, "107b2274657874223a2248656c6c6f227d".hexToByteArray())
+        assertEquals(ActionbarPacket("Hello", null), client.receive(packet))
+        assertEquals("Hello", client.actionbar)
+    }
+
+    @Test
     fun combinedTitleActionsIn111KeepTheActionbarAcrossClearAndReset() {
         // git-Spigot-3fb9445-fbb47e8, Hello, 0/70/0. Action 2 was timings through 1.10.
         val client = Client("1.11.2")

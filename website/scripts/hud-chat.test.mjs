@@ -56,6 +56,7 @@ await test("the release reference retains every file for a fresh installation", 
 
 await test("the release reference covers a missing economy, old clients and a reversible focused edit", () => {
   const reference = artifact("reference.md")
+  assert.match(reference, /1\.14\.1, [^|]+\| yes \| yes \| legacy \| custom/u)
   for (const fact of [
     "/tm version",
     "Server version",
@@ -74,7 +75,8 @@ await test("the release reference covers a missing economy, old clients and a re
     "%{balance}",
     "%{online}",
     "15",
-    "1.14.1 | no | yes | legacy",
+    "1.8.9 | no | no | legacy",
+    "1.16 | no | yes | RGB",
     "firstJoin",
     "ticks",
     "mockup",
@@ -118,30 +120,22 @@ await test("the release reference explains how to verify the candidate or report
   assert.match(guide, /Draft only/)
 })
 
-await test("archived procedures take a proposal through the downloadable Viewer to a reviewed export", () => {
+await test("archived procedures distinguish local validation, simulated evidence and live checks", () => {
   const zip = unzipSync(readFileSync(join(assets, "titlemanager-minecraft-config.zip")))
   const procedures = strFromU8(zip["titlemanager-minecraft-config/references/workflows.md"])
   for (const guide of [procedures, artifact("reference.md")]) {
+    assert.doesNotMatch(guide, /titlemanager-viewer-|Viewer\.command|hud-preview\//)
     for (const step of [
-      "Import ZIP",
-      "Fresh",
-      "Focused changes",
-      "baseline ZIP",
-      "Alice",
-      "Bob",
-      "10–120",
-      "Replay",
-      "Edit files",
-      "Apply and replay",
-      "Download ZIP",
+      "https://titlemanager.tarkan.dev/playground/",
+      "https://titlemanager.tarkan.dev/showcase/",
+      "java -jar TitleManager.jar ./candidate --json",
+      "bun website/capture.ts",
+      "packets.json",
+      "frame.png",
+      "diagnostics.json",
     ])
       assert.ok(guide.includes(step), step)
-    assert.ok(/consent.*declined.*text mockup/i.test(guide))
-    assert.ok(/validate.*export.*baseline/i.test(guide))
-    assert.ok(
-      /text mockup.*offline check.*simulated.*live/i.test(guide),
-      "report evidence separately",
-    )
+    assert.ok(/text mockup.*offline check.*simulated.*live/i.test(guide))
   }
 })
 
@@ -239,12 +233,16 @@ await test("the release ZIP contains exactly one skill and the matching release 
     join(site, "../apps/bukkit-plugin/src/main/resources/DefaultConfigs"),
   ).filter((file) => file.endsWith(".yml"))
   for (const design of ["cirrus", "clash", "classic", "grove", "orbit", "ravnborg"]) {
-    assert.ok(
-      !files[`${name}/examples/designs/${design}/welcome.yml`],
-      `${design} must keep its split Welcome`,
-    )
     for (const file of defaults) {
-      if (file === "welcome.yml") continue
+      if (
+        ["welcome.yml", "config.yml", "placeholders.yml", "styles.yml", "icons.yml"].includes(file)
+      ) {
+        assert.ok(
+          !files[`${name}/examples/designs/${design}/${file}`],
+          `${design} must keep its split files`,
+        )
+        continue
+      }
       const path = `examples/designs/${design}/${file}`
       linked.add(`${name}/${path}`)
     }
@@ -298,6 +296,7 @@ await test(
           [
             "/ai/docs.md",
             "/ai/animations.md",
+            "/ai/showcase.md",
             "/ai/compatibility.md",
             "/ai/validation.md",
           ].includes(pathname),

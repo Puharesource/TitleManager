@@ -47,7 +47,7 @@ class FormattingDeliveryTest {
         val message = MinecraftText.parse("<gold><icon:coin><b>10</b></gold>")
         for (version in listOf("1.20.4", "1.21.11")) {
             scenario(version, folder) {
-                api.showTitle(join("Alice"), message.toMinecraft())
+                api.titles.show(join("Alice"), message.toMinecraft())
                 advanceTo(3)
                 val runs = assertNotNull(client("Alice").richTitle).runs()
                 if (version == "1.20.4") {
@@ -113,7 +113,7 @@ class FormattingDeliveryTest {
             advanceTo(6)
             fun sends() = decoded("Alice").filterIsInstance<PlayerListPacket.HeaderFooter>()
             assertEquals(1, sends().size)
-            api.setPlayerListHeaderAndFooter(alice, "Home", "Lobby")
+            api.playerLists.show(alice, "Home", "Lobby")
             advanceTo(9)
             assertEquals(2, sends().size)
         }
@@ -144,8 +144,8 @@ class FormattingDeliveryTest {
         scenario("1.21.5", folder) {
             for (name in listOf("Alice", "Bob")) {
                 val player = join(name)
-                api.showTitle(player, built)
-                api.setSidebar(
+                api.titles.show(player, built)
+                api.sidebars.show(
                     player,
                     sidebar {
                         row(built)
@@ -366,7 +366,7 @@ class FormattingDeliveryTest {
             val reference = checkNotNull(javaClass.getResource("/formatting/$version-objects.hex")).readText().trim()
             for (title in listOf(parsed, built)) {
                 scenario(version, folder) {
-                    api.showTitle(join("Alice"), title)
+                    api.titles.show(join("Alice"), title)
                     advanceTo(2)
                     val packet = packets("Alice").single { it.id == 0x70 }
                     assertEquals(reference, packet.id.toString(16) + packet.payload.toHexString())
@@ -459,7 +459,7 @@ class FormattingDeliveryTest {
     fun `a shadow alone selects component transport and preserves omitted custom and disabled ARGB`() {
         scenario("1.21.4") {
             val text = HudText.parse("A<shadow:#1267AB95>B</shadow><!shadow>C</!shadow>")
-            api.showTitle(join("Alice"), text)
+            api.titles.show(join("Alice"), text)
             advanceTo(2)
             val title = packets("Alice").single { it.id == 0x6c }
             // Protocol 769, independent PrismarineJS reference in REFERENCES.md.
@@ -475,7 +475,7 @@ class FormattingDeliveryTest {
         for ((version, adapter) in listOf("1.21.3" to "bukkit-api", "1.20.4" to "nms-v1_20_R3")) {
             scenario(version, adapter = adapter) {
                 val title = HudText.parse("<gold><font:minecraft:uniform>A<shadow:#1267AB95>B<!shadow>C</!shadow></shadow></font></gold>")
-                for (name in listOf("Alice", "Bob")) api.showTitle(join(name), title)
+                for (name in listOf("Alice", "Bob")) api.titles.show(join(name), title)
                 advanceTo(2)
                 val titles = decoded("Alice").filterIsInstance<TitlePacket.Title>()
                 assertEquals("§6ABC", titles.single().text)
@@ -750,7 +750,7 @@ class FormattingDeliveryTest {
         for (version in listOf("1.15.2", "1.20.4", "1.21.5")) {
             scenario(version) {
                 val alice = join("Alice")
-                api.showTitle(alice, HudText.parse("H<head:ell>o"))
+                api.titles.show(alice, HudText.parse("H<head:ell>o"))
                 advanceTo(3)
                 assertEquals("Hello", client("Alice").title)
                 val reference = helloReferences.single { it.version == version && it.adapter == adapter }
@@ -759,7 +759,7 @@ class FormattingDeliveryTest {
                 assertContains(assertNotNull(hudWarning), "Title")
 
                 val literal = "A<sprite:block/stone><head:Alice>B"
-                api.showTitle(alice, literal, "")
+                api.titles.show(alice, literal, "")
                 advanceTo(6)
                 assertEquals(literal, client("Alice").title)
             }
@@ -1044,7 +1044,7 @@ class FormattingDeliveryTest {
             }
             advanceTo(5)
             checkHeadings("#ffd700")
-            reload(ViewerFiles(folder).read() + ("styles.yml" to styles.replace("#FFD700", "aqua")))
+            reload(ScenarioFiles(folder).read() + ("styles.yml" to styles.replace("#FFD700", "aqua")))
             advanceTo(10)
             checkHeadings("aqua")
         }
@@ -1115,8 +1115,8 @@ class FormattingDeliveryTest {
                 val events = alice.server.pluginManager
                 events.callEvent(PlayerResourcePackStatusEvent(alice, pack, Status.SUCCESSFULLY_LOADED))
                 events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.DECLINED))
-                api.showTitle(alice, title)
-                api.showTitle(bob, title)
+                api.titles.show(alice, title)
+                api.titles.show(bob, title)
                 advanceTo(3)
                 assertEquals(title.runs(), client("Alice").richTitle?.runs())
                 val replacement = listOf(
@@ -1132,8 +1132,8 @@ class FormattingDeliveryTest {
 
                 events.callEvent(PlayerResourcePackStatusEvent(alice, UUID.randomUUID(), Status.DECLINED))
                 events.callEvent(PlayerResourcePackStatusEvent(bob, pack, Status.ACCEPTED))
-                api.showTitle(alice, title)
-                api.showTitle(bob, title)
+                api.titles.show(alice, title)
+                api.titles.show(bob, title)
                 advanceTo(6)
                 assertEquals(title.runs(), client("Alice").richTitle?.runs())
                 assertEquals(title.runs(), client("Bob").richTitle?.runs())
@@ -1361,7 +1361,7 @@ class FormattingDeliveryTest {
         scenario("1.17.1") {
             val alice = join("Alice")
             val title = HudText.parse("<gold>Hi <font:hud:logo><bold>\uE000</bold></font>Alice!</gold>")
-            api.showTitle(alice, title)
+            api.titles.show(alice, title)
             advanceTo(3)
             assertEquals("§6Hi Alice!", client("Alice").title)
             assertContains(assertNotNull(hudWarning), "fallback text")
@@ -1502,7 +1502,7 @@ class FormattingDeliveryTest {
 
     @Test
     fun `player and integration text cannot supply tags requests actions or animations`(@TempDir folder: File) {
-        val input = "<click:run_command:/bad><red>\${wave}%hud_balance% %{name}</red></click>"
+        val input = "&a<click:run_command:/bad><red>\${wave}%hud_balance% %{name}</red></click>"
         val replies = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to input))
         folder.resolve("player-list.yml").writeText(
             """
@@ -1555,7 +1555,7 @@ class FormattingDeliveryTest {
         folder.resolve("advanced.yml").writeText("usingConfig: false\ntextFormat: legacy")
         val rank = "§aa§x§f§e§5§5§5§5§lb§rc"
         scenario("1.20.4", folder, integrations = IntegrationResponses(ranks = mapOf("Alice" to rank))) {
-            api.showTitle(join("Alice"), "%{rank|upper}", "%{funds}", Timing.createStatic(2500u))
+            api.titles.show(join("Alice"), "%{rank|upper}", "%{funds}", Timing.createStatic(2500u))
             advanceTo(2)
             val reference = checkNotNull(javaClass.getResource("/formatting/1.20.4.hex")).readText().trim()
             val title = packets("Alice")[1]
@@ -1712,9 +1712,9 @@ class FormattingDeliveryTest {
         )
         scenario("1.20.4", adapter = "nms-v1_20_R3") {
             JavaTitleSender.send(api, join("Java"))
-            api.showTitle(join("Kotlin"), built)
-            api.showTitle(join("Adventure"), imported)
-            api.showTitle(join("MiniMessage"), parsed)
+            api.titles.show(join("Kotlin"), built)
+            api.titles.show(join("Adventure"), imported)
+            api.titles.show(join("MiniMessage"), parsed)
             advanceTo(2)
             for (viewer in listOf("Java", "Kotlin", "Adventure", "MiniMessage")) {
                 assertEquals(expected, assertNotNull(client(viewer).richTitle).runs(), viewer)
@@ -1753,12 +1753,13 @@ class FormattingDeliveryTest {
                 advanceTo(4)
                 val alice = client("Alice").apply { playerListOpen = true }
                 val list = assertNotNull(alice.playerList)
-                assertContains(list.header, "§3My Server")
-                assertContains(list.footer, "§7World time: §b")
-                assertContains(list.footer, "§b-")
-                assertTrue(alice.sidebar!!.rows.any { it.text == "§bAlice" })
-                advanceTo(40)
-                assertFalse(alice.playerList!!.footer.contains("&7"))
+                assertEquals("Skyhaven", list.header.replace(Regex("§."), ""))
+                assertContains(list.header, "§x")
+                assertContains(list.header, "§l")
+                assertContains(list.footer, "§7Online  §b1§7   §8•§7   Time  §f")
+                assertEquals("§fAlice", alice.sidebar!!.rows.first().value)
+                advanceTo(34)
+                assertNotEquals(list.header, client("Alice").apply { playerListOpen = true }.playerList!!.header)
             }
         } finally {
             folder.deleteRecursively()
@@ -1784,7 +1785,7 @@ class FormattingDeliveryTest {
                 advanceTo(3)
                 assertEquals("§6<green>A <red>Rank", client("Alice").title)
                 assertEquals("<click:run_command:/test>Test</click>", client("Alice").subtitle)
-                api.showTitle(alice, "&a<red>API", "")
+                api.titles.show(alice, "&a<red>API", "")
                 advanceTo(6)
                 assertEquals("§a<red>API", client("Alice").title)
             }
@@ -1927,7 +1928,7 @@ class FormattingDeliveryTest {
         val greeting = RichText("Welcome ", heading, listOf(name, RichText("!")))
         for ((version, route) in mapOf("1.20.2" to "nms-v1_20_R2", "1.20.4" to "nms-v1_20_R3")) {
             scenario(version, adapter = route) {
-                api.showTitle(join("Alice"), greeting, Timing.createStatic(2500u))
+                api.titles.show(join("Alice"), greeting, Timing.createStatic(2500u))
                 advanceTo(2)
                 val title = packets("Alice")[1]
                 val reference = checkNotNull(javaClass.getResource("/formatting/$version-rich-title.hex")).readText().trim()
@@ -1968,7 +1969,7 @@ class FormattingDeliveryTest {
             val viewers = List(10) { join("Viewer$it") }
             val greeting = HudText.parse("<gold><font:hud:heading>Hi <green>%{player}</green>!</font></gold>")
             repeat(10) { frame ->
-                for (viewer in viewers) api.showTitle(viewer, greeting)
+                for (viewer in viewers) api.titles.show(viewer, greeting)
                 advanceTo(2L * (frame + 1))
             }
             for (viewer in viewers) assertEquals("§6Hi §a%{player}§6!", client(viewer.name).title)
@@ -1989,7 +1990,7 @@ class FormattingDeliveryTest {
                     RichText("!"),
                 ),
             )
-            api.showTitle(join("Alice"), greeting)
+            api.titles.show(join("Alice"), greeting)
             advanceTo(2)
             assertEquals("§6Hi §c§lAlice§6!", client("Alice").title)
             assertContains(assertNotNull(hudWarning), "#fe5555")
@@ -2001,7 +2002,7 @@ class FormattingDeliveryTest {
         scenario("1.20.4") {
             val alice = join("Alice")
             val conflict = "oklch,#000000,#ffffff,oklch long"
-            api.sendActionbar(alice, "&a%{gradient:[]Go}%{gradient:[oklch(bad)]}%{gradient:[$conflict]}&r!")
+            api.actionbars.send(alice, "&a%{gradient:[]Go}%{gradient:[oklch(bad)]}%{gradient:[$conflict]}&r!")
             advanceTo(2)
             assertEquals("§aGo§r!", client("Alice").actionbar)
             val warning = assertNotNull(hudWarning)
@@ -2017,7 +2018,7 @@ class FormattingDeliveryTest {
             scenario(version) {
                 val letters = "ABCDEFGHIJKLMNO"
                 val gradient = "%{gradient:[#fe5555,#ffaa00,bold]$letters}"
-                api.setSidebar(join("Alice"), "Gradient", listOf(gradient))
+                api.sidebars.show(join("Alice"), "Gradient", listOf(gradient))
                 advanceTo(2)
                 val sidebar = assertNotNull(client("Alice").sidebar)
                 val text = sidebar.rows.single().text
@@ -2034,10 +2035,10 @@ class FormattingDeliveryTest {
         scenario("1.20.4") {
             val alice = join("Alice")
             val broken = "&a&lA%{color:oklch(bad)}B%{colour:#xyz}C%{c:oklch(bad)}D&r!"
-            api.showTitle(alice, broken, broken, Timing.createStatic(2500u))
-            api.sendActionbar(alice, broken)
-            api.setPlayerListHeaderAndFooter(alice, broken, broken)
-            api.setSidebar(alice, broken, listOf(broken))
+            api.titles.show(alice, broken, broken, Timing.createStatic(2500u))
+            api.actionbars.send(alice, broken)
+            api.playerLists.show(alice, broken, broken)
+            api.sidebars.show(alice, broken, listOf(broken))
             advanceTo(2)
             val expected = "§a§lABCD§r!"
             val hud = client("Alice").apply { playerListOpen = true }
@@ -2047,7 +2048,7 @@ class FormattingDeliveryTest {
             assertEquals(expected, hud.playerList?.header)
             assertEquals(expected, hud.playerList?.footer)
             assertEquals(Sidebar(expected, listOf(SidebarRow(expected, 0))), hud.sidebar)
-            api.sendActionbar(alice, "%{color:oklch(bad)}Next")
+            api.actionbars.send(alice, "%{color:oklch(bad)}Next")
             advanceTo(4)
             assertEquals("Next", client("Alice").actionbar)
             val warnings = assertNotNull(hudWarning)
@@ -2062,13 +2063,13 @@ class FormattingDeliveryTest {
         scenario("1.20.4") {
             val alice = join("Alice")
             val broken = "[#ffffff,oklch(bad),bold]"
-            api.sendActionbar(alice, "&a%{gradient:$broken[One]}&r!")
+            api.actionbars.send(alice, "&a%{gradient:$broken[One]}&r!")
             advanceTo(2)
             assertEquals("§a[One]§r!", client("Alice").actionbar)
-            api.sendActionbar(alice, "%{gradient:${broken}Two}%{gradient:[#bad,magic]!}")
+            api.actionbars.send(alice, "%{gradient:${broken}Two}%{gradient:[#bad,magic]!}")
             advanceTo(4)
             assertEquals("Two!", client("Alice").actionbar)
-            api.showTitle(
+            api.titles.show(
                 alice,
                 "%{gradient:[oklch(70% 100% 35),bold,#000000]Go}&r!",
                 "%{gradient:[oklch(70% 100% 35),bold,oklch(0 0 0)]Go}&r!",
@@ -2089,11 +2090,11 @@ class FormattingDeliveryTest {
         scenario("1.20.4") {
             val alice = join("Alice")
             val conflict = "#ff0000,oklch,bold,#000000,OKLCH Long"
-            api.sendActionbar(alice, "&a%{gradient:[$conflict]One}&r!")
+            api.actionbars.send(alice, "&a%{gradient:[$conflict]One}&r!")
             advanceTo(2)
             assertEquals("§aOne§r!", client("Alice").actionbar)
             val fullTurn = "%{gradient:[oklch(.7 .1 0),underline,oklch(.7 .1 0),oklch long]Fly}&r!"
-            api.sendActionbar(alice, "%{gradient:[$conflict]Two} $fullTurn")
+            api.actionbars.send(alice, "%{gradient:[$conflict]Two} $fullTurn")
             advanceTo(4)
             assertEquals("Two §x§d§2§8§4§9§c§nF§x§4§b§b§3§a§1§nl§x§d§2§8§4§9§c§ny§r!", client("Alice").actionbar)
             val warning = assertNotNull(hudWarning)
@@ -2106,11 +2107,11 @@ class FormattingDeliveryTest {
         scenario("1.15.2") {
             val errors = (1..80).joinToString("") { "%{color:bad-$it!}" }
             val alice = join("Alice")
-            api.sendActionbar(alice, "%{color:#fe5555}%{color:first}Before")
+            api.actionbars.send(alice, "%{color:#fe5555}%{color:first}Before")
             advanceTo(2)
-            api.sendActionbar(alice, "${errors}Middle")
+            api.actionbars.send(alice, "${errors}Middle")
             advanceTo(4)
-            api.sendActionbar(alice, "%{color:#fe5555}%{color:last}Visible")
+            api.actionbars.send(alice, "%{color:#fe5555}%{color:last}Visible")
             advanceTo(6)
             val warning = assertNotNull(hudWarning)
             assertContains(warning, "#fe5555")
@@ -2130,7 +2131,7 @@ class FormattingDeliveryTest {
             for (color in listOf("color:#fe5555", "color:$coral", "colour:$coral", "c:$coral")) {
                 scenario(version) {
                     val styled = "&aA%{$color}&lB&rC"
-                    api.showTitle(join("Alice"), styled, styled, Timing.createStatic(2500u))
+                    api.titles.show(join("Alice"), styled, styled, Timing.createStatic(2500u))
                     advanceTo(2)
                     val reference = checkNotNull(javaClass.getResource("/formatting/$version.hex")).readText().trim()
                     val title = packets("Alice")[1]
@@ -2162,7 +2163,7 @@ class FormattingDeliveryTest {
                 precision: 2
                 colors: ["oklch(.62795536 .2576833 29.23388)", "oklch(.86643962 .2948272 142.49535)"]
         """.trimIndent()
-        withViewerFiles(mapOf("gradients.yml" to gradients)) { folder ->
+        withScenarioFiles(mapOf("gradients.yml" to gradients)) { folder ->
             scenario("1.20.4", dataDirectory = folder) {
                 join("Alice")
                 command("tm title msg Alice \${gradient:[0;500;0][mixed]Go}<nl>\${gradient:[0;500;0][full]Go}")
@@ -2190,10 +2191,10 @@ class FormattingDeliveryTest {
         for ((version, text) in modern + mapOf("1.15.2" to approximated, "1.8.8" to approximated)) {
             scenario(version) {
                 val alice = join("Alice")
-                api.showTitle(alice, gradient, gradient, Timing.createStatic(2500u))
-                api.sendActionbar(alice, gradient)
-                api.setPlayerListHeaderAndFooter(alice, gradient, gradient)
-                api.setSidebar(alice, gradient, listOf(gradient))
+                api.titles.show(alice, gradient, gradient, Timing.createStatic(2500u))
+                api.actionbars.send(alice, gradient)
+                api.playerLists.show(alice, gradient, gradient)
+                api.sidebars.show(alice, gradient, listOf(gradient))
                 advanceTo(2)
                 val packets = decoded("Alice")
                 assertEquals(text, packets.filterIsInstance<TitlePacket.Title>().single().text)
@@ -2229,7 +2230,7 @@ class FormattingDeliveryTest {
                 parentFile.mkdirs()
                 writeText("[0;2;0]%{color:#fe5555}One\n[0;2;0]%{color:#fe7f2a}Two")
             }
-            val viewer = ViewerSession("\${pulse}", folder)
+            val viewer = ReplaySession("\${pulse}", folder)
             fun switch(version: String) = viewer.submit(
                 buildJsonObject {
                     put("action", "version")
@@ -2254,9 +2255,9 @@ class FormattingDeliveryTest {
     fun `diagnostics retain the first RGB substitution after a second color`() {
         scenario("1.8.8") {
             val alice = join("Alice").apply { isOp = true }
-            api.sendActionbar(alice, "%{color:#fe5555}One")
+            api.actionbars.send(alice, "%{color:#fe5555}One")
             advanceTo(2)
-            api.sendActionbar(alice, "%{color:#fe7f2a}Two")
+            api.actionbars.send(alice, "%{color:#fe7f2a}Two")
             advanceTo(4)
             command("tm diagnostics", alice)
             advanceTo(6)
@@ -2270,7 +2271,7 @@ class FormattingDeliveryTest {
     fun `a sidebar heading never ends in a partial RGB escape`() {
         scenario("1.20.4") {
             val prefix = "A".repeat(123)
-            api.setSidebar(join("Alice"), prefix + "%{color:#fe5555}Next", listOf("row"))
+            api.sidebars.show(join("Alice"), prefix + "%{color:#fe5555}Next", listOf("row"))
             advanceTo(2)
             assertEquals(prefix, client("Alice").sidebar?.title)
         }
@@ -2281,7 +2282,7 @@ class FormattingDeliveryTest {
         scenario("1.8.8") {
             val alice = join("Alice")
             val failure = assertFailsWith<IllegalArgumentException> {
-                api.setSidebar(alice, "Too many rows", List(16) { "Row $it" })
+                api.sidebars.show(alice, "Too many rows", List(16) { "Row $it" })
             }
             assertContains(failure.message.orEmpty(), "at most 15")
             assertContains(failure.message.orEmpty(), "16")
@@ -2298,7 +2299,7 @@ class FormattingDeliveryTest {
             val code = "§x§f§e§5§5§5§5"
             val first = "&a" + "A".repeat(64) + color + "B".repeat(50)
             val second = color + "&l" + "C".repeat(64) + "tail"
-            api.setSidebar(join("Alice"), "Split", listOf(first, second))
+            api.sidebars.show(join("Alice"), "Split", listOf(first, second))
             advanceTo(2)
             val updates = decoded("Alice").filterIsInstance<SidebarPacket.Team>().filter { it.mode == 2 }
             val split = updates.last { it.name == "§1" }

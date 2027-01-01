@@ -5,7 +5,7 @@ import org.bukkit.entity.Player
 import java.util.EnumMap
 import java.util.IdentityHashMap
 
-/** One cleanup per connection and single-slot display across all installed integrations. */
+/** Per-connection resources shared across all installed integrations. */
 internal class SessionSlots {
     private class Entry {
         lateinit var cleanup: AutoCloseable
@@ -25,7 +25,39 @@ internal class SessionSlots {
         return session
     }
 
+    // Native bars have independent lifetimes, even for the same owner and connection.
+    private val bars = IdentityHashMap<Player, MutableSet<Bar>>()
+
+    private class Bar(session: BossBarSession) : BossBarSession {
+        override val type = session.type
+        override val playerUniqueId = session.playerUniqueId
+        var native: BossBarSession? = session
+        var cleanup: AutoCloseable? = null
+        override val isClosed get() = native?.isClosed != false
+        override fun update(display: BossBarDisplay) {
+            native?.update(display)
+        }
+        override fun close() {
+            cleanup?.close()
+        }
+    }
+
+    fun trackBar(owner: DisplayOwner, player: Player, session: BossBarSession): BossBarSession {
+        val active = bars.getOrPut(player) { mutableSetOf() }
+        val bar = Bar(session)
+        active.add(bar)
+        bar.cleanup = owner.own {
+            if (active.remove(bar) && active.isEmpty()) bars.remove(player)
+            // A retained handle must release the native bar, its connection and the owner.
+            bar.cleanup = null
+            bar.native = null
+            session.close()
+        }
+        return bar
+    }
+
     fun disconnect(player: Player) {
+        bars.remove(player)?.toList()?.forEach { it.close() }
         connections.remove(player)?.values?.toList()?.forEach { it.cleanup.close() }
     }
 }

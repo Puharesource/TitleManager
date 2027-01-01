@@ -23,18 +23,30 @@ internal class PlayerContextListener(
     inputs: Lazy<BuiltInPlaceholders>,
 ) : TitleManagerListener(plugin, coroutineScopeManager) {
     init {
-        registerEventExecutor<AsyncPlayerPreLoginEvent>(priority = EventPriority.HIGHEST) { event ->
-            playerStorage.load(event.uniqueId)
+        // Only preload when even a connection abandoned before join has a cleanup event.
+        val preload = try {
+            Class.forName("com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent", false, plugin.javaClass.classLoader)
+            true
+        } catch (_: ClassNotFoundException) {
+            false
         }
-
-        registerEventExecutor<PlayerConnectionCloseEvent> { event ->
-            playerStorage.unload(event.playerUniqueId)
+        if (preload) {
+            registerEventExecutor<AsyncPlayerPreLoginEvent>(priority = EventPriority.HIGHEST) { event ->
+                playerStorage.load(event.uniqueId)
+            }
+            registerEventExecutor<PlayerConnectionCloseEvent> { event ->
+                playerStorage.unload(event.playerUniqueId)
+            }
+        } else {
+            registerEventExecutor<PlayerJoinEvent>(priority = EventPriority.LOWEST) { event ->
+                plugin.loadJoiningPlayer(playerContextManager.getContext(event.player))
+            }
         }
 
         registerEventExecutor<PluginDisableEvent> { event ->
             if (event.plugin !== plugin) {
                 plugin.bossBars.release(event.plugin)
-                plugin.ownedCountdowns.release(event.plugin)
+                plugin.activeOwnedCountdowns?.release(event.plugin)
                 playerContextManager.announcer.release(event.plugin)
             }
         }
@@ -58,12 +70,12 @@ internal class PlayerContextListener(
         }
 
         registerEventExecutor<PlayerChangedWorldEvent>(priority = EventPriority.MONITOR) {
-            inputs.value.changedWorld(it.player)
+            if (inputs.isInitialized()) inputs.value.changedWorld(it.player)
         }
 
         registerEventExecutor<PlayerJoinEvent>(priority = EventPriority.MONITOR) {
-            plugin.ownedCountdowns.connectionChanged(it.player.uniqueId, online = true)
-            inputs.value.rosterChanged()
+            plugin.activeOwnedCountdowns?.connectionChanged(it.player.uniqueId, online = true)
+            if (inputs.isInitialized()) inputs.value.rosterChanged()
         }
 
         // Older versions have no visibility events. Sample canSee only on those versions.
@@ -78,15 +90,15 @@ internal class PlayerContextListener(
                 type,
                 this,
                 EventPriority.MONITOR,
-                { _, event -> inputs.value.visibilityChanged((event as PlayerEvent).player) },
+                { _, event -> if (inputs.isInitialized()) inputs.value.visibilityChanged((event as PlayerEvent).player) },
                 plugin,
             )
         }
 
         registerEventExecutor<PlayerQuitEvent> { event ->
-            inputs.value.rosterChanged()
-            plugin.ownedCountdowns.connectionChanged(event.player.uniqueId, online = false)
-            if (playerContextManager.current(event.player)?.awaitingPreferences == true) playerStorage.unload(event.player.uniqueId)
+            if (inputs.isInitialized()) inputs.value.rosterChanged()
+            plugin.activeOwnedCountdowns?.connectionChanged(event.player.uniqueId, online = false)
+            if (!preload || playerContextManager.current(event.player)?.awaitingPreferences == true) playerStorage.unload(event.player.uniqueId)
             playerContextManager.removeContext(event.player)
         }
     }

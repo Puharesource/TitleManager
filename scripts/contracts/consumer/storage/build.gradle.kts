@@ -17,6 +17,8 @@ tasks.named<JavaExec>("run") {
     val graph = configurations.runtimeClasspath.get().incoming.resolutionResult
     doFirst {
         val allowed = setOf(
+            "dev.tarkan.titlemanager:minecraft-annotations",
+            "dev.tarkan.titlemanager:minecraft-annotations-jvm",
             "dev.tarkan.titlemanager:minecraft-storage",
             "org.jetbrains.kotlin:kotlin-stdlib",
             "org.jetbrains:annotations",

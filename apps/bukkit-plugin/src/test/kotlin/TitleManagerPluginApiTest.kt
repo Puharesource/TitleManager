@@ -2,9 +2,10 @@ import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.Announcement
 import dev.tarkan.titlemanager.bukkit.api.AnnouncementScheduleOptions
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
+import dev.tarkan.titlemanager.bukkit.api.internal.TitleManagerProvider
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardConfiguration
@@ -78,17 +79,17 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
     fun `mutable persistent Actionbar updates only its own foreground`() {
         val server = MockBukkit.mock()
         try {
-            val api = TitleManagerServices.require(MockBukkit.load(TitleManagerPlugin::class.java))
+            val api = TitleManagerServices.requireFor(MockBukkit.load(TitleManagerPlugin::class.java))
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
 
-            val session = api.showPersistentActionbar(player, "Maintenance")
+            val session = api.actionbars.showPersistent(player, "Maintenance")
             awaitNextActionBar(player, expected = "Maintenance")
             session.text = "Maintenance ends soon"
             assertEquals("Maintenance ends soon", session.text)
             awaitNextActionBar(player, expected = "Maintenance ends soon")
 
-            val replacement = api.showPersistentActionbar(player, "Ready")
+            val replacement = api.actionbars.showPersistent(player, "Ready")
             awaitNextActionBar(player, expected = "Ready")
             session.text = "Obsolete"
             session.close()
@@ -122,7 +123,7 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
                 }
             }
             server.addPlayer(player)
-            val session = TitleManagerServices.require(plugin).setPlayerListHeaderAndFooter(player, "Ready", "")
+            val session = TitleManagerServices.requireFor(plugin).playerLists.show(player, "Ready", "")
             assertEventually { assertEquals(listOf("Ready"), deliveries) }
             assertFailsWith<IllegalStateException> { session.close() }
             assertFalse(session.isClosed)
@@ -141,17 +142,21 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
 
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            assertEquals(
+                setOf(PlaceholderTransformationRegistry::class.java, TitleManagerProvider::class.java),
+                server.servicesManager.getRegistrations(plugin).map { it.service }.toSet(),
+            )
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
 
-            val titleSession = api.showTitle(player, "Api Title", "Api Subtitle", Timing.default)
-            val actionbarSession = api.sendActionbar(player, "Api Actionbar")
-            val playerListSession = api.setPlayerListHeaderAndFooter(player, "Api Header", "Api Footer")
-            val sidebarSession = api.setSidebar(player, "Api Sidebar", listOf("Api Line"))
+            val titleSession = api.titles.show(player, "Api Title", "Api Subtitle", Timing.default)
+            val actionbarSession = api.actionbars.send(player, "Api Actionbar")
+            val playerListSession = api.playerLists.show(player, "Api Header", "Api Footer")
+            val sidebarSession = api.sidebars.show(player, "Api Sidebar", listOf("Api Line"))
 
-            assertSame(api, TitleManagerServices.require(plugin))
+            assertSame(api, TitleManagerServices.requireFor(plugin))
             assertEquals(player.uniqueId, titleSession.playerUniqueId)
             assertEquals(TitleManagerSessionType.TITLE, titleSession.type)
             assertEquals(TitleManagerSessionType.ACTIONBAR, actionbarSession.type)
@@ -167,8 +172,8 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
                 assertEquals("Api Line", playerContext.getScoreboardValue(1))
             }
 
-            api.clearPlayerListHeaderAndFooter(player)
-            api.clearSidebar(player)
+            playerListSession.close()
+            sidebarSession.close()
 
             awaitNextPlayerList(player, expectedHeader = "", expectedFooter = "")
             assertEventually {
@@ -187,13 +192,13 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
             playerContext.removeScoreboard()
             assertFalse(playerContext.hasScoreboard())
 
             val exception = assertFailsWith<IllegalArgumentException> {
-                api.setSidebar(player, "Too Many Lines", (1..16).map { "Line $it" })
+                api.sidebars.show(player, "Too Many Lines", (1..16).map { "Line $it" })
             }
 
             assertTrue(exception.message!!.contains("Sidebars support at most 15 lines"))
@@ -233,10 +238,10 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
             )
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
 
             val exception = assertFailsWith<UnsupportedOperationException> {
-                api.sendActionbar(player, "Unsupported")
+                api.actionbars.send(player, "Unsupported")
             }
 
             assertTrue(exception.message!!.contains("capability 'actionbar'"))
@@ -264,16 +269,16 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         val server = MockBukkit.mock()
 
         try {
-            MockBukkit.load(TitleManagerPlugin::class.java)
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
 
-            val firstSession = api.sendActionbar(player, "First")
+            val firstSession = api.actionbars.send(player, "First")
             assertFalse(firstSession.isClosed)
             assertEquals("First", awaitNextActionBar(player, expected = "First"))
 
-            val secondSession = api.sendActionbar(player, "Second")
+            val secondSession = api.actionbars.send(player, "Second")
             assertEquals("Second", awaitNextActionBar(player, expected = "Second"))
 
             firstSession.close()
@@ -299,13 +304,13 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
 
-            val firstPlayerListSession = api.setPlayerListHeaderAndFooter(player, "First Header", "First Footer")
+            val firstPlayerListSession = api.playerLists.show(player, "First Header", "First Footer")
             awaitNextPlayerList(player, expectedHeader = "First Header", expectedFooter = "First Footer")
 
-            val secondPlayerListSession = api.setPlayerListHeaderAndFooter(player, "Second Header", "Second Footer")
+            val secondPlayerListSession = api.playerLists.show(player, "Second Header", "Second Footer")
             awaitNextPlayerList(player, expectedHeader = "Second Header", expectedFooter = "Second Footer")
 
             firstPlayerListSession.close()
@@ -314,13 +319,13 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
             secondPlayerListSession.close()
             awaitNextPlayerList(player, expectedHeader = "", expectedFooter = "")
 
-            val firstSidebarSession = api.setSidebar(player, "First Sidebar", listOf("First Line"))
+            val firstSidebarSession = api.sidebars.show(player, "First Sidebar", listOf("First Line"))
             assertEventually {
                 assertEquals("First Sidebar", playerContext.getScoreboardTitle())
                 assertEquals("First Line", playerContext.getScoreboardValue(1))
             }
 
-            val secondSidebarSession = api.setSidebar(player, "Second Sidebar", listOf("Second Line"))
+            val secondSidebarSession = api.sidebars.show(player, "Second Sidebar", listOf("Second Line"))
             assertEventually {
                 assertEquals("Second Sidebar", playerContext.getScoreboardTitle())
                 assertEquals("Second Line", playerContext.getScoreboardValue(1))
@@ -346,7 +351,7 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
             val owner = MockBukkit.createMockPlugin("Shop")
-            val notices = TitleManagerServices.require(owner).announcements(owner)
+            val notices = TitleManagerServices.requireFor(owner).announcements
             val message = Announcement(title = "Sale", delay = 3.ticks)
             val options = AnnouncementScheduleOptions(5.ticks, listOf(SelectionEntry("sale", message)))
             val handle = notices.register("offers", options)
@@ -367,11 +372,11 @@ class TitleManagerPluginApiTest : TitleManagerPluginMockBukkitTestSupport() {
         try {
             val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
 
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
 
             server.pluginManager.disablePlugin(plugin)
 
-            assertNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNull(TitleManagerServices.findFor(plugin))
         } finally {
             MockBukkit.unmock()
         }

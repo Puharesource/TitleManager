@@ -8,8 +8,7 @@ import java.util.concurrent.TimeUnit
 private val animatedRows = (4..15).map { "Row " + it.toString().padStart(2, '0') }
 
 private fun String.shines() = "§3" in this || "§b" in this
-private fun String.leftBar() = substringAfterLast('\n').substringBefore(' ')
-private fun String.rightBar() = substringAfterLast(' ')
+private val clock = Regex("""(?:[01]\d|2[0-3]):[0-5]\d""")
 
 data class Snapshot(
     val name: String,
@@ -22,38 +21,40 @@ data class Snapshot(
 ) {
     fun matches(phase: String, count: Int): Boolean {
         val workload = phase.removePrefix("reload-")
-        val title = sidebar?.title?.plain() ?: return false
-        // The Sidebar displays descending scores. Fixture line one has score zero.
-        val rows = sidebar.rows.asReversed().map { it.text.plain() }
-        val header = list.header.plain()
-        val footer = list.footer.plain()
-        // Soak restores defaults before disconnecting the group. The first
-        // half of each cycle is still in the Nether at this checkpoint.
-        val changedWorld = phase == "reload-steady" || workload.startsWith("world-")
-        val nether = changedWorld && (name.drop(2).toInt() - 1) % count < count / 2
-        val world = if (nether) "world_nether" else "world"
+        val board = sidebar ?: return false
         return when (workload) {
-            "steady" ->
-                title == "My Server" && header == "My Server" && "Online Players" in footer &&
-                    name in rows && "$count players" in rows && list.header.shines() &&
-                    (if (nether) "§4" in sidebar.title || "§c" in sidebar.title else sidebar.title.shines()) &&
-                    list.footer.leftBar().plain() == "----------" && list.footer.rightBar().plain() == "----------" &&
-                    rows.size == 10 && rows.first() == "-".repeat(34) && rows.last() == rows.first() &&
-                    "§m" in sidebar.rows.first().text && "§m" in sidebar.rows.last().text &&
-                    (!nether || sidebar.rows.all { it.text.isEmpty() || it.text.startsWith("§c") })
+            "steady" -> steady(board, count)
 
             "static" ->
-                title == "Static" && header == "Static header" && footer == "Static footer" &&
-                    rows == listOf("First", "Second", "Third")
+                board.title.plain() == "Static" && list.header.plain() == "Static header" && list.footer.plain() == "Static footer" &&
+                    board.fixtureRows() == listOf("First", "Second", "Third")
 
             "animated", "broadcast", "world-change", "world-broadcast" ->
-                title == "Animated" && header == "Animated $name" && footer == "Playing $world" &&
-                    rows == listOf("Player $name", "World $world", "Online $count") + animatedRows &&
-                    list.header.shines() && ("§4" in list.footer || "§c" in list.footer) &&
-                    sidebar.title.shines() && sidebar.rows.all { it.text.shines() }
+                animated(board, count, workload.startsWith("world-"))
 
             else -> error("Unknown workload $workload")
         }
+    }
+
+    // The Sidebar displays descending scores. Fixture line one has score zero.
+    private fun Sidebar.fixtureRows() = rows.asReversed().map { it.text.plain() }
+
+    private fun steady(board: Sidebar, count: Int): Boolean {
+        val values = board.rows.map { it.value.plain() }
+        val footer = list.footer.plain()
+        return board.title.plain() == "Status" && list.header.plain() == "Skyhaven" && "§l" in list.header && "§l" in board.title &&
+            board.rows.map { it.text.plain() } == listOf("Player", "Online", "Time") &&
+            values[0] == name && values[1] == "$count" && clock.matches(values[2]) &&
+            footer.startsWith("Online  $count   •   Time  ") && clock.matches(footer.substringAfter("Time  "))
+    }
+
+    private fun animated(board: Sidebar, count: Int, changedWorld: Boolean): Boolean {
+        val nether = changedWorld && (name.drop(2).toInt() - 1) % count < count / 2
+        val world = if (nether) "world_nether" else "world"
+        return board.title.plain() == "Animated" && list.header.plain() == "Animated $name" && list.footer.plain() == "Playing $world" &&
+            board.fixtureRows() == listOf("Player $name", "World $world", "Online $count") + animatedRows &&
+            list.header.shines() && ("§4" in list.footer || "§c" in list.footer) &&
+            board.title.shines() && board.rows.all { it.text.shines() }
     }
 }
 
@@ -92,15 +93,6 @@ internal class HudCheck(val phase: String, initial: List<Snapshot>) {
             // The identical end and start frames hold the same color for 2.5 seconds.
             Progress(initial, 3000) { hud ->
                 mapOf("header" to hud.list.header, "heading" to hud.sidebar!!.title)
-            },
-            Progress(initial, 2000) { hud ->
-                val rows = hud.sidebar!!.rows
-                mapOf(
-                    "left bar" to hud.list.footer.leftBar(),
-                    "right bar" to hud.list.footer.rightBar(),
-                    "top divider" to rows.first().text,
-                    "bottom divider" to rows.last().text,
-                )
             },
         )
 

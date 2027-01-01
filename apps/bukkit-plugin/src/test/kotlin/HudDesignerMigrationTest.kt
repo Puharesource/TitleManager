@@ -183,7 +183,8 @@ class HudDesignerMigrationTest {
         assertEquals(0, report.exitCode, report.errors.joinToString())
         assertContains(report.warnings.joinToString(), "player-list.yml: worlds.lobby.footer")
         assertContains(report.warnings.joinToString(), "actionbar.yml: text")
-        assertEquals(before - welcome.name, contents(folder) - welcome.name)
+        val backup = "welcome-title.yml.backup" to before.getValue(welcome.name)
+        assertEquals((before - welcome.name) + backup, contents(folder) - welcome.name)
         val result = ConfigurationManager(resources, folder).welcomeTitleConfiguration
         assertEquals("<green><bold>A</bold></green><red>B</red>C \\<team>", result.title)
         assertEquals("<#123456><italic>Hi %{player}</italic></#123456>", result.subtitle)
@@ -230,7 +231,7 @@ class HudDesignerMigrationTest {
     }
 
     @Test
-    fun `partial installations never acquire a unified Welcome across reloads`(@TempDir temp: Path) {
+    fun `only 2x imports fill an empty unified Welcome on partial installations`(@TempDir temp: Path) {
         for ((file, yaml) in mapOf(
             "welcome-title.yml" to "{}",
             "welcome-actionbar.yml" to "worlds: {}",
@@ -244,8 +245,13 @@ class HudDesignerMigrationTest {
             if (file != "welcome-title.yml") folder.resolve("welcome-title.yml").createFile()
 
             val installed = ConfigurationManager(resources, folder)
-            assertEquals(0L, folder.resolve("welcome.yml").fileSize(), file)
-            assertEquals(yaml, folder.resolve(file).readText())
+            if (file == "config.yml") {
+                assertEquals("Old", installed.welcomes?.default?.enabledEntries?.single()?.value?.title)
+                assertEquals(yaml, folder.resolve("config.yml.legacy-backup").readText())
+            } else {
+                assertEquals(0L, folder.resolve("welcome.yml").fileSize(), file)
+                assertEquals(yaml, folder.resolve(file).readText())
+            }
             if (file == "welcome-title.yml") assertEquals(setOf("nether-world"), installed.welcomeTitleConfiguration.worlds.keys)
             if (file == "welcome-actionbar.yml") assertEquals(emptySet(), installed.welcomeActionbarConfiguration.worlds.keys)
             assertEquals(if (file == "config.yml") 1 else 0, folder.listDirectoryEntries("*.legacy-backup*").size)
@@ -253,6 +259,22 @@ class HudDesignerMigrationTest {
             repeat(2) { ConfigurationManager(resources, folder) }
             assertEquals(snapshot, contents(folder))
         }
+    }
+
+    @Test
+    fun `bulk conversion preserves all 200 Announcement titles and the original file`(@TempDir folder: Path) {
+        val titles = (1..200).associate { "item$it" to "Offer $it" }
+        val original = buildString {
+            appendLine("announcements:")
+            for ((id, title) in titles) appendLine("  $id: {titles: [$title]}")
+        }
+        folder.resolve("announcer.yml").writeText(original)
+
+        val conversion = convertAnnouncementsOffline(folder, apply = true)
+        assertEquals(0, conversion.exitCode, conversion.errors.joinToString())
+        assertEquals(original, folder.resolve("announcer.yml.backup").readText())
+        val schedules = ConfigurationManager(resources, folder).announcerConfiguration.schedules
+        assertEquals(titles, schedules.mapValues { (_, schedule) -> schedule.messages.single().message.fields.getValue("title").text() })
     }
 
     @Test

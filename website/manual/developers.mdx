@@ -7,15 +7,21 @@ description: Choose a TitleManager API for a Bukkit integration or a standalone 
 
 The **Developers** section provides documentation and examples for integrating TitleManager into other plugins and tools.
 
+## Compatibility in 3.x
+
+Choose `dev.tarkan.titlemanager:engine` or `@titlemanager/engine` for standalone playback. The engine, colours and gradients, Rich text, animations, playback, animation and placeholder providers, shared durations, Minecraft HUD Definitions and owner-bound Bukkit API are stable from 3.0.0.
+
+Platform implementations, embedded runtime construction, custom storage, custom readers and platform conformance helpers are experimental. Kotlin requires `@OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)` on the calling declaration. Java shows `@ExperimentalTitleManagerApi` in the API documentation without enforcing an opt-in. Recompile and test experimental integrations on every upgrade. NMS, simulation and installed configuration classes are internal.
+
 ## Bukkit plugin API
 
-Use `titlemanager-bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, Boss bars, player-list text, or sidebars. See [Getting started](/manual/getting-started/) for dependency and service lookup examples.
+Use `bukkit-api` when another Bukkit, Spigot, or Paper plugin needs to send managed titles, actionbars, Boss bars, player-list text, or sidebars. See [Getting started](/manual/getting-started/) for dependency and service lookup examples.
 
 Generated [JavaDoc and Dokka Kotlin API references](/manual/api-reference/) are built into the docs site.
 
 ### Send a rich Title
 
-These examples assume a `TitleManagerApi api` and a Bukkit `Player player`. The name is literal, so a player-supplied string cannot add markup or placeholders. The exclamation mark inherits gold and bold from the greeting. Supply the `hud:heading` font in your resource pack or use `minecraft:uniform`.
+These examples assume a `TitleManager api` from `TitleManagerServices.requireFor(this)` and a Bukkit `Player player`. The name is literal, so a player-supplied string cannot add markup or placeholders. The exclamation mark inherits gold and bold from the greeting. Supply the `hud:heading` font in your resource pack or use `minecraft:uniform`.
 
 <div data-tabs="">
 <section data-tab="Java">
@@ -27,7 +33,7 @@ var greeting = RichText.builder("Welcome ").color("gold").font("hud:heading").bo
     .append(RichText.builder(player.getName()).color("green").bold(false).build())
     .append("!")
     .build();
-api.showTitle(player, greeting);
+api.getTitles().show(player, greeting);
 ```
 
 </section>
@@ -40,7 +46,7 @@ val greeting = richText(
     "Welcome ", color = "gold", font = "hud:heading", bold = true,
     children = listOf(richText(player.name, color = "green", bold = false), richText("!"))
 )
-api.showTitle(player, greeting)
+api.titles.show(player, greeting)
 ```
 
 </section>
@@ -52,7 +58,7 @@ For a fixed greeting, use `dev.tarkan.titlemanager.bukkit.api.HudText` to parse 
 var greeting = HudText.parse(
     "<gold><font:hud:heading><bold>Welcome <green><!bold>Alice</!bold></green>!</bold></font></gold>"
 );
-api.showTitle(player, greeting);
+api.getTitles().show(player, greeting);
 ```
 
 ### Add Sprites and Player heads
@@ -75,7 +81,7 @@ var balance = RichText.builder("").color("gold")
     .append(HudText.icon("currency")).append("12 ")
     .append(HudText.sprite("hud:item/ruby", "items", "Ruby"))
     .build();
-api.showTitle(player, balance);
+api.getTitles().show(player, balance);
 ```
 
 ```kotlin
@@ -88,7 +94,7 @@ val balance = richText("", color = "gold", children = listOf(
     HudText.icon("currency"), richText("12 "),
     HudText.sprite("hud:item/ruby", atlas = "items", fallback = "Ruby")
 ))
-api.showTitle(player, balance)
+api.titles.show(player, balance)
 ```
 
 Omit the atlas for automatic selection, as in `HudText.sprite("item/diamond")`.
@@ -120,7 +126,7 @@ var heading = RichText.builder("Welcome ").shadow(HudText.shadow("#663300", 0.8)
     .append(RichText.builder("☆").shadow(TextShadow.disabled()).build())
     .append("!")
     .build();
-api.showTitle(player, heading);
+api.getTitles().show(player, heading);
 ```
 
 ```kotlin
@@ -132,7 +138,7 @@ val heading = richText(
     "Welcome ", shadow = HudText.shadow("#663300", 0.8),
     children = listOf(richText("☆", shadow = TextShadow.disabled()), richText("!"))
 )
-api.showTitle(player, heading)
+api.titles.show(player, heading)
 ```
 
 `HudText.shadow` accepts a named colour or `#RRGGBB` and an optional opacity
@@ -193,7 +199,7 @@ val offers = notices.register("offers", announcementSchedule(
 </section>
 </div>
 
-Kotlin callers should use the factories and supply each weight explicitly for compatibility with the shaded plugin. The earlier `api.announcements(owner)` entry point shares the same schedules.
+Kotlin callers should use the factories and supply each weight explicitly for compatibility with the shaded plugin.
 
 Use `delivery.cancel()` to stop pending parts and clear displays that still belong to that activation. Repeated cancellation is safe. Delivered chat stays visible. Supply a named `reference` to override individual message fields. The `bossBar` field names a configured Boss bar. Delays count from activation.
 
@@ -241,7 +247,7 @@ timer.start()
 </section>
 </div>
 
-For a personal timer, pass the current player to `timers.personal(player, "travel", TitleManagerDuration.ticks(40), DisconnectPolicy.PAUSE)`. Choose `PAUSE` to resume on reconnect, `CANCEL` to cancel on quit or `CONTINUE` to keep running. A manual pause survives reconnect. The earlier `api.createCountdown(owner, id, duration, uuid)` uses `CONTINUE`.
+For a personal timer, pass the current player to `timers.personal(player, "travel", TitleManagerDuration.ticks(40), DisconnectPolicy.PAUSE)`. Choose `PAUSE` to resume on reconnect, `CANCEL` to cancel on quit or `CONTINUE` to keep running. A manual pause survives reconnect.
 
 Both factories also accept a portable `CountdownTiming`. In Kotlin, `timers.serverWide("restart", CountdownTiming.Absolute(deadlineMillis, null))` follows a Unix timestamp in milliseconds. Use `CANCEL` or `CONTINUE` for personal absolute deadlines. Only relative timers support pausing and duration adjustments.
 
@@ -264,7 +270,7 @@ Use `observe` for all transitions on a handle. To watch other timers, register a
 
 ### Manage Boss bars from a plugin
 
-[Enable the bundled Boss bars](/manual/configuration/#boss-barsyml) before trying the examples. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
+With `schemaVersion: 1` in `config.yml`, the [bundled Boss bars](/manual/configuration/#boss-barsyml) are available on demand even when automatic bars are off. Call these methods on the Bukkit main thread with your enabled plugin as `owner`. Use a named timed or controlled definition such as `double-xp`, or supply `BossBarOptions` to create a bar in code. The identifier must be nonempty and contain no spaces. Two plugins can both use `progress`.
 
 <div data-tabs="">
 <section data-tab="Java">
@@ -274,9 +280,9 @@ import dev.tarkan.titlemanager.bukkit.api.BossBarColor;
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
 import dev.tarkan.titlemanager.time.TitleManagerDuration;
 
-var event = api.broadcastBossBar(owner, "double-xp");
-var capacity = api.broadcastBossBar(owner, "server-capacity");
-var quest = api.showBossBar(owner, player, "progress",
+var event = api.getBossBars().broadcast("double-xp");
+var capacity = api.getBossBars().broadcast("server-capacity");
+var quest = api.getBossBars().show(player, "progress",
     new BossBarOptions("Quest", TitleManagerDuration.seconds(30)));
 quest.setText("Find the tower");
 quest.setColor(BossBarColor.GREEN);
@@ -293,11 +299,11 @@ capacity.close();
 
 ```kotlin
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
-import dev.tarkan.titlemanager.bukkit.api.BossBarOptions
+import dev.tarkan.titlemanager.bukkit.api.bossBar
 
-val event = api.showBossBar(owner, player, "double-xp")
-val capacity = api.broadcastBossBar(owner, "server-capacity")
-val quest = api.broadcastBossBar(owner, "progress", BossBarOptions("Quest", color = BossBarColor.GREEN))
+val event = api.bossBars.show(player, "double-xp")
+val capacity = api.bossBars.broadcast("server-capacity")
+val quest = api.bossBars.broadcast("progress", bossBar("Quest", color = BossBarColor.GREEN))
 quest.setText("Find the tower")
 quest.setProgress(50.0)
 if (event.isActive && !event.isVisible(player)) {
@@ -310,7 +316,7 @@ capacity.close()
 </section>
 </div>
 
-A broadcast includes later arrivals. To capture a group, pass a nonempty collection of players as the second argument, as in `api.broadcastBossBar(owner, players, "double-xp")`. For one owner and identifier, a personal bar takes precedence over a group broadcast, which takes precedence over a server broadcast.
+A broadcast includes later arrivals. To capture a group, pass a nonempty collection of players as the first argument, as in `api.bossBars.broadcast(players, "double-xp")`. For one owner and identifier, a personal bar takes precedence over a group broadcast, which takes precedence over a server broadcast.
 
 Omit the duration for a controlled bar. Text uses the configured Boss bar format and placeholders. Progress is a percentage from 0 to 100. Each setter overrides just that property for the activation, including after a reconnect or reload. A reload applies other definition changes, keeps the original timer and ends bars whose named definition was removed.
 
@@ -318,15 +324,15 @@ Starting another bar with the same owner, identifier and audience replaces the p
 
 ### Show a native Boss bar
 
-On Minecraft 1.9 and later, call `showBossBar` once for each bar a player should see. Keep the returned session to change or remove just that bar. For example, show an event and update its progress later.
+On Minecraft 1.9 and later, call `bossBars.show` once for each bar a player should see. Keep the returned session to change or remove just that bar. For example, show an event and update its progress later.
 
 ```kotlin
 import dev.tarkan.titlemanager.bukkit.api.BossBarColor
-import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay
+import dev.tarkan.titlemanager.bukkit.api.bossBarDisplay
 import dev.tarkan.titlemanager.bukkit.api.BossBarStyle
 
-val event = BossBarDisplay("Double XP", color = BossBarColor.YELLOW, style = BossBarStyle.SEGMENTED_10)
-val session = api.showBossBar(player, event)
+val event = bossBarDisplay("Double XP", color = BossBarColor.YELLOW, style = BossBarStyle.SEGMENTED_10)
+val session = api.bossBars.show(player, event)
 
 // When half the event remains
 session.update(event.copy(progress = 50.0))
@@ -337,7 +343,7 @@ session.close()
 
 Text accepts Minecraft section-sign formatting. Progress ranges from 0 to 100 and defaults to 100. The default bar is white and solid. Set `darkenSky`, `playMusic` or `fog` to opt into effects. From 1.9 through 1.13, the client combines music and fog. Either option activates both until both are cleared. From 1.13.1 they work independently.
 
-Closing a session or disconnecting removes that bar and its effects. Other bars keep their effects. Use `/tm diagnostics` to check `boss-bar` support. On Minecraft 1.8, `showBossBar` throws `UnsupportedOperationException` and other displays remain available.
+Closing a session or disconnecting removes that bar and its effects. Other bars keep their effects. Use `/tm diagnostics` to check `boss-bar` support. On Minecraft 1.8, `bossBars.show` throws `UnsupportedOperationException` and other displays remain available.
 
 ### Exchange Adventure components
 
@@ -347,7 +353,7 @@ Use your own Adventure `GsonComponentSerializer` to pass JSON across the plugin 
 var gson = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
 var component = net.kyori.adventure.text.Component.text("Hello");
 var message = HudText.fromAdventureJson(gson.serialize(component));
-api.showTitle(player, message);
+api.getTitles().show(player, message);
 var restored = gson.deserialize(HudText.toAdventureJson(message));
 ```
 
@@ -357,7 +363,7 @@ You can build literal greetings with `titlemanager-core` alone. Outside the serv
 
 The `titlemanager-core` module is the runtime-independent animation library. It has no Bukkit, Spigot, Paper, or NMS dependency, and is the source of truth for animation parsing, deterministic timeline generation, legacy color rendering, gradient formatting, and typed title line splitting.
 
-Minecraft runtime modules and the browser viewer should consume this shared core instead of reimplementing animation behavior. That keeps plugin output and web previews aligned.
+Minecraft runtime modules and the website should consume this shared core instead of reimplementing animation behavior. That keeps plugin output and web previews aligned.
 
 ### JVM usage
 
@@ -408,14 +414,14 @@ val timeline = TitleManagerCoreApi.createAnimationTimelineWithSafetyLimits(
 
 ### JavaScript and web usage
 
-The Gradle build publishes the Kotlin/JS production library into the web viewer's generated package directory. The generated TypeScript declarations are guarded by the build so browser tooling can rely on:
+The Gradle build publishes the Kotlin/JS production library for use in the website. The generated TypeScript declarations are guarded by the build so browser tooling can rely on:
 
 - `createAnimationTimelineWithSafetyLimits(...)`
 - `renderLegacyText(...)`
 - `splitTypedLineBreak(...)`
 - `TitleManagerTimelineFrame`
 
-The web viewer uses these APIs directly for its frame list, live preview, preview scrubber, and timeline JSON export.
+The [Animation Playground](/manual/animation-playground/) uses the Kotlin/JS timeline for playback, scrubbing and JSON export.
 
 ### Safety limits
 

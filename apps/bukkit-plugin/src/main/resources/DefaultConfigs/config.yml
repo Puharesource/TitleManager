@@ -1,0 +1,18 @@
+schemaVersion: 1
+mode: standard
+
+general:
+  debug: false
+  checkForUpdates: false
+  updateTrack: stable
+
+formatting:
+  textFormat: minimessage
+  locale: en-US
+  dateFormat: "HH:mm"
+  numberFormat:
+    enabled: true
+    format: "#,###.##"
+
+integrations:
+  bungeeCord: false

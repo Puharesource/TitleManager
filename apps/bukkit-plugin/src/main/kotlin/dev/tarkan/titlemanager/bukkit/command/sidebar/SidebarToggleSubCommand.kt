@@ -33,11 +33,7 @@ class SidebarToggleSubCommand(private val playerContextManager: PlayerContextMan
 
         playerStorage.setSidebarEnabled(sender.uniqueId, enableSidebar)
 
-        if (enableSidebar) {
-            playerContext.setConfigScoreboard()
-        } else {
-            playerContext.removeScoreboard()
-        }
+        playerContext.setConfigScoreboard()
 
         if (!parameters.isSilent) {
             sender.sendTitleManagerMessage(SidebarToggleCommandMessages.toggle.toComponent(enableSidebar.toggleText, context.locale))

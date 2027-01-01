@@ -23,7 +23,7 @@ class TournamentReloadTest {
 
     @Test
     fun `Welcome edits leave a tournament on its original deadline without refreshing unrelated displays`() {
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 advanceTo(5)
@@ -67,7 +67,7 @@ class TournamentReloadTest {
             "player-list.yml" to "header: '\${round}'\nfooter: Lobby",
             "animations/round.txt" to "[5]Tournament",
         )
-        withViewerFiles(settings) { folder ->
+        withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 val invalid = settings + mapOf(
                     "welcome.yml" to "title: '\${missing}'",
@@ -87,7 +87,7 @@ class TournamentReloadTest {
             "advanced.yml" to "usingConfig: false",
             "animations/round.txt" to "[4]Blue\n[4]Gold",
         )
-        val trace = withViewerFiles(settings) { folder ->
+        val trace = withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 val arena = MockBukkit.createMockPlugin("Arena")
                 val lists = TitleManagerServices.requireFor(arena).playerLists
@@ -134,7 +134,7 @@ class TournamentReloadTest {
             "player-list.yml" to "enabled: false",
             "sidebar.yml" to "enabled: false",
         )
-        withViewerFiles(settings) { folder ->
+        withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 advanceTo(3)
@@ -165,7 +165,7 @@ class TournamentReloadTest {
                 onComplete: {chat: [Finish], delay: 6t}
         """.trimIndent()
         val settings = files + ("countdowns.yml" to countdown)
-        withViewerFiles(settings) { folder ->
+        withScenarioFiles(settings) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", returning = true)
                 advanceTo(5)
@@ -185,15 +185,15 @@ class TournamentReloadTest {
         val settings = files + ("player-list.yml" to "header: '%{name|rank}'\nfooter: Lobby")
         scenario("1.20.4") {
             val owner = MockBukkit.createMockPlugin("Ranks")
-            val registry = TitleManagerServices.transformations(owner)
-            val old = registry.register(owner, "rank", {}) { name, _ -> "Member $name" }
+            val registry = TitleManagerServices.requireFor(owner).transformations
+            val old = registry.register("rank", {}) { name, _ -> "Member $name" }
             reload(settings)
             join("Alice", returning = true)
             advanceTo(4)
             fun header() = client("Alice").apply { playerListOpen = true }.playerList?.header
             assertEquals("Member Alice", header())
             old.close()
-            registry.register(owner, "rank", {}) { name, _ -> "Admin $name" }
+            registry.register("rank", {}) { name, _ -> "Admin $name" }
             reload(settings)
             advanceTo(8)
             assertEquals("Admin Alice", header())

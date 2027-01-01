@@ -28,7 +28,9 @@ function draw(name: string, state: SidebarState) {
     const row = state.row(i)
     values.push([row.score, row.text.plainText(), row.value?.plainText() ?? "-"].join(":"))
   }
-  document.body.append(values.join("|") + "\n")
+  const rowText = values.join("|")
+  if (typeof document === "undefined") console.log(rowText)
+  else document.body.append(rowText + "\n")
 }
 
 const live = new ReactivePlayback(inputs, () => null)

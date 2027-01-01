@@ -12,6 +12,6 @@ A chat can return a complete configuration for a fresh installation or just the 
 
 Server files and logs can contain credentials and player data. Limit discovery to relevant files, ask admins to redact sensitive details and obtain explicit permission before interacting with a running server or sending configuration to an external service.
 
-The assistant can propose a HUD design using a text mockup before the standalone validator and browser preview ship. Visual previews use the Viewer. The standalone validator reuses the plugin's parser and validation rules so a second implementation cannot drift from the plugin. Its human-readable and machine-readable results distinguish errors, warnings and checks that need a running server. The assistant must say which checks it actually performed.
+The assistant can propose a HUD design using a text mockup. Use [website previews and automated rendering](0029-use-the-website-for-hud-previews-and-automate-verification.md) for visual examples. The [offline validator](../offline-validation.md) reuses the plugin's parser and validation rules so a second implementation cannot drift from the plugin. Its human-readable and machine-readable results distinguish errors, warnings and checks that need a running server. The assistant must say which checks it actually performed.
 
 Check generated references, examples and distribution artifacts in CI. Keep evaluations that run an AI model separate so routine builds do not depend on paid services.

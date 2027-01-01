@@ -11,7 +11,7 @@ test("the guides use the published Bukkit API in all three build tools", async (
   await expect(snippets).toHaveCount(3)
   for (const snippet of await snippets.all()) {
     await expect(snippet).toContainText("https://repo.tarkan.dev")
-    await expect(snippet).toContainText("titlemanager-bukkit-api")
+    await expect(snippet).toContainText("bukkit-api")
     await expect(snippet).toContainText(version)
   }
   await page.goto("/reference/")
@@ -31,7 +31,7 @@ test("developer navigation follows the build, plugin setup, working displays and
   await expect(page.locator("#plugin-depend")).toContainText("main: dev.example.levels.LevelUp")
   await next.click()
   await expect(page).toHaveURL("/developers/actionbar/")
-  await expect(page.locator("#send-level")).toContainText("api.sendActionbar")
+  await expect(page.locator("#send-level")).toContainText("api.getActionbars().send")
   await next.click()
   await expect(page.locator("#messages .mc-action")).toContainText("LEVEL UP!")
   await next.click()
@@ -71,7 +71,10 @@ test("old topic, setting and command bookmarks land on the corresponding new pag
     ["/reference/#r-8-4", "/reference/sidebar/#r-8-4"],
     ["/reference/scoreboard/", "/reference/sidebar/"],
     ["/reference/announcer/", "/reference/announcements/"],
-    ["/reference/hooks/", "/reference/integrations/"],
+    ["/reference/hooks/", "/docs/migration/"],
+    ["/reference/integrations/", "/docs/migration/"],
+    ["/reference/#file-11", "/docs/migration/"],
+    ["/reference/#r-12-0", "/reference/countdowns/#r-12-0"],
   ]) {
     await page.goto(from, { waitUntil: "commit" })
     await expect(page).toHaveURL(to)
@@ -215,7 +218,15 @@ test("the documentation index follows links across guides and keeps the selected
   await expect(topic).toBeInViewport({ ratio: 0.99 })
   await index.getByRole("link", { name: "sidebar.yml" }).click()
   await expect(page).toHaveURL("/reference/sidebar/")
-  await expect(page.locator("#file-8 table:visible")).toHaveCount(4)
+  const groups = [
+    "Labels and values",
+    "Row numbers",
+    "World layouts",
+    "Legacy line order",
+    "Existing millisecond intervals",
+  ]
+  await expect(page.locator("#file-8 h2:visible")).toHaveText(groups)
+  await expect(page.locator("#file-8 table:visible")).toHaveCount(groups.length)
   await expect(topic).toHaveText("sidebar.yml")
   await expect(topic).toBeInViewport({ ratio: 0.99 })
   const search = index.getByRole("button", { name: "Search docs" })
@@ -243,18 +254,26 @@ test("all developer samples follow the selected language independently of the bu
   await page.goto("/developers/")
   const programs = page.locator('[data-preference="language"] pre:visible')
   const samples: [string, RegExp, RegExp][] = [
-    ["getting-started", /api.sendActionbar[\s\S]*;/, /api.sendActionbar/],
-    ["api-only", /api.sendActionbar[\s\S]*;/, /api.sendActionbar/],
+    ["getting-started", /api\.getActionbars\(\)\.send[\s\S]*;/, /api\.actionbars\.send/],
+    ["api-only", /api\.getActionbars\(\)\.send[\s\S]*;/, /api\.actionbars\.send/],
     ["boss-bar", /Math.min/, /coerceAtMost/],
     ["timed-messages", /session.setText/, /session.text =/],
-    ["bukkit-service", /var api/, /val api/],
+    [
+      "bukkit-service",
+      /var api = TitleManagerServices\.requireFor/,
+      /val api = TitleManagerServices\.requireFor/,
+    ],
     ["actionbar", /class LevelUp extends/, /class LevelUp :/],
     ["messages", /getConfig\(\)/, /config.getString/],
     ["titles", /Timing.Companion/, /Timing\(200u/],
     ["sidebar", /List.of/, /listOf/],
     ["player-list", /player.getName\(\)/, /player.name/],
     ["sessions", /session::close/, /session.close\(\)/],
-    ["optional", /getPluginManager\(\)/, /server.pluginManager/],
+    [
+      "optional",
+      /var api = TitleManagerServices\.findFor/,
+      /TitleManagerServices\.findFor\(this\)\s+\} else null/,
+    ],
   ]
   await choose(page, "gradle", "xml")
   await expect(page.locator("#gradle-xml")).toContainText("<scope>provided</scope>")
@@ -278,7 +297,7 @@ test("all developer samples follow the selected language independently of the bu
   await page.getByRole("button", { name: "Copy Bukkit API dependency" }).click()
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toContain("<artifactId>titlemanager-bukkit-api</artifactId>")
+    .toContain("<artifactId>bukkit-api</artifactId>")
   await choose(page, "gradle", "groovy")
   await expect(page.locator("#gradle-groovy")).toContainText(
     "compileOnly 'dev.tarkan.titlemanager:",
@@ -358,10 +377,36 @@ test("the command reference lists the permission nodes declared by the plugin", 
   await expect(page.locator("#update-notify")).toContainText("titlemanager.update.notify")
   const links = page.locator('nav[aria-label="Command guides"] a')
   const pages = await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")!))
-  const families = new Set(declared.map((node) => node.split(".")[2]))
   expect([...pages].sort()).toEqual(
-    [...families].map((name) => "/docs/commands/" + name + "/").sort(),
+    [
+      "actionbar",
+      "animations",
+      "announce",
+      "bossbar",
+      "countdown",
+      "diagnostics",
+      "reload",
+      "title",
+      "toggle",
+      "version",
+    ].map((name) => "/docs/commands/" + name + "/"),
   )
+  const migration = page.getByRole("table", { name: "2.x to 3.x command permissions" })
+  const broadcast = migration
+    .getByRole("row")
+    .filter({ hasText: "titlemanager.command.abroadcast" })
+  await expect(broadcast).toContainText("titlemanager.command.actionbar.broadcast")
+  await expect(broadcast).toContainText("clearall")
+  await expect(migration).toContainText("titlemanager.command.scoreboard")
+  await expect(migration).toContainText("titlemanager.command.sidebar.toggle")
+  await expect(page.locator("#command-title-send")).toContainText(
+    "titlemanager.command.title.message",
+  )
+  await expect(page.locator("#command-toggle-background-actionbar")).toContainText("In game only")
+  await page.goto("/manual/permissions/")
+  const linksToActions = page.locator("article table tbody a")
+  await expect(linksToActions).toHaveCount(nodes.length)
+  await expect(linksToActions.filter({ hasText: "/tm title send" })).toHaveCount(1)
   for (const path of pages) {
     await page.goto(path)
     await expect(page.locator("article h1")).toHaveText("/tm " + path.split("/")[3])
@@ -400,7 +445,7 @@ test("documentation starts with an audience choice and direct routes to common t
   await page.keyboard.press("Escape")
   await audiences.getByRole("link", { name: "Developers" }).click()
   await expect(page).toHaveURL("/developers/getting-started/")
-  await expect(page.locator("#first-call")).toContainText("api.sendActionbar")
+  await expect(page.locator("#first-call")).toContainText("api.getActionbars().send")
   await expect(page.locator(".mc-action")).toContainText("LEVEL 32")
   await expect(page.locator('article a[rel="next"]')).toHaveAttribute("href", "/developers/")
   await page.goBack()
@@ -468,7 +513,7 @@ test("PlaceholderAPI and API-only guides link to copyable settings and rendered 
   await expect(page).toHaveURL("/docs/placeholderapi/")
   const yaml = page.locator("#statistic-actionbar")
   await expect(yaml).toContainText("%{name}")
-  await expect(yaml).toContainText("%statistic_mob_kills%")
+  await expect(yaml).toContainText("%{papi:statistic_mob_kills}")
   await expect(page.locator(".mc-action")).toContainText("Steve Mob kills: 42")
   await page.goto("/developers/getting-started/")
   await page.locator("article").getByRole("link", { name: "API-only mode" }).click()
@@ -603,7 +648,7 @@ test("version pills link the same display to the same requirements across the gu
     "turning on either effect turns on both",
   )
   await expect(page.locator("article :target")).toBeInViewport()
-  await expect(page.locator("#support-actionbar")).toContainText("1.11.2")
+  await expect(page.locator("#support-actionbar")).toContainText("1.10.2")
   await expect(page.locator("#support-playerList")).toContainText("1.16.1")
 })
 
@@ -670,4 +715,21 @@ test("the Minecraft picker remembers a range and marks each feature independentl
   await expect(list).not.toHaveAttribute("data-match")
   await page.reload()
   await expect(version.locator("ui-select-value")).toHaveText("All versions")
+})
+
+test("the compatibility table and HUD Designer distinguish selection from live delivery", async ({
+  page,
+}) => {
+  await page.goto("/reference/compatibility/")
+  const article = page.locator("article")
+  await expect(article).toContainText("1.7.10 is unsupported")
+  await expect(article).toContainText("Without a matching revision")
+  await expect(article.locator('a[href$="/issues/885"]')).toBeVisible()
+  await expect(article).toContainText("Verified Spigot builds on Java 11")
+  await expect(article).toContainText("Verified Paper builds on Java 25")
+  const partial = article.getByRole("row").filter({ hasText: "1.8.9" })
+  await expect(partial).toContainText("default")
+  await expect(partial).toContainText("Partial")
+  const guide = await page.request.get("/ai/compatibility.md")
+  expect(await guide.text()).toContain("| 1.16 | no | yes | RGB | custom | yes | Partial |")
 })

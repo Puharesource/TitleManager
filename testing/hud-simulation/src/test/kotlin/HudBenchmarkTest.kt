@@ -16,10 +16,12 @@ class HudBenchmarkTest {
     fun `the shipped workload activates fresh defaults including MiniMessage animations`() {
         BenchmarkWorkload("shipped", 1).run { inputs ->
             fun shipped(path: String) = checkNotNull(javaClass.getResource("/$path")).readText()
-            for (file in listOf("advanced.yml", "sidebar.yml", "player-list.yml", "welcome.yml", "boss-bars.yml")) {
+            for (file in listOf("config.yml", "placeholders.yml", "sidebar.yml", "player-list.yml", "welcome.yml", "boss-bars.yml", "styles.yml", "icons.yml", "gradients.yml", "announcements.yml", "countdowns.yml", "actionbar.yml")) {
                 assertEquals(shipped("DefaultConfigs/$file"), inputs[file])
             }
-            assertEquals(shipped("DefaultAnimations/left-to-right.txt"), inputs["animations/left-to-right.txt"])
+            for (file in listOf("left-to-right.txt", "right-to-left.txt")) {
+                assertEquals(shipped("DefaultAnimations/$file"), inputs["animations/$file"])
+            }
         }
     }
 
@@ -56,6 +58,7 @@ class HudBenchmarkTest {
         )
         workloads.forEach { it.validate() }
         visibilityWorkload(3).validate()
+        BenchmarkWorkload("shipped", 3).validate()
     }
 
     @Test

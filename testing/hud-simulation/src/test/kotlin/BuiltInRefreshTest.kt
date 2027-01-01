@@ -24,7 +24,7 @@ class BuiltInRefreshTest {
         val trace = scenario("1.20.4") {
             fun start(name: String) {
                 val player = join(name)
-                live.watch(name, field) { api.setPlayerListHeaderAndFooter(player, it.plainText(), "") }
+                live.watch(name, field) { api.playerLists.show(player, it.plainText(), "") }
             }
             fun header(name: String) = client(name).apply { playerListOpen = true }.playerList!!.header
             start("Alice")
@@ -60,11 +60,11 @@ class BuiltInRefreshTest {
             "player-list.yml" to "updateIntervalMilliseconds: 3000",
             "scoreboard.yml" to "updateIntervalMilliseconds: 3000",
         )
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, "Welcome", "%{online} online")
-                api.setSidebar(alice, "Players", listOf("%{online} online"))
+                api.playerLists.show(alice, "Welcome", "%{online} online")
+                api.sidebars.show(alice, "Players", listOf("%{online} online"))
                 advanceTo(3)
                 join("Bob")
                 join("Cal")
@@ -85,12 +85,12 @@ class BuiltInRefreshTest {
     fun `colors gradients and literal aliases stay idle while expanded tokens refresh`() {
         val files = mapOf("placeholder.yml" to "aliases: {label: Welcome, rank: '%hud_rank%'}")
         val initial = IntegrationResponses(ranks = mapOf("Bob" to "Guest"))
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder, integrations = initial) {
                 val alice = join("Alice")
-                api.setPlayerListHeaderAndFooter(alice, "%{color:#fe5555}%{label}", "%{gradient:[#fe5555,#ffaa00,bold]Go}")
-                api.setSidebar(alice, "%{label}", emptyList())
-                api.setSidebar(join("Bob"), "%{rank}", emptyList())
+                api.playerLists.show(alice, "%{color:#fe5555}%{label}", "%{gradient:[#fe5555,#ffaa00,bold]Go}")
+                api.sidebars.show(alice, "%{label}", emptyList())
+                api.sidebars.show(join("Bob"), "%{rank}", emptyList())
                 advanceTo(3)
                 val list = client("Alice").apply { playerListOpen = true }.playerList!!
                 assertEquals("§x§f§e§5§5§5§5Welcome", list.header)
@@ -104,14 +104,16 @@ class BuiltInRefreshTest {
             }
         }
         assertEquals(HudWork(), trace.work(4L..200, "Alice"))
-        assertEquals(10, trace.work(4L..200, "Bob").lookups)
+        // One initial sample, then exactly one lookup per elapsed second from that first sample.
+        assertEquals((1L..200L step 20).toList(), (1L..200).filter { trace.work(it..it, "Bob").lookups > 0 })
+        assertEquals(10, trace.work(1L..200, "Bob").lookups)
     }
 
     @Test
     fun `only the changed display name refreshes and account names stay idle`() {
         val trace = scenario("1.20.4") {
             for (name in listOf("Alice", "Bob")) {
-                api.setSidebar(join(name), "%{username}", listOf("%{nick}", "%{player}", "%{display-name}"))
+                api.sidebars.show(join(name), "%{username}", listOf("%{nick}", "%{player}", "%{display-name}"))
             }
             advanceTo(41)
             updatePlayer("Alice", displayName = "Ace")
@@ -135,7 +137,7 @@ class BuiltInRefreshTest {
         val trace = scenario("1.20.4") {
             fun counts(name: String) = client(name).sidebar!!.rows.map { it.text }
             for (name in listOf("Alice", "Bob")) {
-                api.setSidebar(join(name), "Players", listOf("%{safe-online}", "%{online}/%{max}"))
+                api.sidebars.show(join(name), "Players", listOf("%{safe-online}", "%{online}/%{max}"))
             }
             visibility("Alice", "Bob", false)
             advanceTo(5)
@@ -171,11 +173,11 @@ class BuiltInRefreshTest {
             "placeholder.yml" to "dateFormat: \"$pattern\"\n",
             "advanced.yml" to "usingConfig: false\n",
         )
-        val trace = withViewerFiles(files("HH:mm 'seconds'")) { folder ->
+        val trace = withScenarioFiles(files("HH:mm 'seconds'")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 val bob = join("Bob")
-                for (player in listOf(alice, bob)) api.setSidebar(player, "%{server-time}", listOf("%{server-time}"))
+                for (player in listOf(alice, bob)) api.sidebars.show(player, "%{server-time}", listOf("%{server-time}"))
                 advanceTo(43)
                 assertEquals("00:00 seconds", client("Alice").sidebar!!.title)
                 serverTime(java.time.Instant.parse("2026-03-01T22:48:59.600Z"))
@@ -187,7 +189,7 @@ class BuiltInRefreshTest {
                 advanceTo(58)
                 assertEquals("12:15 seconds", client("Alice").sidebar!!.title)
                 reload(files("HH:mm:ss"))
-                api.setSidebar(bob, "%{server-time}", emptyList())
+                api.sidebars.show(bob, "%{server-time}", emptyList())
                 advanceTo(81)
                 assertEquals("12:15:01", client("Bob").sidebar!!.title)
                 assertEquals("12:15 seconds", client("Alice").sidebar!!.title)
@@ -211,7 +213,7 @@ class BuiltInRefreshTest {
             val cal = join("Cal", world = "island")
             worldTime("island", 9000)
             for (player in listOf(alice, bob, cal)) {
-                api.setSidebar(player, "%{world} %{world-online}", listOf("%{12h-world-time}", "%{24h-world-time}"))
+                api.sidebars.show(player, "%{world} %{world-online}", listOf("%{12h-world-time}", "%{24h-world-time}"))
             }
             fun state(name: String) = client(name).sidebar!!.run { listOf(title) + rows.map { it.text } }
             advanceTo(5)
@@ -241,10 +243,10 @@ class BuiltInRefreshTest {
 
     @Test
     fun `raw world ticks and fractional seconds continue to update at tick frequency`() {
-        val trace = withViewerFiles(mapOf("placeholder.yml" to "dateFormat: 'ss.SSS'\n", "advanced.yml" to "usingConfig: false\n")) { folder ->
+        val trace = withScenarioFiles(mapOf("placeholder.yml" to "dateFormat: 'ss.SSS'\n", "advanced.yml" to "usingConfig: false\n")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
-                api.setSidebar(alice, "%{world-time}", listOf("%{server-time}"))
+                api.sidebars.show(alice, "%{world-time}", listOf("%{server-time}"))
                 // Two ticks cover the configured debounce and Bukkit delivery.
                 advanceTo(5)
                 assertEquals("3", client("Alice").sidebar!!.title)
@@ -265,9 +267,9 @@ class BuiltInRefreshTest {
     @Test
     fun `a fast clock cannot starve a slower display interval`() {
         val files = mapOf("scoreboard.yml" to "updateIntervalMilliseconds: 200")
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
-                api.setSidebar(join("Alice"), "%{world-time}", emptyList())
+                api.sidebars.show(join("Alice"), "%{world-time}", emptyList())
                 advanceTo(6)
                 assertEquals("4", client("Alice").sidebar!!.title)
                 advanceTo(10)
@@ -279,7 +281,7 @@ class BuiltInRefreshTest {
     @Test
     fun `account names stay fixed while adjacent totals change across reconnects`() {
         val trace = scenario("1.20.4") {
-            fun start() = api.setPlayerListHeaderAndFooter(join("Alice"), "Hi %{player}", "%{username} %{online}")
+            fun start() = api.playerLists.show(join("Alice"), "Hi %{player}", "%{username} %{online}")
             fun list() = client("Alice").apply { playerListOpen = true }.playerList!!
             start()
             advanceTo(3)

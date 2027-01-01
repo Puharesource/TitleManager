@@ -13,7 +13,7 @@ group = "dev.tarkan.titlemanager"
 version = providers.gradleProperty("titleManagerJvmVersion").get()
 
 base {
-    archivesName.set("titlemanager-bukkit-api")
+    archivesName.set("bukkit-api")
 }
 val minecraftVersion = providers.gradleProperty("titleManagerPaperApiVersion").get()
 
@@ -67,7 +67,7 @@ publishing {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
             artifact(dokkaJavadocJar)
-            artifactId = "titlemanager-bukkit-api"
+            artifactId = base.archivesName.get()
 
             pom {
                 name.set("TitleManager Bukkit API")

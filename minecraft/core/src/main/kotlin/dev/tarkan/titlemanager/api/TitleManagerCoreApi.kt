@@ -4,11 +4,9 @@ package dev.tarkan.titlemanager.api
 
 import dev.tarkan.titlemanager.animation.LegacyCharacters
 import dev.tarkan.titlemanager.animation.TimelineAnimation
-import dev.tarkan.titlemanager.color.GradientSampler
-import dev.tarkan.titlemanager.color.OklchColor
 import dev.tarkan.titlemanager.engine.animation.FrameTimes
 import dev.tarkan.titlemanager.engine.color.Gradient
-import dev.tarkan.titlemanager.engine.color.parseHexColorRgb
+import dev.tarkan.titlemanager.engine.color.parseColorRgb
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
 import dev.tarkan.titlemanager.engine.placeholder.Literal
 import dev.tarkan.titlemanager.engine.placeholder.Variable
@@ -236,16 +234,6 @@ object TitleManagerCoreApi {
     @JsName("translateLegacyColorCodes")
     fun translateLegacyColorCodes(text: String): String = LegacyTextRenderer.translateAlternateColorCodes(text)
 
-    @JsName("parseColor")
-    fun parseColor(color: String): OklchColor = dev.tarkan.titlemanager.engine.color.parseColor(color)
-
-    @JsName("parseColorRgb")
-    fun parseColorRgb(color: String): Int = dev.tarkan.titlemanager.engine.color.parseColorRgb(color)
-
-    /** Parse two or more hexadecimal or OKLCH stops for RGB, HSL, HSL Long, OKLCH or OKLCH Long interpolation. */
-    @JsName("createGradient")
-    fun createGradient(colors: Array<String>, colorSpace: String): GradientSampler = GradientSampler(colors, colorSpace)
-
     @JsName("legacyColorCode")
     fun legacyColorCode(color: String): String = legacyRgbIntColorCode(parseColorRgb(color))
 
@@ -254,9 +242,6 @@ object TitleManagerCoreApi {
 
     @JsName("legacyRgbIntColorCode")
     fun legacyRgbIntColorCode(rgb: Int): String = legacyRgb(rgb)
-
-    @JsName("parseLegacyHexColorRgb")
-    fun parseLegacyHexColorRgb(color: String): Int = parseHexColorRgb(color)
 
     @JsName("formatLegacyGradient")
     fun formatLegacyGradient(data: String?): String = InlineGradient(data).format()
@@ -580,7 +565,7 @@ private object LegacyTextRenderer {
 
     private fun renderGradient(stops: List<String>, colorSpace: GradientMode?, text: String, formats: String): String {
         val gradient = if (stops.size > 1) Gradient(stops.toTypedArray(), colorSpace?.label ?: "RGB") else null
-        val solid = if (gradient == null) dev.tarkan.titlemanager.engine.color.parseColorRgb(stops.single()) else 0
+        val solid = if (gradient == null) parseColorRgb(stops.single()) else 0
 
         val characters = LegacyCharacters(text)
         return buildString {

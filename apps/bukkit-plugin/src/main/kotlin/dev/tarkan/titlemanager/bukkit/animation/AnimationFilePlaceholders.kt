@@ -1,6 +1,8 @@
 package dev.tarkan.titlemanager.bukkit.animation
 
+import dev.tarkan.titlemanager.animation.SequenceAnimation
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
+import dev.tarkan.titlemanager.bukkit.integration.legacyAnimation
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.animation.serialization.StringAnimationDataSerializer
@@ -25,7 +27,8 @@ private fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addAnimati
 ): AnimationPlaceholderRegistry.Builder<TContext> {
     for ((name, source) in sources) {
         addSimple(name, dataSerializer = StringAnimationDataSerializer) {
-            animationParser().parseAnimation(intermediaryParser.parseText(source))
+            val parser = animationParser()
+            SequenceAnimation(intermediaryParser.parseText(source).map { parser.legacyAnimation(it) })
         }
     }
 
@@ -50,13 +53,19 @@ internal fun <TContext> AnimationPlaceholderRegistry.Builder<TContext>.addBuilti
     existing: Set<String> = emptySet(),
 ) {
     addCoreAnimationPlaceholders(shineColor, existing)
-    addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
-        ColorCycleAnimation(it?.timing, it!!.gradient)
+    if ("cycle" !in existing) {
+        addSimple("cycle", dataSerializer = ColorCycleAnimation.DataSerializer(gradients)) {
+            ColorCycleAnimation(it?.timing, it!!.gradient)
+        }
     }
-    addSimple("gradient", dataSerializer = ColorGradientAnimation.DataSerializer(gradients)) {
-        ColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+    if ("gradient" !in existing) {
+        addSimple("gradient", dataSerializer = ColorGradientAnimation.DataSerializer(gradients)) {
+            ColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+        }
     }
-    addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(gradients)) {
-        ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+    if ("cgradient" !in existing) {
+        addSimple("cgradient", dataSerializer = ClampedColorGradientAnimation.DataSerializer(gradients)) {
+            ClampedColorGradientAnimation(it?.timing, it!!.gradient, it.separator, it.text)
+        }
     }
 }

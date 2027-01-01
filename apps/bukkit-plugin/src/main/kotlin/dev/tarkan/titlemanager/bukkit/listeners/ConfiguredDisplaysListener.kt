@@ -35,9 +35,12 @@ internal class ConfiguredDisplaysListener(
         if (welcomes != null) registerEventExecutor<PlayerQuitEvent> { welcomes.leave(it.player) }
     }
 
-    private fun applyDisplays(player: Player, joining: Boolean) {
+    internal fun applyDisplays(player: Player, joining: Boolean) {
         val context = contexts.getContext(player)
-        if (context.awaitingPreferences) return
+        if (context.awaitingPreferences) {
+            if (!joining) context.enteredWorldWhileLoading = true
+            return
+        }
         context.setConfigPlayerList()
         if (welcomes == null) {
             splitWelcome(context, joining)
@@ -64,7 +67,9 @@ internal class ConfiguredDisplaysListener(
                 title.title,
                 title.subtitle,
                 timing,
-                delay = title.delayMilliseconds,
+                delay = title.delay,
+                exactTiming = false,
+                delivered = null,
                 format = titles.textFormat,
             )
         }

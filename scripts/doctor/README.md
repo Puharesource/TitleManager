@@ -77,6 +77,27 @@ the operator's EULA acceptance. Preserve run logs and report conditions, order,
 uncertainty and before/after results in PR Evidence. For non-runtime PRs
 explain the exemption and include the full check result.
 
+### Skyhaven in 3.0.0
+
+For the 3.0.0 branch against main `f1930c97`, run two alternating Standard
+pairs against main and two more against `f9612d121e8c83bc90319e91dcb33e13f8be23ef`,
+the last candidate before the compatibility work. Use the command with
+`--matched-control` and `--matched-standard` below, with that full SHA as the control.
+Keep the original main observations. Main shipped a different HUD with different
+client assertions. Only the Skyhaven pairs measure the compatibility change
+under identical conditions.
+
+Doctor requires those exact ancestors, independent candidate runs and the same
+host, server, probes and fixtures throughout. It checks each revision's generated
+files, scripts and launcher against Git before comparing Skyhaven with the
+unchanged Standard comparator. The CPU and memory checks still compare main
+and HEAD. Add `--matched-reports "$skyhaven_reports"` with six control runs as
+`target-1.json` through `target-6.json`, the same six candidate files and
+their shuffled order in `order.txt`. Doctor checks the Skyhaven configuration
+digest, requires identical candidate reports and runs the same comparator to
+enforce relative limits on the new defaults. Retain both tables and the full
+run order in PR Evidence.
+
 ### Standard across the #800 filename migration
 
 Use the ordinary command whenever the target and candidate have matching

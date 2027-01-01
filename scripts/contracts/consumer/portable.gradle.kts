@@ -8,20 +8,22 @@ tasks.register("verifyPortableDependencies") {
 
         "expressions" -> listOf("minecraft-expressions", "engine-placeholder", "engine-text")
 
-        "formatting", "platform" -> listOf("minecraft-$feature", "engine-text")
+        "platform" -> listOf("minecraft-platform", "minecraft-annotations", "engine-text")
+
+        "formatting" -> listOf("minecraft-$feature", "engine-text")
 
         "playback" -> listOf("engine-playback", "engine-animation", "engine-placeholder", "engine-text")
 
-        "conformance" -> listOf("platform-conformance", "minecraft-sidebar", "minecraft-platform", "engine-playback", "engine-placeholder", "engine-animation", "engine-text")
+        "conformance" -> listOf("platform-conformance", "minecraft-sidebar", "minecraft-platform", "minecraft-annotations", "engine-playback", "engine-placeholder", "engine-animation", "engine-text")
 
-        "authoring", "json" -> listOf(
-            "minecraft-authoring", "minecraft-time", "minecraft-expressions", "minecraft-formatting", "minecraft-sidebar", "minecraft-platform",
+        "authoring" -> listOf(
+            "minecraft-authoring", "minecraft-time", "minecraft-expressions", "minecraft-formatting", "minecraft-sidebar", "minecraft-platform", "minecraft-annotations",
             "engine-playback", "engine-placeholder", "engine-animation", "engine-text",
-        ) + if (feature == "json") listOf("minecraft-json") else emptyList()
+        )
 
         "time" -> listOf("minecraft-time")
 
-        "sidebar" -> listOf("minecraft-sidebar", "minecraft-platform", "engine-playback", "engine-placeholder", "engine-animation", "engine-text")
+        "sidebar" -> listOf("minecraft-sidebar", "minecraft-platform", "minecraft-annotations", "engine-playback", "engine-placeholder", "engine-animation", "engine-text")
 
         "presentation" -> listOf("engine-animation", "engine-color", "engine-text")
 

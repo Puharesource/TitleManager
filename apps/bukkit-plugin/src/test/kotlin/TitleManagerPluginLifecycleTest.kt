@@ -1,7 +1,6 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.api.CountdownMilestoneEvent
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -87,6 +86,31 @@ import dev.tarkan.titlemanager.time.units.seconds as elapsedSeconds
 
 class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport() {
     @Test
+    fun `API-only startup and reload leave missing examples absent until standard mode is selected`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val folder = plugin.dataFolder
+            plugin.updateClientFactory = { error("Disabled update client unavailable") }
+            val settings = folder.resolve("config.yml")
+            settings.writeText("schemaVersion: 1\nmode: api-only")
+            server.pluginManager.enablePlugin(plugin)
+            repeat(2) {
+                assertNotNull(TitleManagerServices.findFor(plugin))
+                assertEquals(listOf("config.yml"), folder.listFiles().orEmpty().filter { it.extension == "yml" }.map { it.name })
+                assertFalse(folder.resolve("animations").exists())
+                plugin.reload()
+            }
+            settings.writeText("schemaVersion: 1\nmode: standard")
+            plugin.reload()
+            assertTrue(folder.resolve("sidebar.yml").isFile)
+            assertTrue(folder.resolve("animations/left-to-right.txt").isFile)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
     fun `one configured display subscription handles a world change before and after reload`() {
         MockBukkit.mock()
         try {
@@ -97,7 +121,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertEquals(2, subscriptions())
             plugin.reload()
             assertEquals(2, subscriptions())
-            plugin.dataFolder.toPath().resolve("advanced.yml").writeText("usingConfig: false")
+            plugin.dataFolder.toPath().resolve("config.yml").writeText("schemaVersion: 1\nmode: api-only")
             plugin.reload()
             assertEquals(1, subscriptions())
         } finally {
@@ -135,7 +159,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = MockBukkit.load(FixedClockPlugin::class.java)
             val owner = MockBukkit.createMockPlugin("Quest")
-            val api = TitleManagerServices.require(owner)
+            val api = TitleManagerServices.requireFor(owner)
             val viewer = MockBukkit.createMockPlugin("Shop")
             val messages = mutableListOf<String>()
             val events = mutableListOf<CountdownMilestoneEvent>()
@@ -147,7 +171,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 viewer,
             )
 
-            val timer = api.createCountdown(owner, "gate", 12.elapsedSeconds)
+            val timer = api.countdowns.serverWide("gate", 12.elapsedSeconds)
             val warning = timer.onMilestone(10.elapsedSeconds) { messages += "ten ${it.missed}" }
             timer.onMilestone(5.elapsedSeconds) { messages += "five ${it.missed}" }
             timer.onComplete { messages += "complete" }
@@ -795,7 +819,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
     fun `existing advanced files remain intact and warn once for just the retired settings present`() {
         val packets = "preventDuplicatePackets: false"
         val threads = "threadPoolSize: 4"
-        for (settings in listOf(packets, threads, "$packets\n$threads")) {
+        val connection = "databaseConnectionString: secret"
+        for (settings in listOf(packets, threads, "$packets\n$threads", connection)) {
             val server = MockBukkit.mock()
             try {
                 val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
@@ -809,12 +834,14 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 }
 
                 server.pluginManager.enablePlugin(plugin)
-                assertNotNull(TitleManagerServices.get(plugin))
+                assertNotNull(TitleManagerServices.findFor(plugin))
                 val warning = warnings.single()
                 assertEquals(packets in settings, "preventDuplicatePackets" in warning)
                 assertEquals(threads in settings, "threadPoolSize" in warning)
+                assertEquals(connection in settings, "databaseConnectionString" in warning)
+                assertFalse("secret" in warning)
                 repeat(2) { plugin.reload() }
-                assertNotNull(TitleManagerServices.get(plugin))
+                assertNotNull(TitleManagerServices.findFor(plugin))
                 assertEquals(listOf(warning), warnings)
                 assertEquals(original, file.readText())
             } finally {
@@ -832,12 +859,49 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             assertTrue(plugin.isEnabled)
             assertNotNull(server.getPluginCommand("titlemanager"))
-            assertTrue(plugin.dataFolder.toPath().resolve("playerinfo.sqlite").toFile().isFile)
+            assertTrue(plugin.dataFolder.toPath().resolve("data/titlemanager.sqlite").toFile().isFile)
 
             server.executeConsole("titlemanager", "version").apply {
                 assertTrue(hasSucceeded())
                 assertTrue(sender.nextMessage()!!.contains("TitleManager"))
                 assertNull(sender.nextMessage())
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `a hundred default visits and confirmed Welcomes create no preference rows until the first change`() {
+        MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val storage = plugin.runtime.storage
+            val players = List(100) { UUID.randomUUID() }
+            val choice = SelectionHistory(SelectionStrategy.SEQUENTIAL, "start", "start", emptySet())
+            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("data/titlemanager.sqlite")}").use { db ->
+                fun preferenceCount() = db.createStatement().use { sql ->
+                    sql.executeQuery("SELECT count(*) FROM playerinfo").use {
+                        assertTrue(it.next())
+                        it.getInt(1)
+                    }
+                }
+                runBlocking {
+                    for (player in players) {
+                        assertTrue(storage.load(player).isSidebarEnabled)
+                        storage.setSidebarEnabled(player, true)
+                        storage.recordWelcome(player, "home", choice)
+                        storage.unload(player)
+                    }
+                    val player = players.first()
+                    storage.load(player)
+                    assertEquals(choice, storage.welcomeHistory(player, "home"))
+                    assertEquals(0, preferenceCount())
+                    storage.setBossBarEnabled(player, false)
+                    storage.unload(player)
+                    assertFalse(storage.load(player).isBossBarEnabled)
+                    assertEquals(1, preferenceCount())
+                }
             }
         } finally {
             MockBukkit.unmock()
@@ -853,7 +917,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val player = UUID.randomUUID()
             fun choice(id: String) = SelectionHistory(SelectionStrategy.SEQUENTIAL, id, id, emptySet())
             runBlocking { storage.load(player) }
-            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("playerinfo.sqlite")}").use { db ->
+            DriverManager.getConnection("jdbc:sqlite:${plugin.dataFolder.resolve("data/titlemanager.sqlite")}").use { db ->
                 db.createStatement().use { sql ->
                     // Count durable writes at the SQLite boundary while another writer holds the lock.
                     sql.execute("CREATE TABLE write_count (id INTEGER PRIMARY KEY)")
@@ -877,9 +941,100 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         }
     }
 
-    private fun TitleManagerPlugin.prepareSQLite(vararg statements: String) {
+    @Test
+    fun `diagnostics distinguish accepted changes from commits and remember failed preferences after a successful Welcome`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = UUID.randomUUID()
+            plugin.prepareSQLite(
+                "CREATE TRIGGER reject_save BEFORE INSERT ON playerinfo BEGIN SELECT RAISE(ABORT, 'disk error'); END",
+                path = "data/titlemanager.sqlite",
+            )
+            val storage = plugin.runtime.storage
+            runBlocking {
+                storage.load(player)
+                storage.setSidebarEnabled(player, false)
+                storage.recordWelcome(player, "home", SelectionHistory(SelectionStrategy.SEQUENTIAL, "b", "b", emptySet()))
+                storage.unload(player)
+                assertTrue(storage.load(player).isSidebarEnabled)
+                assertEquals("b", storage.welcomeHistory(player, "home")?.previousId)
+            }
+            server.executeConsole("titlemanager", "diagnostics").apply {
+                val status = generateSequence { sender.nextMessage() }.first { "SQLite=" in it }
+                assertTrue("SQLite=degraded" in status, status)
+                assertTrue("accepted=2" in status && "committed=1" in status && "failed=1" in status, status)
+                assertTrue("preferences" in status, status)
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `diagnostics identify failed Announcement and Countdown transactions across reload`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.mkdirs()
+            plugin.dataFolder.resolve("countdowns.yml").writeText("countdowns: {gate: {duration: 500t, persistent: true}}")
+            plugin.dataFolder.resolve("announcer.yml").writeText(
+                """
+                enabled: true
+                messages: {a: {chat: [Alpha]}, b: {chat: [Bravo]}}
+                schedules: {order: {interval: 1h, persistSelection: true, messages: [a, b]}}
+                """.trimIndent(),
+            )
+            server.pluginManager.enablePlugin(plugin)
+            server.addPlayer("Bob")
+            plugin.prepareSQLite(
+                "CREATE TRIGGER reject_timer BEFORE INSERT ON countdowns BEGIN SELECT RAISE(ABORT, 'disk error'); END",
+                "CREATE TRIGGER reject_history BEFORE INSERT ON announcements BEGIN SELECT RAISE(ABORT, 'disk error'); END",
+                path = "data/titlemanager.sqlite",
+            )
+            plugin.countdowns.global("gate")!!.start()
+            plugin.announcer.next("order")
+            plugin.reload()
+            assertEventually {
+                server.executeConsole("titlemanager", "diagnostics").apply {
+                    val status = generateSequence { sender.nextMessage() }.first { "SQLite=" in it }
+                    assertTrue("SQLite=degraded" in status && "Countdown" in status && "Announcement" in status, status)
+                }
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `a Welcome write ignored by SQLite is not counted as committed`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+            val player = UUID.randomUUID()
+            plugin.prepareSQLite(
+                "CREATE TRIGGER skip_save BEFORE INSERT ON welcome_history BEGIN SELECT RAISE(IGNORE); END",
+                path = "data/titlemanager.sqlite",
+            )
+            val storage = plugin.runtime.storage
+            runBlocking {
+                storage.load(player)
+                storage.recordWelcome(player, "home", SelectionHistory(SelectionStrategy.SEQUENTIAL, "b", "b", emptySet()))
+                storage.unload(player)
+                storage.load(player)
+            }
+            assertNull(storage.welcomeHistory(player, "home"))
+            val status = plugin.runtime.settings.diagnostics.snapshot().integrations.single { it.name == "SQLite" }
+            assertEquals("degraded", status.status)
+            assertTrue("accepted=1, committed=0, failed=1" in status.detail && "Welcome history" in status.detail, status.detail)
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    private fun TitleManagerPlugin.prepareSQLite(vararg statements: String, path: String = "playerinfo.sqlite") {
         Class.forName("org.sqlite.JDBC")
-        val database = dataFolder.toPath().resolve("playerinfo.sqlite")
+        val database = dataFolder.toPath().resolve(path)
         database.parent.createDirectories()
         DriverManager.getConnection("jdbc:sqlite:${database.toAbsolutePath()}").use { connection ->
             connection.createStatement().use { sql ->
@@ -910,6 +1065,8 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
                 "ALTER TABLE playerinfo ADD COLUMN is_background_actionbar_enabled INTEGER NOT NULL DEFAULT 1",
                 "ALTER TABLE playerinfo ADD COLUMN is_boss_bar_enabled INTEGER NOT NULL DEFAULT 1",
                 "UPDATE playerinfo SET is_sidebar_enabled = 1, is_player_list_enabled = 0, is_boss_bar_enabled = 0",
+                "CREATE TABLE welcome_history (uuid, context, strategy, previous_id, sequence_after_id, visited, draws, PRIMARY KEY (uuid, context))",
+                """INSERT INTO welcome_history VALUES ('$playerId', 'home', 'SHUFFLE', 'b', NULL, '["a","b"]', 4)""",
             )
 
             server.pluginManager.enablePlugin(plugin)
@@ -918,7 +1075,16 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(saved.isSidebarEnabled)
             assertFalse(saved.isPlayerListEnabled)
             assertFalse(saved.isBossBarEnabled)
-            assertTrue(runBlocking { storage.load(UUID.randomUUID()) }.isSidebarEnabled)
+            assertEquals(SelectionHistory(SelectionStrategy.SHUFFLE, "b", null, setOf("a", "b"), 4), storage.welcomeHistory(playerId, "home"))
+            val latest = SelectionHistory(SelectionStrategy.SEQUENTIAL, "new", "new", emptySet())
+            storage.recordWelcome(playerId, "home", latest)
+            runBlocking { storage.setBossBarEnabled(playerId, true) }
+            server.pluginManager.disablePlugin(plugin)
+            server.pluginManager.enablePlugin(plugin)
+            val reopened = plugin.runtime.storage
+            assertTrue(runBlocking { reopened.load(playerId) }.isBossBarEnabled)
+            assertEquals(latest, reopened.welcomeHistory(playerId, "home"))
+            assertTrue(runBlocking { reopened.load(UUID.randomUUID()) }.isSidebarEnabled)
         } finally {
             MockBukkit.unmock()
         }
@@ -948,17 +1114,20 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val playerId = UUID.randomUUID()
+            plugin.openPersistence().close()
             plugin.prepareLegacySQLite(playerId)
             plugin.prepareSQLite(
                 """
-                CREATE TRIGGER block_copy BEFORE UPDATE ON playerinfo
+                CREATE TRIGGER block_copy AFTER INSERT ON playerinfo
                 BEGIN SELECT RAISE(ABORT, 'copy interrupted'); END
                 """.trimIndent(),
+                path = "data/titlemanager.sqlite",
             )
 
             val failure = assertFailsWith<SQLException> { plugin.openPersistence().close() }
             assertTrue("copy interrupted" in failure.message.orEmpty())
-            plugin.prepareSQLite("DROP TRIGGER block_copy")
+            assertTrue(plugin.dataFolder.resolve("data/backups/playerinfo.sqlite").isFile)
+            plugin.prepareSQLite("DROP TRIGGER block_copy", path = "data/titlemanager.sqlite")
             server.pluginManager.enablePlugin(plugin)
             val storage = plugin.runtime.storage
             assertFalse(runBlocking { storage.load(playerId) }.isSidebarEnabled)
@@ -974,8 +1143,21 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val playerId = UUID.randomUUID()
             plugin.prepareLegacySQLite(playerId)
+            val source = plugin.dataFolder.resolve("playerinfo.sqlite")
+            val original = source.readBytes()
 
             server.pluginManager.enablePlugin(plugin)
+            assertContentEquals(original, source.readBytes())
+            val backup = plugin.dataFolder.resolve("data/backups/playerinfo.sqlite")
+            assertTrue(backup.isFile)
+            DriverManager.getConnection("jdbc:sqlite:$backup").use { db ->
+                db.createStatement().use { sql ->
+                    sql.executeQuery("SELECT scoreboard_toggled FROM playerinfo WHERE uuid = '$playerId'").use {
+                        assertTrue(it.next())
+                        assertFalse(it.getBoolean(1))
+                    }
+                }
+            }
             val player = CapturingPlayerMock(server, "Migrated", playerId)
             server.addPlayer(player)
             val playerStorage = plugin.runtime.storage
@@ -1078,7 +1260,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             assertNoActionBarWithin(player)
             assertNoPlayerListWithin(player)
             assertFalse(plugin.runtime.contexts.getContext(player).hasScoreboard())
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
         } finally {
             MockBukkit.unmock()
         }
@@ -1097,12 +1279,12 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
 
-            api.showTitle(player, "Reload Title", "Reload Subtitle", Timing.default)
-            api.sendActionbar(player, "Reload Actionbar")
-            api.setPlayerListHeaderAndFooter(player, "Reload Header", "Reload Footer")
-            api.setSidebar(player, "Reload Sidebar", listOf("Reload Line"))
+            api.titles.show(player, "Reload Title", "Reload Subtitle", Timing.default)
+            api.actionbars.send(player, "Reload Actionbar")
+            api.playerLists.show(player, "Reload Header", "Reload Footer")
+            api.sidebars.show(player, "Reload Sidebar", listOf("Reload Line"))
 
             assertEventually {
                 assertTrue(module.operations.contains("show-title"), "operations=${module.operations}")
@@ -1135,7 +1317,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             player.setOp(true)
             val originalPlayerStorage = plugin.runtime.storage
             val originalPlayerContextManager = plugin.runtime.contexts
-            val originalApi = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val originalApi = TitleManagerServices.requireFor(plugin)
 
             server.execute("titlemanager", player, "sidebar", "toggle").apply {
                 assertTrue(hasSucceeded())
@@ -1149,7 +1331,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             val reloadedPlayerStorage = plugin.runtime.storage
             val reloadedPlayerContextManager = plugin.runtime.contexts
-            val reloadedApi = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val reloadedApi = TitleManagerServices.requireFor(plugin)
 
             assertSame(originalPlayerStorage, reloadedPlayerStorage)
             assertSame(originalPlayerContextManager, reloadedPlayerContextManager)
@@ -1229,16 +1411,17 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val bungeeCordService = plugin.runtime.network.value
 
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("GetServers", "hub, lobby"))
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("GetServer", "lobby"))
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("PlayerCount", "hub", 3))
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("PlayerCount", "lobby", 2))
+            @Suppress("DEPRECATION")
+            fun reply(vararg values: Any) = server.messenger.dispatchIncomingMessage(player, "bungeecord:main", pluginMessage(*values))
+            reply("GetServers", "hub, lobby")
+            reply("GetServer", "lobby")
+            reply("PlayerCount", "hub", 3)
+            reply("PlayerCount", "lobby", 2)
             plugin.runtime.contexts.getContext(player).setConfigPlayerList()
 
             assertTrue(plugin.isEnabled)
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
             awaitNextPlayerList(player, expectedHeader = "lobby|lobby|5|5|2|5")
 
             server.executeConsole("titlemanager", "diagnostics").apply {
@@ -1268,7 +1451,7 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
 
             assertTrue(plugin.isEnabled)
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
-            assertTrue(dataFolder.resolve("advanced.yml").toFile().isFile)
+            assertTrue(dataFolder.resolve("welcome.yml").toFile().isFile)
             assertEquals(7, plugin.runtime.settings.advancedConfiguration.configVersion)
             assertEquals("da-DK", plugin.runtime.settings.placeholders.locale)
             assertEquals("\n\${shine:[0;2;0][&3;&b]Legacy Server}\n", plugin.runtime.settings.configuration.playerListConfiguration.header)
@@ -1278,8 +1461,9 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             val playerContext = plugin.runtime.contexts.getContext(player)
             assertEventually {
                 assertEquals("Legacy Board", playerContext.getScoreboardTitle())
-                assertEquals("§aLine 1", playerContext.getScoreboardValue(1))
-                assertEquals("§bLine 2", playerContext.getScoreboardValue(2))
+                // Runtime slots start at the bottom, while 2.3.6 configuration starts at the top.
+                assertEquals("§aLine 1", playerContext.getScoreboardValue(2))
+                assertEquals("§bLine 2", playerContext.getScoreboardValue(1))
             }
 
             val oldWorld = player.world

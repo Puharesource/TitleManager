@@ -18,6 +18,7 @@ abstract class TitleManagerSubCommand(
     val concurrencyType: ConcurrencyType = ConcurrencyType.UNDEFINED,
     val permission: String? = null,
     val playerOnly: Boolean = false,
+    val exampleArguments: String? = null,
 ) {
     open val acceptsDuration = false
 
@@ -66,5 +67,5 @@ abstract class TitleManagerSubCommand(
             .sorted()
     }
 
-    fun isVisibleTo(sender: CommandSender): Boolean = permission == null || sender.hasPermission(permission)
+    open fun isVisibleTo(sender: CommandSender): Boolean = (!playerOnly || sender is Player) && (permission == null || sender.hasPermission(permission))
 }

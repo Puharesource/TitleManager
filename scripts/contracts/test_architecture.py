@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from compatibility import copy_signatures
+from compatibility import copy_signatures, copy_sources
 
 CHECK = Path(__file__).with_name("architecture.py").resolve()
 
@@ -46,6 +46,29 @@ class SignatureArchiveTest(unittest.TestCase):
     def test_recording_requires_signatures(self):
         with self.assertRaisesRegex(ValueError, "No tracked API signatures"):
             copy_signatures(self.source, self.archive)
+
+
+class ConsumerArchiveTest(unittest.TestCase):
+    def test_original_browser_consumers_and_expected_frames_survive_an_upgrade(self):
+        with tempfile.TemporaryDirectory() as directory:
+            release = Path(directory) / "release"
+            release.mkdir()
+            for project in ("consumer", "embedded"):
+                (release / project).mkdir()
+            examples = (
+                "engine.mts",
+                "presentation.ts",
+                "presentation.txt",
+                "sidebar.ts",
+                "sidebar.txt",
+            )
+            for name in examples:
+                (release / name).write_text("original " + name)
+            archive = Path(directory) / "archive"
+            copy_sources(release, archive)
+            for name in examples:
+                (release / name).write_text("replacement")
+                self.assertEqual("original " + name, (archive / name).read_text())
 
 
 class ArchitectureTest(unittest.TestCase):
@@ -124,6 +147,58 @@ class ArchitectureTest(unittest.TestCase):
         self.rejected(
             "Internal type dev.tarkan.titlemanager.internal.Secret",
             "--module", ":engine:color", "--public", ":engine:color", "classes",
+        )
+
+    def test_experimental_type_in_stable_generic_bound(self):
+        for name, declaration in {
+            "ExperimentalTitleManagerApi": "@interface ExperimentalTitleManagerApi {}",
+            "Preview": "@ExperimentalTitleManagerApi interface Preview {}",
+            "Client": "interface Client<T extends Preview> {}",
+        }.items():
+            (self.root / f"{name}.java").write_text(
+                f"package dev.tarkan.titlemanager; public {declaration}"
+            )
+        subprocess.run(
+            [
+                "javac",
+                "-d",
+                "classes",
+                "ExperimentalTitleManagerApi.java",
+                "Preview.java",
+                "Client.java",
+            ],
+            cwd=self.root,
+            check=True,
+        )
+        self.rejected(
+            "Experimental type dev.tarkan.titlemanager.Preview in stable signature of dev.tarkan.titlemanager.Client",
+            "--module",
+            ":minecraft:platform",
+            "--public",
+            ":minecraft:platform",
+            "classes",
+        )
+
+    def test_type_missing_from_publications(self):
+        (self.root / "Missing.java").write_text(
+            "package dev.tarkan.titlemanager; public interface Missing {}"
+        )
+        (self.root / "Client.java").write_text(
+            "package dev.tarkan.titlemanager; public interface Client { Missing[] read(); }"
+        )
+        subprocess.run(
+            ["javac", "-d", "classes", "Missing.java", "Client.java"],
+            cwd=self.root,
+            check=True,
+        )
+        (self.root / "classes/dev/tarkan/titlemanager/Missing.class").unlink()
+        self.rejected(
+            "Unpublished type dev.tarkan.titlemanager.Missing in stable signature of dev.tarkan.titlemanager.Client",
+            "--module",
+            ":minecraft:platform",
+            "--public",
+            ":minecraft:platform",
+            "classes",
         )
 
     def test_public_library_must_not_depend_on_private_project(self):

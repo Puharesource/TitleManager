@@ -1,8 +1,9 @@
 package dev.tarkan.titlemanager.minecraft.authoring
 
 import dev.tarkan.titlemanager.minecraft.formatting.TextMode
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 
-private val splitFields = setOf("enabled", "delayMilliseconds", "title")
+private val splitFields = setOf("enabled", "delay", "delayMilliseconds", "title")
 private val rootFields = setOf("firstJoin", "textFormat", "worlds", "extensions")
 
 /** The older files have independent first-visit and world defaults, including an implicit Nether world. */
@@ -34,7 +35,8 @@ class SplitWelcomes<T> internal constructor(
 
 class SplitTitle internal constructor(fields: Map<String, SourceValue>) {
     val enabled = fields["enabled"]?.boolean() ?: true
-    val delayMilliseconds = fields["delayMilliseconds"]?.milliseconds("title") ?: 1000L
+    val delay = fields.durationSetting("delay", positive = false) { milliseconds("title") } ?: TitleManagerDuration.seconds(1)
+    val delayMilliseconds get() = delay.toElapsed(50).quantity
     val title = fields["title"]?.text() ?: "Welcome to My Server"
     val subtitle = fields["subtitle"]?.text() ?: "Hope you enjoy your stay"
     val fadeIn = fields["fadeIn"]?.legacyTicks() ?: 20
@@ -44,7 +46,8 @@ class SplitTitle internal constructor(fields: Map<String, SourceValue>) {
 
 class SplitActionbar internal constructor(fields: Map<String, SourceValue>) {
     val enabled = fields["enabled"]?.boolean() ?: true
-    val delayMilliseconds = fields["delayMilliseconds"]?.milliseconds("actionbar") ?: 1000L
+    val delay = fields.durationSetting("delay", positive = false) { milliseconds("actionbar") } ?: TitleManagerDuration.seconds(1)
+    val delayMilliseconds get() = delay.toElapsed(50).quantity
     val title = fields["title"]?.text() ?: "Welcome to My Server"
     val duration = fields["duration"]?.optional()?.duration()
     val durationSource = fields["duration"] as? SourceValue.Scalar
@@ -54,6 +57,17 @@ private fun SourceValue.milliseconds(part: String) = long().also {
     if (it < 0) fail("duration.invalid", "Welcome $part delay must not be negative", "Use milliseconds")
 }
 
-internal fun SourceValue.legacyTicks(name: String = "Title timing") = integer().also {
-    if (it < 0) fail("duration.invalid", "$name must not be negative", "Use a whole number of ticks")
+internal fun SourceValue.legacyTicks(name: String = "Title timing"): Int {
+    if (this is SourceValue.Scalar && value.toIntOrNull() != null) {
+        return integer().also {
+            if (it < 0) fail("duration.invalid", "$name must not be negative", "Use a whole number of ticks")
+        }
+    }
+    val phase = duration(positive = false)
+    val milliseconds = phase.clock == TitleManagerDuration.Clock.ELAPSED
+    val ticks = if (milliseconds) phase.quantity / 50 else phase.quantity
+    if ((milliseconds && phase.quantity % 50 != 0L) || ticks > UInt.MAX_VALUE.toLong() / 50) {
+        fail("duration.invalid", "$name must fit a whole number of client ticks", "Use 20t or 1s")
+    }
+    return ticks.toInt()
 }

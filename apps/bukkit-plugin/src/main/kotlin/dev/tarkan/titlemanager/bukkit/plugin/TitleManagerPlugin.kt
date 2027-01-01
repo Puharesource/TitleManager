@@ -2,24 +2,22 @@ package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
 import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
+import dev.tarkan.titlemanager.bukkit.announcer.AnnouncementHistoryStore
 import dev.tarkan.titlemanager.bukkit.announcer.AnnouncerService
 import dev.tarkan.titlemanager.bukkit.announcer.BukkitAnnouncementDisplays
 import dev.tarkan.titlemanager.bukkit.api.PlaceholderTransformationRegistry
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerProvider
+import dev.tarkan.titlemanager.bukkit.api.internal.install
 import dev.tarkan.titlemanager.bukkit.command.CountdownSubCommand
 import dev.tarkan.titlemanager.bukkit.command.SafeModeReloadResult
 import dev.tarkan.titlemanager.bukkit.command.SafeModeTitleManagerCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerCommand
+import dev.tarkan.titlemanager.bukkit.command.ToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.actionbar.ActionbarSubCommand
-import dev.tarkan.titlemanager.bukkit.command.actionbar.WelcomeActionbarToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.bossbar.BossBarSubCommand
 import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListSubCommand
-import dev.tarkan.titlemanager.bukkit.command.playerlist.PlayerListToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarSubCommand
-import dev.tarkan.titlemanager.bukkit.command.sidebar.SidebarToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.AnnounceSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.DiagnosticsSubCommand
 import dev.tarkan.titlemanager.bukkit.command.subcommands.ListAnimationsSubCommand
@@ -28,7 +26,6 @@ import dev.tarkan.titlemanager.bukkit.command.subcommands.VersionSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleBroadcastSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleMessageSubCommand
 import dev.tarkan.titlemanager.bukkit.command.title.TitleSubCommand
-import dev.tarkan.titlemanager.bukkit.command.title.WelcomeTitleToggleSubCommand
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationChanges
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
@@ -46,6 +43,7 @@ import dev.tarkan.titlemanager.bukkit.context.ServerTime
 import dev.tarkan.titlemanager.bukkit.context.SharedAnimationFrames
 import dev.tarkan.titlemanager.bukkit.context.StaticHudText
 import dev.tarkan.titlemanager.bukkit.countdown.CountdownService
+import dev.tarkan.titlemanager.bukkit.countdown.CountdownStore
 import dev.tarkan.titlemanager.bukkit.countdown.OwnedCountdowns
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeCapability
 import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeServerVersion
@@ -53,6 +51,7 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModule
 import dev.tarkan.titlemanager.bukkit.integration.BungeeCordService
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.integration.VaultIntegration
+import dev.tarkan.titlemanager.bukkit.integration.VaultSupport
 import dev.tarkan.titlemanager.bukkit.lifecycle.TitleManagerReloader
 import dev.tarkan.titlemanager.bukkit.listeners.BossBarFeatureListener
 import dev.tarkan.titlemanager.bukkit.listeners.ConfiguredDisplaysListener
@@ -65,13 +64,14 @@ import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilityRegist
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeDiagnosticsService
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
 import dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents
-import dev.tarkan.titlemanager.bukkit.service.DefaultTitleManagerApi
+import dev.tarkan.titlemanager.bukkit.service.InstalledDisplayRuntime
 import dev.tarkan.titlemanager.bukkit.storage.CachedPlayerStorage
 import dev.tarkan.titlemanager.bukkit.storage.PlayerStorage
+import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStore
 import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
-import dev.tarkan.titlemanager.bukkit.update.GitHubReleaseUpdateClient
+import dev.tarkan.titlemanager.bukkit.update.ReleaseIndexClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.minecraft.storage.PlayerPersistence
@@ -96,6 +96,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
@@ -107,6 +108,7 @@ interface HudObserver {
     fun lookup()
     fun pendingHandoffs(count: Int) {}
     fun sample() {}
+    fun playerSnapshot() {}
     fun countdownPulse() {}
     fun countdownWake() {}
     fun formatInput() {}
@@ -120,14 +122,12 @@ open class TitleManagerPlugin : JavaPlugin() {
         protected set
 
     internal var versionModuleSelectorFactory: () -> VersionModuleSelector = { VersionModuleSelector.fromServiceLoader() }
-    internal var updateClientFactory: () -> UpdateClient = { GitHubReleaseUpdateClient() }
+    internal var metricsFactory = { MetricsService(this, sharedMetricsConfiguration()) }
+    internal var updateClientFactory: () -> UpdateClient = { ReleaseIndexClient() }
 
-    companion object {
-        private const val VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy"
-        private const val VAULT_PERMISSION_CLASS = "net.milkbowl.vault.permission.Permission"
-    }
-
-    internal val ownedCountdowns by lazy { OwnedCountdowns(this, serverClock()) }
+    private val ownedTimers = lazy { OwnedCountdowns(this, serverClock()) }
+    internal val ownedCountdowns by ownedTimers
+    internal val activeOwnedCountdowns get() = ownedTimers.takeIf { it.isInitialized() }?.value
     val bossBars = BossBarActivations(this)
 
     private var active: InstalledRuntime? = null
@@ -143,14 +143,14 @@ open class TitleManagerPlugin : JavaPlugin() {
     ) {
         lateinit var settings: PlayerContext.Runtime
         val contexts = PlayerContextManager(this@TitleManagerPlugin)
-        val api = DefaultTitleManagerApi {
+        val displays = InstalledDisplayRuntime {
             check(active === this) { "TitleManager runtime is closed" }
             contexts
         }
         val scope = lazy { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
         val workers by scope
-        val updates by lazy { UpdateService(this@TitleManagerPlugin, settings.advancedConfiguration, workers, createUpdateClient()) }
-        val reporting = lazy { MetricsService(this@TitleManagerPlugin, settings.configuration) }
+        val updates = UpdateService(this@TitleManagerPlugin, scope, lazy(::createUpdateClient))
+        val reporting = lazy(metricsFactory)
         val metrics by reporting
         val external = lazy { createExternalPlaceholderIntegration() }
         val network = lazy { BungeeCordService(this@TitleManagerPlugin) }
@@ -178,7 +178,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private var bossBarListener: BossBarFeatureListener? = null
     private var configuredCountdowns: Lazy<CountdownService>? = null
     val countdowns: CountdownService get() = checkNotNull(configuredCountdowns) { "Configured Countdowns are disabled" }.value
-    private val activeCountdowns get() = configuredCountdowns?.takeIf { it.isInitialized() }?.value
+    internal val activeCountdowns get() = configuredCountdowns?.takeIf { it.isInitialized() }?.value
     private var actionbarScope: CoroutineScopeManager? = null
     internal val actionbarJobs: CoroutineScopeManager
         get() = actionbarScope ?: CoroutineScopeManager(this, createAsyncDispatcher(), coroutineExceptionHandler())
@@ -202,16 +202,19 @@ open class TitleManagerPlugin : JavaPlugin() {
         transformationRegistry()
     }
 
+    internal var saves = SaveDiagnostics()
+        private set
+
     override fun onEnable() {
+        saves = SaveDiagnostics()
         var adapter: RuntimeVersionModule? = null
         try {
             val registry = transformationRegistry()
             registry.activate()
             server.pluginManager.registerEvents(registry, this)
-            val configuration = ConfigurationManager(this, dataFolder.toPath())
             val selector = createVersionModuleSelector()
             adapter = selector.select(server, RuntimeServerVersion.from(server), paperComponents)
-            applyConfiguration(configuration, adapter)
+            applyConfiguration(ConfigurationManager(this, adapter), adapter)
         } catch (failure: Throwable) {
             if (active == null) runCatching { adapter?.close() }.onFailure(failure::addSuppressed)
             if (failure !is ConfigurationException) {
@@ -227,9 +230,10 @@ open class TitleManagerPlugin : JavaPlugin() {
         get() = pluginMetaVersion() ?: pluginDescriptionVersion()
 
     internal open fun openPersistence(): PlayerPersistence<PlayerInfo, SelectionHistory> {
-        val file = dataFolder.resolve("playerinfo.sqlite")
+        val folder = dataFolder
         val log = logger
-        return PlayerPersistence.owned({ SqlitePlayerStore(file, log) }) { error ->
+        val diagnostics = saves
+        return PlayerPersistence.owned({ SqlitePlayerStore(folder, log, diagnostics) }) { error ->
             log.warning("Cannot save player data: ${error.message}")
         }
     }
@@ -246,12 +250,11 @@ open class TitleManagerPlugin : JavaPlugin() {
         val runtimeCapabilityRegistry = RuntimeCapabilityRegistry(runtimeVersionModule)
         val runtimeCapabilities = runtimeCapabilityRegistry.normalRuntime(server)
         if (starting) configurationFailureRuntimeCapabilities = runtimeCapabilities
-        val isVaultEconomyAvailable = isServicePresent(VAULT_ECONOMY_CLASS)
-        val isVaultPermissionGroupsAvailable = hasVaultPermissionGroupSupport()
+        val vaultSupport = VaultSupport(server)
 
         val validator = RuntimeConfigurationValidator(
-            vaultEconomyAvailable = isVaultEconomyAvailable,
-            vaultPermissionGroupsAvailable = isVaultPermissionGroupsAvailable,
+            vaultEconomyAvailable = vaultSupport.hasEconomy,
+            vaultPermissionGroupsAvailable = vaultSupport.hasGroups,
         )
         validator.validate(configurationManager, runtimeCapabilities)
 
@@ -263,8 +266,8 @@ open class TitleManagerPlugin : JavaPlugin() {
             configurationManager,
             serverTime,
             { hudFormatting },
-            isVaultEconomyAvailable,
-            isVaultPermissionGroupsAvailable,
+            vaultSupport.hasEconomy,
+            vaultSupport.hasGroups,
             onWarning = logger::warning,
             bungee = lazy { runtime.network.value },
             vault = lazy { VaultIntegration(this, configurationManager.placeholderConfiguration) },
@@ -274,54 +277,57 @@ open class TitleManagerPlugin : JavaPlugin() {
         playback = playerAnimationParser(variables, animations, configurationManager.placeholderConfiguration)
 
         // Acquire resources only once the candidate has passed validation.
-        val services = active ?: InstalledRuntime(runtimeVersionModule, CachedPlayerStorage(openPersistence())).also { active = it }
+        val services = active ?: InstalledRuntime(runtimeVersionModule, CachedPlayerStorage(openPersistence(), saves)).also { active = it }
         val staticText = if (previous == null || changes.playerList || changes.sidebar) {
             lazy { StaticHudText(this, configurationManager) }
         } else {
             previous.staticText
         }
         val frames = if (previous == null || changes.rendering) lazy { SharedAnimationFrames(this, playback) } else previous.frames
-        services.settings = PlayerContext.Runtime(
-            services, configurationManager, serverTime, parser, variables, animations, playback, animationFiles, staticText, frames,
-            lazy {
-                RuntimeDiagnosticsService(
-                    this,
-                    configurationManager,
-                    animations,
-                    runtimeCapabilityRegistry,
-                    RuntimeAnimationDiagnostics(animationFiles.size),
-                    services.updates,
-                    services.metrics,
-                )
-            },
-        )
-        if (services.inputs.isInitialized()) services.inputs.value.configure(variables, advancedConfiguration, serverTime)
-        if (!starting && formatter.isInitialized()) hudFormatting.resetWarnings()
-        reportConfiguration(configurationManager, runtimeVersionModule.id)
-        configureIntegrations(configurationManager, changes)
-        configureDisplays(configurationManager, runtimeCapabilities, changes, clock, starting)
+        PendingStores().use { stores ->
+            stores.prepare(configurationManager, changes)
+            services.settings = PlayerContext.Runtime(
+                services, configurationManager, serverTime, parser, variables, animations, playback, animationFiles, staticText, frames,
+                lazy {
+                    RuntimeDiagnosticsService(
+                        this,
+                        configurationManager,
+                        animations,
+                        runtimeCapabilityRegistry,
+                        RuntimeAnimationDiagnostics(animationFiles.size),
+                        services.updates,
+                        services.metrics,
+                    )
+                },
+            )
+            if (services.inputs.isInitialized()) services.inputs.value.configure(variables, advancedConfiguration, serverTime)
+            if (!starting && formatter.isInitialized()) hudFormatting.resetWarnings()
+            reportConfiguration(configurationManager, runtimeVersionModule.id)
+            configureIntegrations(configurationManager, changes)
+            configureDisplays(configurationManager, runtimeCapabilities, changes, clock, starting, stores)
+        }
 
         val command = commands(configurationManager, animations)
         getCommand("titlemanager")?.setExecutor(command)
         getCommand("titlemanager")?.setTabCompleter(command)
-        if (starting) server.servicesManager.register(TitleManagerApi::class.java, services.api, this, ServicePriority.Normal)
-        if (installedServices == null) installedServices = TitleManagerProvider.install(this, services.api)
+        if (installedServices == null) installedServices = install(this, services.displays)
+        services.metrics.configure(configurationManager, validator, animationFiles)
         configurationFailure = null
         configurationFailureRuntimeCapabilities = null
     }
 
     private fun loadAnimations(configurationManager: ConfigurationManager, validator: RuntimeConfigurationValidator): Map<String, String> {
-        val animationsFolder = DefaultAnimationFiles.copyMissingTo(
-            dataFolder.toPath(),
-            ::getResource,
-            configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY,
-        )
-
-        val paths = animationsFolder
-            .listDirectoryEntries("*.txt")
-            .filter { !it.isDirectory() }
-
-        val animationFiles = configurationManager.sources.assets(paths)
+        val folder = dataFolder.toPath()
+        val legacy = configurationManager.advancedConfiguration.textFormat == TextFormat.LEGACY
+        val bundled = if (configurationManager.apiOnly) {
+            DefaultAnimationFiles.bundled(::getResource, legacy)
+        } else {
+            DefaultAnimationFiles.copyMissingTo(folder, ::getResource, legacy)
+            emptyMap()
+        }
+        val assets = folder.resolve(DefaultAnimationFiles.ANIMATIONS_DIRECTORY_NAME)
+        val paths = if (assets.isDirectory()) assets.listDirectoryEntries("*.txt").filter { !it.isDirectory() } else emptyList()
+        val animationFiles = configurationManager.sources.assets(paths, bundled)
         configurationManager.validateReferences(animationFiles, validator)
         configurationManager.validatePlayback(animationFiles)
         return animationFiles
@@ -335,23 +341,25 @@ open class TitleManagerPlugin : JavaPlugin() {
         val title = TitleMessageSubCommand(this, contexts)
         val bars = ActionbarBroadcastSubCommand(this, contexts, config.actionbarConfiguration)
         val bar = ActionbarMessageSubCommand(this, contexts, config.actionbarConfiguration)
+        val toggles = ToggleSubCommand(this, storage, contexts)
         return TitleManagerCommand(
             config.placeholderConfiguration,
-            TitleSubCommand(scopes, titles, title, WelcomeTitleToggleSubCommand(storage)),
+            toggles,
+            TitleSubCommand(scopes, titles, title, toggles.title),
             AnnounceSubCommand(scopes, config, announcer, ::commandSucceeded),
             ActionbarSubCommand(
                 scopes,
                 bars,
                 bar,
-                WelcomeActionbarToggleSubCommand(storage, contexts),
+                toggles.actionbar,
                 this,
                 contexts,
                 config.actionbarConfiguration,
             ),
-            BossBarSubCommand(this, scopes, storage, config.bossBarsConfiguration),
+            BossBarSubCommand(this, scopes, toggles.bossBar, config.bossBarsConfiguration),
             CountdownSubCommand(scopes, { configuredCountdowns?.value }, ::commandSucceeded),
-            SidebarSubCommand(scopes, SidebarToggleSubCommand(contexts, storage)),
-            PlayerListSubCommand(scopes, PlayerListToggleSubCommand(contexts, storage)),
+            SidebarSubCommand(scopes, toggles.sidebar),
+            PlayerListSubCommand(scopes, toggles.playerList),
             titles, title, bars, bar,
             ListAnimationsSubCommand(animations),
             DiagnosticsSubCommand(runtime.settings.diagnostics),
@@ -364,11 +372,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun reportConfiguration(configurationManager: ConfigurationManager, moduleId: String) {
         val advancedConfiguration = configurationManager.advancedConfiguration
         configurationManager.warnings.forEach(logger::warning)
+        configurationManager.retiredWarnings(warnedRetiredSettings).forEach(logger::warning)
         configurationManager.extensionDiagnostics.forEach { logger.warning("${it.location}: ${it.message}") }
-        val retired = configurationManager.retiredAdvancedSettings.filter(warnedRetiredSettings::add)
-        if (retired.isNotEmpty()) {
-            logger.warning("Ignoring retired settings in advanced.yml. You can remove ${retired.joinToString()}.")
-        }
         if (advancedConfiguration.debug) {
             logger.info(
                 "Debug mode enabled: runtimeModule=$moduleId, " +
@@ -387,8 +392,45 @@ open class TitleManagerPlugin : JavaPlugin() {
                 runtime.network.value.close()
             }
         }
-        if (changes.updates) runtime.updates.configure(advancedConfiguration)
-        runtime.metrics.configure(configurationManager)
+        if (changes.updates) {
+            runtime.updates.configure(configurationManager.updateTrack)
+            runtime.notifications?.close()
+            runtime.notifications = if (advancedConfiguration.checkForUpdates) UpdateNotificationListener(this, runtime.workers, runtime.updates) else null
+        }
+    }
+
+    /** Acquire imports before publishing settings. Each service takes ownership only on success. */
+    private inner class PendingStores : AutoCloseable {
+        private var history: AnnouncementHistoryStore? = null
+        private var timers: CountdownStore? = null
+
+        fun prepare(candidate: ConfigurationManager, changes: ConfigurationChanges) {
+            if (!candidate.advancedConfiguration.usingConfig) return
+            if (changes.announcements && activeAnnouncer?.hasStore != true) {
+                val schedules = candidate.announcements.schedules.filterValues { it.persistSelection }.keys
+                if (schedules.isNotEmpty()) {
+                    history = open("announcement-history.json") { AnnouncementHistoryStore(dataFolder, logger, schedules, saves) }
+                }
+            }
+            if (changes.countdowns && activeCountdowns?.hasStore != true &&
+                (candidate.countdownsConfiguration.definitions.values.any { it.persistent } || dataFolder.resolve("countdown-state.json").isFile)
+            ) {
+                timers = open("countdown-state.json") { CountdownStore(dataFolder.toPath(), logger, saves) }
+            }
+        }
+
+        private fun <T> open(source: String, load: () -> T): T = try {
+            load()
+        } catch (failure: Exception) {
+            throw ConfigurationException("Cannot load saved state. Check $source and data/titlemanager.sqlite.", failure)
+        }
+
+        fun takeHistory() = history.also { history = null }
+        fun takeTimers() = timers.also { timers = null }
+
+        override fun close() {
+            timers.use { history?.close() }
+        }
     }
 
     private fun configureDisplays(
@@ -397,6 +439,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         changes: ConfigurationChanges,
         clock: Clock,
         starting: Boolean,
+        stores: PendingStores,
     ) {
         val advancedConfiguration = configurationManager.advancedConfiguration
         val playerContextManager = runtime.contexts
@@ -411,21 +454,20 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (starting) {
             runtime.connections = PlayerContextListener(this, runtime.workers, playerContextManager, runtime.storage, runtime.inputs)
         }
-        if (changes.countdowns) configureTimers(configurationManager, clock)
+        if (changes.countdowns) configureTimers(configurationManager, clock, stores.takeTimers())
         val playerStorage = runtime.storage
         configureWelcomes(configurationManager, playerContextManager, playerStorage, changes.welcome)
         if (starting) {
             bossBarListener = BossBarFeatureListener(this, runtime.workers, playerContextManager, playerStorage)
-            runtime.notifications = UpdateNotificationListener(this, runtime.workers, runtime.updates)
         }
 
         if (changes.bossBars) configureBossBars(configurationManager, runtimeCapabilities, playerContextManager)
         for (player in server.onlinePlayers) {
             val context = playerContextManager.getContext(player)
-            if (starting) loadOnlinePlayer(context, changes) else reloadPlayer(context, changes)
+            if (starting) loadPreferences(context) { reloadPlayer(context, changes) } else reloadPlayer(context, changes)
         }
         if (advancedConfiguration.usingConfig) {
-            if (changes.announcements) announcer.start() else announcer.restartLegacy()
+            if (changes.announcements) announcer.start(stores.takeHistory()) else announcer.restartLegacy()
         }
     }
 
@@ -434,10 +476,18 @@ open class TitleManagerPlugin : JavaPlugin() {
         if (changes.bossBars && !context.awaitingPreferences) bossBars.join(context)
     }
 
-    private fun loadOnlinePlayer(context: PlayerContext, changes: ConfigurationChanges) {
+    internal fun loadJoiningPlayer(context: PlayerContext) {
+        loadPreferences(context) {
+            configuredDisplays?.applyDisplays(context.player, joining = !context.enteredWorldWhileLoading)
+            bossBars.join(context)
+        }
+    }
+
+    private fun loadPreferences(context: PlayerContext, ready: () -> Unit) {
         val services = runtime
         val player = context.player
         val id = player.uniqueId
+        context.enteredWorldWhileLoading = false
         context.awaitingPreferences = true
         // Enqueue the read before a quit can retire this visit. Only the storage worker touches the store.
         services.workers.scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -453,7 +503,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 }
                 context.awaitingPreferences = false
                 context.optionalBossBarsVisible = services.storage.get(id).isBossBarEnabled
-                reloadPlayer(context, changes)
+                ready()
             }
         }
     }
@@ -482,30 +532,30 @@ open class TitleManagerPlugin : JavaPlugin() {
         playerContextManager: PlayerContextManager,
     ) {
         val configuredBars = configurationManager.bossBarsConfiguration
-        val showBars = configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig &&
-            runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
-        if (configuredBars.enabled && configurationManager.advancedConfiguration.usingConfig && !showBars) {
+        val supported = runtimeCapabilities.isAvailable(RuntimeCapability.BOSS_BAR)
+        if (configuredBars.automatic && !supported) {
             logger.warning("boss-bars.yml: Skipping configured bars. ${runtimeCapabilities.status(RuntimeCapability.BOSS_BAR)?.render()}")
         }
-        bossBars.configure(configuredBars.takeIf { showBars }, playerContextManager, activeCountdowns)
+        bossBars.configure(configuredBars.takeIf { supported && it.acceptsRequests }, playerContextManager)
     }
 
-    private fun configureTimers(configurationManager: ConfigurationManager, clock: Clock) {
-        val timers = activeCountdowns
-        if (!configurationManager.advancedConfiguration.usingConfig) {
-            timers?.save()
-            timers?.close()
-            configuredCountdowns = null
-        } else {
-            timers?.detach()
-            fun startTimers() = CountdownService(this, configurationManager, announcer, clock, timers)
-            val definitions = configurationManager.countdownsConfiguration.definitions
-            val needed = definitions.isNotEmpty() || timers != null || dataFolder.resolve("countdown-state.json").isFile
-            configuredCountdowns = if (needed) lazyOf(startTimers()) else lazy(::startTimers)
+    private fun configureTimers(configurationManager: ConfigurationManager, clock: Clock, prepared: CountdownStore?) {
+        // A mode change retires configured timers only. Other plugins own independent timelines.
+        val current = activeCountdowns
+        val timers = current?.takeIf { configurationManager.requestsEnabled && it.apiOnly == configurationManager.apiOnly }
+        if (timers == null) current?.use { it.save() }
+        configuredCountdowns = null
+        if (!configurationManager.requestsEnabled) return
+
+        timers?.detach(configurationManager.countdownsConfiguration)
+        val definitions = configurationManager.countdownsConfiguration.definitions
+        fun startTimers() = CountdownService(this, configurationManager, announcer, clock, timers, prepared).also { service ->
             if (definitions.values.any { it.scope == CountdownScope.PLAYER }) {
-                server.pluginManager.registerEvents(countdowns, this)
+                server.pluginManager.registerEvents(service, this)
             }
         }
+        val automatic = !configurationManager.apiOnly && (definitions.isNotEmpty() || dataFolder.resolve("countdown-state.json").isFile)
+        configuredCountdowns = if (automatic || timers != null) lazyOf(startTimers()) else lazy(::startTimers)
     }
 
     private fun enterSafeMode(exception: ConfigurationException) {
@@ -542,7 +592,7 @@ open class TitleManagerPlugin : JavaPlugin() {
                 installedServices?.close()
                 installedServices = null
                 bossBars.shutdown()
-                ownedCountdowns.shutdown()
+                activeOwnedCountdowns?.shutdown()
             } finally {
                 stopRuntime()
             }
@@ -562,7 +612,6 @@ open class TitleManagerPlugin : JavaPlugin() {
             services.storage.use {
                 services.scope.takeIf { it.isInitialized() }?.value.use {
                     AutoCloseable(services.adapter::close).use {
-                        server.servicesManager.unregister(TitleManagerApi::class.java, services.api)
                         closeRuntimeResources()
                     }
                 }
@@ -575,7 +624,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     fun reload() {
         val services = active
         if (services != null) {
-            applyConfiguration(ConfigurationManager(this, dataFolder.toPath()), services.adapter)
+            applyConfiguration(ConfigurationManager(this, services.adapter), services.adapter)
         } else {
             stopRuntime()
             onEnable()
@@ -608,6 +657,8 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     protected open fun serverClock(): Clock = Clock.systemDefaultZone()
 
+    protected open fun sharedMetricsConfiguration() = dataFolder.toPath().resolveSibling("bStats/config.yml")
+
     protected open fun createUpdateClient(): UpdateClient = updateClientFactory()
 
     protected open fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this)
@@ -616,13 +667,14 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     protected open fun createAsyncDispatcher(): CoroutineDispatcher {
         val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 2)
+        val threadNumber = AtomicInteger()
         return ThreadPoolExecutor(
             workers,
             workers,
             30,
             TimeUnit.SECONDS,
             ArrayBlockingQueue(4096),
-            Thread.ofPlatform().daemon().name("TitleManager HUD ", 1).factory(),
+            { task -> Thread(task, "TitleManager HUD ${threadNumber.incrementAndGet()}").apply { isDaemon = true } },
         ) { turn, pool ->
             // Rejection cancels a coroutine. While live, run the turn without
             // waiting for capacity, including when a worker submits child work.
@@ -641,28 +693,8 @@ open class TitleManagerPlugin : JavaPlugin() {
     @Suppress("DEPRECATION")
     private fun pluginDescriptionVersion(): String = description.version
 
-    @Suppress("UNCHECKED_CAST")
-    private fun isServicePresent(className: String): Boolean = try {
-        val serviceClass = Class.forName(className, false, javaClass.classLoader) as Class<Any>
-        server.servicesManager.getRegistration(serviceClass) != null
-    } catch (_: ClassNotFoundException) {
-        false
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun hasVaultPermissionGroupSupport(): Boolean {
-        return try {
-            val serviceClass = Class.forName(VAULT_PERMISSION_CLASS, false, javaClass.classLoader) as Class<Any>
-            val provider = server.servicesManager.getRegistration(serviceClass)?.provider ?: return false
-            provider.javaClass.getMethod("hasGroupSupport").invoke(provider) == true
-        } catch (_: ClassNotFoundException) {
-            false
-        } catch (_: ReflectiveOperationException) {
-            false
-        }
-    }
-
     private fun closeRuntimeResources() {
+        runtime.updates.configure(null)
         activeAnnouncer?.close()
         activeAnnouncer = null
         runtime.connections?.close()
@@ -680,6 +712,6 @@ open class TitleManagerPlugin : JavaPlugin() {
         actionbarScope?.close()
         actionbarScope = null
         if (runtime.inputs.isInitialized()) runtime.inputs.value.close()
-        if (runtime.reporting.isInitialized()) runtime.metrics.metrics?.shutdown()
+        if (runtime.reporting.isInitialized()) runtime.metrics.close()
     }
 }

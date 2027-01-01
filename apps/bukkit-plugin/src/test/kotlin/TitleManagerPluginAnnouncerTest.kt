@@ -1,6 +1,5 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListConfiguration
@@ -66,6 +65,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport() {
 
@@ -116,7 +116,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
         val server = MockBukkit.mock()
 
         try {
-            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPluginLifecycleTest.FixedClockPlugin::class.java, emptyArray()) as TitleManagerPluginLifecycleTest.FixedClockPlugin
             val dataFolder = plugin.dataFolder.toPath()
             dataFolder.resolve("config.yml").writeText(LEGACY_CONFIG_WITH_ANNOUNCER)
 
@@ -125,11 +125,12 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             assertTrue(plugin.isEnabled)
             assertTrue(dataFolder.resolve("config.yml.legacy-backup").toFile().isFile)
             assertTrue(dataFolder.resolve("announcements.yml").toFile().isFile)
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
             assertTrue(plugin.runtime.settings.configuration.announcerConfiguration.enabled)
 
             val player = CapturingPlayerMock(server, "Announced")
             server.addPlayer(player)
+            plugin.elapsedTimeSource += 1.seconds
             performMockBukkitTicks(20)
 
             awaitNextTitle(player, expectedTitle = "Legacy title", expectedSubtitle = "Legacy subtitle")
@@ -237,7 +238,7 @@ class TitleManagerPluginAnnouncerTest : TitleManagerPluginMockBukkitTestSupport(
             server.pluginManager.enablePlugin(plugin)
 
             assertTrue(plugin.isEnabled)
-            assertNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            assertNotNull(TitleManagerServices.findFor(plugin))
 
             val player = CapturingPlayerMock(server, "Reloaded")
             server.addPlayer(player)

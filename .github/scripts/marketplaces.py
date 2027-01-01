@@ -51,21 +51,88 @@ def minecraft_range(properties):
     return bounds.groups()
 
 
-def supported(properties, guide):
+def compatibility(properties, guide):
     # The generated server selector table enumerates real patches, including older
     # versions with partial HUD support. Bound it by the release tag on retries.
     lower, upper = minecraft_range(properties)
-    table = guide.split("## Minecraft compatibility\n", 1)[1]
-    rows = table.split("| Server versions |", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
-    versions = {v for row in rows for v in row.split("|")[1].strip().split(", ")}
+    table = guide.partition("## Minecraft compatibility\n")[2]
+    rows = table.partition("| Server versions |")[2].split("\n\n", 1)[0].splitlines()
+    require(rows, "Missing server selector results.")
+    # Older release tags have no support column. Preserve their original version lists.
+    classified = rows[0].endswith(" Support |")
     require(
-        {lower, upper} <= versions,
+        classified or rows[0].strip() == "Player list | Actionbar | Colour |",
+        "Unknown server selector table.",
+    )
+    versions = {}
+    for row in rows[2:]:
+        cells = row.strip("| ").split(" | ")
+        level = cells[-1] if classified else None
+        if classified:
+            require(
+                level in ("Full", "Partial", "Unsupported"), "Unknown support level."
+            )
+        for version in cells[0].split(", "):
+            require(
+                version not in versions, f"Duplicate selector result for {version}."
+            )
+            versions[version] = level
+    require(
+        {lower, upper} <= versions.keys(),
         "Compatibility table does not cover the release range.",
     )
-    return [
-        v
+    return {
+        v: versions[v]
         for v in sorted(versions, key=version_key)
         if version_key(lower) <= version_key(v) <= version_key(upper)
+    }
+
+
+def server_evidence(properties):
+    # Historical tags predate packaged verification. Preserve their original metadata.
+    return re.search(r"^titleManagerServerEvidence=(.+)$", properties, re.MULTILINE)
+
+
+def verified_builds(properties, guide, read):
+    source = server_evidence(properties)
+    if not source:
+        return {}
+    levels = compatibility(properties, guide)
+    verified = {"Spigot": {}, "Paper": {}}
+    seen = set()
+    for row in json.loads(read(source[1]))["servers"]:
+        if row["result"] != "delivered":
+            continue
+        family, runtime, version = row["server"], row["java"], row["version"]
+        key = family, runtime, version
+        require(
+            family in verified and key not in seen and levels.get(version) in ("Full", "Partial"),
+            f"Invalid server verification: {key}",
+        )
+        seen.add(key)
+        group = runtime, row.get("launch", "")
+        verified[family].setdefault(group, []).append(version)
+    for family, groups in verified.items():
+        require(groups, f"No verified {family} builds.")
+        for (runtime, launch), versions in groups.items():
+            line = f"Verified {family} builds on Java {runtime} for Minecraft {', '.join(versions)}."
+            if launch:
+                line += " " + launch
+            require(line in guide.splitlines(), f"Stale {family} verification.")
+    return verified
+
+
+def supported(properties, guide, read=None):
+    # Flat catalogs cannot express per-host versions or nonstandard launch steps.
+    verified = verified_builds(properties, guide, read)
+    if verified:
+        versions = {v for (_, launch), rows in verified["Paper"].items() if not launch for v in rows}
+        require(versions, "No verified Paper builds with standard startup.")
+        return sorted(versions, key=version_key)
+    return [
+        v
+        for v, level in compatibility(properties, guide).items()
+        if level != "Unsupported"
     ]
 
 
@@ -78,6 +145,7 @@ class Release:
     jar: bytes
     versions: list[str]
     snapshot_version: str = ""
+    platforms: tuple[str, ...] = PLATFORMS
 
     @property
     def version(self):
@@ -139,8 +207,9 @@ def read_release(tag, preview=False, allow_snapshot=False):
         notes,
         digest,
         jar,
-        supported(properties, read(GUIDE)),
+        supported(properties, read(GUIDE), read),
         version if snapshot else "",
+        ("Paper",) if server_evidence(properties) else PLATFORMS,
     )
 
 
@@ -238,7 +307,7 @@ def metadata(site, project, release, catalog):
                     "version_type": release.channel,
                     "changelog": release.notes,
                     "game_versions": versions,
-                    "loaders": [platform.lower() for platform in PLATFORMS],
+                    "loaders": [platform.lower() for platform in release.platforms],
                     "dependencies": [],
                     "featured": False,
                     "file_parts": ["file"],

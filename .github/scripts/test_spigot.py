@@ -66,11 +66,16 @@ class SpigotTest(unittest.TestCase):
         self.downloads.update(
             {
                 base + listings.SOURCE: (
-                    "Tagged copy\n\n" + listings.local(listings.SOURCE)
+                    "Tagged copy\n\n" + listings.local(listings.SOURCE).replace("{{verified}}", "")
                 ).encode(),
                 base
                 + "gradle.properties": b"titleManagerSupportedMinecraftVersions=1.8-1.20.4\n",
                 base + "apps/bukkit-plugin/build.gradle.kts": b"jvmToolchain(21)",
+                base + str(listings.GUIDE): (
+                    b"## Minecraft compatibility\nTarget Minecraft 1.8 through 1.20.4 on Java 21 or later.\n\n"
+                    b"| Server versions | Support |\n| --- | --- |\n"
+                    b"| 1.8 | Partial |\n| 1.20.4 | Full |\n"
+                ),
                 base + "LICENSE.md": b"Apache License Version 2.0, January 2004",
             }
         )
@@ -116,6 +121,7 @@ class SpigotTest(unittest.TestCase):
         self.assertIn("Tagged copy", files["description.txt"])
         self.assertIn("1.8 through 1.20.4", files["description.txt"])
         self.assertIn("Java 21 or later", files["description.txt"])
+        self.assertIn("1 full and 1 partial", files["description.txt"])
         self.assertIn("titlemanager.1049/", files["checklist.txt"])
         self.assertIn(self.digest, files["checklist.txt"])
         self.assertIn("[B]Fixed[/B]", files["update-body.txt"])

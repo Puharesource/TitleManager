@@ -11,7 +11,7 @@ import kotlin.test.assertFailsWith
 class DisplaySessionTest {
     @Test
     fun `the first join Actionbar waits one second and overlaps the welcome Title`() {
-        val trace = withViewerFiles(mapOf("advanced.yml" to "usingConfig: true\n")) { folder ->
+        val trace = withScenarioFiles(mapOf("advanced.yml" to "usingConfig: true\n")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = false)
                 advanceTo(19)
@@ -33,7 +33,7 @@ class DisplaySessionTest {
             "welcome-title.yml" to "firstJoin:\n  title: '\${greet}'\n  delayMilliseconds: 1000\n",
             "animations/greet.txt" to "[0;2;0]First\n[0;2;0]Second\n",
         )
-        withViewerFiles(inputs) { folder ->
+        withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 advanceTo(19)
@@ -52,12 +52,12 @@ class DisplaySessionTest {
             scenario(version, adapter = adapter) {
                 val alice = join("Alice")
                 val bob = join("Bob")
-                val obsolete = api.setPlayerListHeaderAndFooter(alice, "Pending", "Pending")
+                val obsolete = api.playerLists.show(alice, "Pending", "Pending")
                 advanceTo(0) // The send is queued for the next Bukkit tick.
-                val first = api.setPlayerListHeaderAndFooter(alice, "A", "B")
-                api.setPlayerListHeaderAndFooter(bob, "A", "B")
+                val first = api.playerLists.show(alice, "A", "B")
+                api.playerLists.show(bob, "A", "B")
                 advanceTo(1)
-                val latest = api.setPlayerListHeaderAndFooter(alice, "A", "B")
+                val latest = api.playerLists.show(alice, "A", "B")
                 obsolete.close()
                 first.close()
                 advanceTo(2)
@@ -78,10 +78,10 @@ class DisplaySessionTest {
             scenario(version, adapter = adapter) {
                 val alice = join("Alice")
                 val timing = Timing(100u, 100u, 100u)
-                val previous = api.showTitle(alice, "Quest", "Active", timing)
+                val previous = api.titles.show(alice, "Quest", "Active", timing)
                 advanceTo(6)
                 assertEquals(0.5, client("Alice").opacity)
-                val latest = api.showTitle(alice, "Quest", "Active", timing)
+                val latest = api.titles.show(alice, "Quest", "Active", timing)
                 previous.close()
                 advanceTo(8)
                 assertEquals(0.5, client("Alice").opacity)
@@ -103,7 +103,7 @@ class DisplaySessionTest {
     fun `both reload outcomes preserve the Actionbar and replacement retires the old handle`() {
         scenario("1.20.4") {
             val alice = join("Alice")
-            val old = api.sendActionbar(alice, "Ready")
+            val old = api.actionbars.send(alice, "Ready")
             advanceTo(1)
             assertFailsWith<IllegalStateException> {
                 reload(mapOf("advanced.yml" to "unknown: true\n"))
@@ -114,11 +114,11 @@ class DisplaySessionTest {
             reload(mapOf("advanced.yml" to "usingConfig: false\n"))
             assertEquals("Ready", client("Alice").actionbar)
             assertEquals(1, packets("Alice").size)
-            val latest = api.sendActionbar(alice, "Ready")
+            val latest = api.actionbars.send(alice, "Ready")
             advanceTo(4)
             old.close()
             assertEquals("Ready", client("Alice").actionbar)
-            api.clearActionbar(alice)
+            latest.close()
             latest.close()
             assertEquals(null, client("Alice").actionbar)
             assertEquals(listOf(1L, 4L, 4L), packets("Alice").map { it.tick })
@@ -132,7 +132,7 @@ class DisplaySessionTest {
             "animations/rotatingrows.txt" to "[0;2;0]First\n[0;2;0]Second\n",
             "scoreboard.yml" to "title: '%{world}'\ncontent: '\${rotatingrows}'\n",
         )
-        val trace = withViewerFiles(inputs) { folder ->
+        val trace = withScenarioFiles(inputs) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 join("Bob")
@@ -147,11 +147,11 @@ class DisplaySessionTest {
                 assertEquals(null, client("Alice").sidebar)
                 command("tm sidebar toggle", alice)
                 advanceTo(17)
-                val stale = api.setSidebar(alice, "Again", listOf("Row"))
+                val stale = api.sidebars.show(alice, "Again", listOf("Row"))
                 advanceTo(18)
                 disconnect("Alice")
                 val back = join("Alice")
-                api.setSidebar(back, "Again", listOf("Row"))
+                api.sidebars.show(back, "Again", listOf("Row"))
                 advanceTo(20)
                 stale.close()
                 assertEquals("Again", client("Alice").sidebar!!.title)
@@ -170,7 +170,7 @@ class DisplaySessionTest {
             assertEquals(TitlePacket.Times(1, 2, 3), decoded("Alice").first())
             disconnect("Alice")
             val fresh = join("Alice")
-            val session = api.showTitle(fresh, "Next", "Now")
+            val session = api.titles.show(fresh, "Next", "Now")
             advanceTo(4)
             session.close()
             assertEquals(TitlePacket.Times(10, 70, 20), decoded("Alice").takeLast(3).first())
@@ -181,7 +181,7 @@ class DisplaySessionTest {
     fun `a subtitle command supersedes the old combined Title handle`() {
         scenario("1.20.4") {
             val alice = join("Alice")
-            val previous = api.showTitle(alice, "First", "Before")
+            val previous = api.titles.show(alice, "First", "Before")
             advanceTo(1)
             command("tm msg Alice <nl>After")
             advanceTo(4)

@@ -22,17 +22,19 @@ The packaged comparison produced byte-for-byte identical files and backups in al
 
 The time ranges overlap. The probe consistently recorded fewer allocated bytes for both operations.
 
-## Reproduce the comparison
+## Current checks
 
-Use JDK 25 and Python 3. Build the baseline in a separate checkout with `./gradlew preparePluginReleaseJar` and save its release JAR as `/tmp/titlemanager-before.jar`. From the candidate checkout run
+- [Portable YAML tests](../minecraft/yaml/src/commonTest/kotlin/dev/tarkan/titlemanager/minecraft/yaml) cover shared parsing and Diagnostics. [YamlCompatibilityTest](../apps/bukkit-plugin/src/test/kotlin/YamlCompatibilityTest.kt) preserves scalar spelling, defaults, field paths and 2.x backups through reload.
+- [ValidatorCliTest](../apps/bukkit-plugin/src/test/kotlin/ValidatorCliTest.kt) checks the packaged parser, rejects extra YAML engines and verifies that unknown settings, malformed sequences and duplicate keys leave the source directory untouched. It also checks fresh defaults, Sidebar preview, comments, blank rows and apply with a backup.
+- [HudDesignerSidebarTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerSidebarTest.kt) checks per-world replacements and inherited values. [HudDesignerMigrationTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerMigrationTest.kt) converts 200 Announcements, checks the backup and reloads every schedule and title.
 
 ```sh
-./gradlew check :minecraft:yaml:allTests :minecraft:yaml:checkKotlinAbi \
-    :apps:bukkit-plugin:generateHudConfigurationGuide :apps:bukkit-plugin:bundleConfigurationSchemas \
-    preparePluginReleaseJar
-python3 scripts/yaml/compare.py /tmp/titlemanager-before.jar build/release-assets/TitleManager-3.0.0-SNAPSHOT.jar
+./gradlew :minecraft:yaml:jvmTest :apps:bukkit-plugin:test --tests YamlCompatibilityTest \
+    --tests ValidatorCliTest --tests HudDesignerSidebarTest --tests HudDesignerMigrationTest
 ```
 
-The [comparison](../scripts/yaml/compare.py) verifies the engine classes in the candidate and compares selected validation errors. It runs the [Java probe](../scripts/yaml/Probe.java) against each standalone JAR and compares the resulting directories byte for byte. Fixtures cover fresh installs, legacy migration, Sidebar preview and application, per-world overrides, comments, blank rows, backups and conversion of 200 announcements.
+## Historical comparison
+
+Use the [original instructions and probe at `dd0c07c9`](https://github.com/Puharesource/TitleManager/blob/dd0c07c9f42139b473416f5df6735474a2f51cbb/docs/yaml-evaluation.md#reproduce-the-comparison) with [baseline `6f2f28e2`](https://github.com/Puharesource/TitleManager/commit/6f2f28e206bc7b3dced5a9c90789958830a379ba). The [comparison programs](https://github.com/Puharesource/TitleManager/tree/dd0c07c9f42139b473416f5df6735474a2f51cbb/scripts/yaml) checked engine classes, validation errors and byte-for-byte equality of the resulting directories. Those revisions predate versioned global configuration and the corrected 2.x Sidebar import.
 
 Each of four pairs alternates which revision runs first. Each JVM warms up ten times and records 21 samples. The probe measures elapsed time and bytes allocated on the calling thread for a directory load and an offline Sidebar preview. Preview includes temporary directory I/O. These measurements do not establish retained heap, live tick cost or server performance. Follow the [runtime comparison requirements](agents/performance.md) before opening a PR.

@@ -1,33 +1,33 @@
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "Welcome to My Server"
 subtitle: "Hope you enjoy your stay"
-fadeIn: 20
-stay: 40
-fadeOut: 20
+fadeIn: 20t
+stay: 40t
+fadeOut: 20t
 firstJoin:
   enabled: true
-  delayMilliseconds: 1000
+  delay: 1s
   title: "Welcome to My Server"
   subtitle: "Hope you enjoy your stay"
-  fadeIn: 20
-  stay: 40
-  fadeOut: 20
+  fadeIn: 20t
+  stay: 40t
+  fadeOut: 20t
 worlds:
   "world_nether":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "${shine:[0;2;0][&4;&c]Welcome to My Server}"
     subtitle: "<red>Hope you enjoy your stay</red>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t
 
   "world_the_end":
     enabled: true
-    delayMilliseconds: 1000
+    delay: 1s
     title: "<dark_purple>Welcome to the End!</dark_purple>"
     subtitle: "<light_purple>Hope you enjoy your stay</light_purple>"
-    fadeIn: 20
-    stay: 40
-    fadeOut: 20
+    fadeIn: 20t
+    stay: 40t
+    fadeOut: 20t

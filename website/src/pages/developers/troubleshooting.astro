@@ -25,11 +25,11 @@ import Disclosure from "../../components/Disclosure.astro"
         under Gradle’s <code>pluginManagement</code> won’t resolve a library dependency.
       </p>
       <p>
-        Reload the build in your IDE. The import for <code>TitleManagerApi</code> should resolve. If
+        Reload the build in your IDE. The import for <code>TitleManager</code> should resolve. If
         the compiler reports missing Bukkit types, check your Bukkit or Paper dependency too.
       </p>
     </Disclosure>
-    <Disclosure title="TitleManager API is not registered">
+    <Disclosure title="TitleManager services are not registered">
       <p>
         Check the <code>plugin.yml</code> inside your built JAR. A required integration needs
         TitleManager under <code>depend</code>. Move the{" "}
@@ -38,7 +38,7 @@ import Disclosure from "../../components/Disclosure.astro"
       <p>
         Restart the server. TitleManager should enable before your plugin. If the dependency is{" "}
         <a href="/developers/optional/">optional</a>, handle a missing service instead of calling{" "}
-        <code>require</code>.
+        <code>requireFor</code>.
       </p>
     </Disclosure>
     <Disclosure title="No message after gaining XP">

@@ -75,6 +75,7 @@ class ValidationReport internal constructor(
     var announcementConversion: AnnouncementConversion? = null,
     var welcomeConversion: WelcomeConversion? = null,
     var textConversion: TextConversion? = null,
+    var placeholderConversion: TextConversion? = null,
 )
 
 private fun ValidationReport.record(finding: Diagnostic, display: String = finding.message) {
@@ -112,6 +113,7 @@ fun convertTextOffline(candidate: Path, evidence: Map<String, String> = emptyMap
 
 internal enum class Conversion(val option: String) {
     TEXT("text-format"),
+    PLACEHOLDERS("placeholders"),
     WELCOME("welcome"),
     SIDEBAR("sidebar-rows"),
     ANNOUNCEMENTS("announcements"),
@@ -152,7 +154,7 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
     val cleanup = Thread { copy.toFile().deleteRecursively() }
     Runtime.getRuntime().addShutdownHook(cleanup)
     try {
-        for (name in ConfigurationFiles.acceptedNames + ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME) {
+        for (name in ConfigurationFiles.acceptedNames) {
             val file = candidate.resolve(name)
             if (file.notExists(NOFOLLOW_LINKS)) continue
             copyInput(file, copy)
@@ -169,9 +171,10 @@ private fun validateCopy(candidate: Path, report: ValidationReport, conversions:
         val staged = StagedConfiguration(copy, resources, report, conversions)
         val config = staged.config
         config.warnings.forEach(report::warning)
+        config.retiredWarnings().forEach(report::warning)
         config.extensionDiagnostics.forEach { report.record(it, "${it.location}: ${it.message}") }
         // The plugin only checks for script files. Never copy or open their contents.
-        rejectLegacyScriptsDirectory(candidate)
+        legacyScriptWarning(candidate)?.let(report::warning)
         report.checkPlatform(config)
         report.checkRuntime(config, copy, resources)
         if (report.errors.isEmpty()) staged.finish(candidate, apply)
@@ -197,13 +200,23 @@ private class StagedConfiguration(
         copy.listDirectoryEntries("*.yml")
             .filter { !it.isEmptyConfiguration() }.map { it.name }.toSet()
     }
+    private val assets = if (Conversion.PLACEHOLDERS in conversions) {
+        val folder = copy.resolve(DefaultAnimationFiles.ANIMATIONS_DIRECTORY_NAME)
+        if (folder.isDirectory()) folder.listDirectoryEntries("*.txt").map { "animations/${it.name}" } else emptyList()
+    } else {
+        emptyList()
+    }
     private val split = if (Conversion.WELCOME in conversions && welcomeFile !in supplied) splitWelcomeSources(copy) else null
     var config = ConfigurationManager(resources, copy)
         private set
     private val boardFile = config.sidebarFile
     private val newsFile = config.announcementsFile
-    private val inputs = if (Conversion.TEXT in conversions) config.featureFormats().keys else setOf(boardFile, newsFile)
-    private val originals = inputs.intersect(supplied).associateWith { copy.resolve(it).readText() }
+    private val inputs = when {
+        Conversion.PLACEHOLDERS in conversions -> config.featureFormats().keys + config.placeholderFile + ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME
+        Conversion.TEXT in conversions -> config.featureFormats().keys
+        else -> setOf(boardFile, newsFile)
+    }
+    private val originals = (inputs.intersect(supplied) + assets).associateWith { copy.resolve(it).readText() }
     private val structural = mutableMapOf<String, String>()
     private val sidebar = if (Conversion.SIDEBAR in conversions) {
         originals[boardFile]?.let { convertSidebar(it, config.scoreboardConfiguration, boardFile) }
@@ -213,6 +226,7 @@ private class StagedConfiguration(
     private val text: Map<String, String>
 
     init {
+        if (Conversion.PLACEHOLDERS in conversions) structural.putAll(convertPlaceholders(originals, config.placeholderFile))
         if (sidebar != null) structural[boardFile] = sidebar.proposed
         if (split != null) {
             structural[welcomeFile] = convertWelcome(config, split)
@@ -253,23 +267,26 @@ private class StagedConfiguration(
     fun finish(candidate: Path, apply: Boolean) {
         // Stages can touch the same file. Only install its final, validated contents.
         val changes = structural + text
-        if (apply) {
-            for ((name, value) in changes) {
-                if (name == welcomeFile && split != null) {
-                    writeWelcome(candidate, split, value)
-                } else {
-                    try {
-                        candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = name == boardFile || name == newsFile || name == welcomeFile)
-                    } catch (failure: Exception) {
-                        throw ConfigurationLoadException(name, failure)
-                    }
+        if (apply) install(candidate, changes)
+        if (split != null) report.welcomeConversion = WelcomeConversion(changes.getValue(welcomeFile), apply)
+        if (sidebar != null) report.sidebarConversion = sidebar.copy(proposed = changes.getValue(boardFile), applied = apply)
+        if (Conversion.PLACEHOLDERS in conversions && changes.isNotEmpty()) report.placeholderConversion = TextConversion(changes, apply)
+        if (Conversion.ANNOUNCEMENTS in conversions && newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply, newsFile)
+        if (text.isNotEmpty()) report.textConversion = TextConversion(text, apply)
+    }
+
+    private fun install(candidate: Path, changes: Map<String, String>) {
+        for ((name, value) in changes) {
+            if (name == welcomeFile && split != null) {
+                writeWelcome(candidate, split, value)
+            } else {
+                try {
+                    candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = true)
+                } catch (failure: Exception) {
+                    throw ConfigurationLoadException(name, failure)
                 }
             }
         }
-        if (split != null) report.welcomeConversion = WelcomeConversion(changes.getValue(welcomeFile), apply)
-        if (sidebar != null) report.sidebarConversion = sidebar.copy(proposed = changes.getValue(boardFile), applied = apply)
-        if (newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply, newsFile)
-        if (text.isNotEmpty()) report.textConversion = TextConversion(text, apply)
     }
 }
 
@@ -287,26 +304,30 @@ private fun ValidationReport.checkPlatform(config: ConfigurationManager) {
             platform("shadow", SupportLevel.UNKNOWN, "Check the adapter for shadow support on each display and verify server and client versions are 1.21.4 or newer.")
         }
     }
+    checkBossBars(config, version)
     if (config.advancedConfiguration.usingConfig) {
-        if (config.bossBarsConfiguration.enabled) {
-            if (version == "1.8" || version.startsWith("1.8.")) {
-                val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
-                    " Other enabled displays in welcome.yml remain available."
-                } else {
-                    ""
-                }
-                val reason = "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome"
-                config.bossBarsConfiguration.design.delivery(Support(SupportLevel.UNAVAILABLE, reason))?.let { record(it) }
-            } else {
-                val support = Support(SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.")
-                config.bossBarsConfiguration.design.delivery(support)?.let { record(it) }
-            }
-        }
         when {
             version == UNKNOWN -> platform("rgb", SupportLevel.UNKNOWN, "Confirm the Server version and its RGB color support.")
             usesLegacyColors(version) -> platform("rgb", SupportLevel.DEGRADED, "Minecraft $version lacks RGB colors. TitleManager maps RGB text and gradients to the nearest legacy colors.")
         }
     }
+}
+
+private fun ValidationReport.checkBossBars(config: ConfigurationManager, version: String) {
+    val bars = config.bossBarsConfiguration
+    if (!bars.acceptsRequests) return
+    if (!bars.automatic && config.allBossBarDisplays.none { it.bar.enabled && it.bar.type != BossBarType.PERSISTENT }) return
+    val support = if (version == "1.8" || version.startsWith("1.8.")) {
+        val welcome = if (config.welcomes?.enabledMessages.orEmpty().any { it.bossBar != null }) {
+            " Other enabled displays in welcome.yml remain available."
+        } else {
+            ""
+        }
+        Support(SupportLevel.UNAVAILABLE, "boss-bars.yml: Minecraft $version skips Boss bars. Native Boss bars require Minecraft 1.9+.$welcome")
+    } else {
+        Support(SupportLevel.UNKNOWN, "boss-bars.yml: Check for boss-bar=available in /tm diagnostics.")
+    }
+    bars.design.delivery(support)?.let { record(it) }
 }
 
 private fun ValidationReport.checkRuntime(config: ConfigurationManager, copy: Path, resources: ConfigurationResourceProvider) {
@@ -343,7 +364,7 @@ private fun ValidationReport.validateAnimations(
 ) {
     val design = DesignValidator().providers { validator.inspectPlaceholders(config, it) }
     for (file in files) design.animation("animations/${file.name}", file.readText())
-    val active = if (config.advancedConfiguration.usingConfig) validator.configuredTextValues(config) else emptyList()
+    val active = validator.configuredTextValues(config)
     val findings = design.expressions(active.map { it.source() })
     for (finding in findings) {
         val location = finding.location
@@ -390,7 +411,7 @@ private fun ValidationReport.checkGraphics(config: ConfigurationManager, version
         val slot = if (icon.head == null) "sprite" else "head"
         val path = if (image is InlineObject.NamedIcon) "$field (icons.yml: icons.${image.name}.$slot)" else field
         val names = mutableSetOf<String>()
-        val source = fixedIdentifier(icon.sprite ?: requireNotNull(icon.head), aliases, names)
+        val source = fixedIdentifier(icon.sprite ?: requireNotNull(icon.head), aliases, names, config.placeholderFile)
         val invalid = source != null && when {
             icon.head != null -> !validHeadSource(source)
             else -> !validSpriteKey(source)
@@ -442,6 +463,7 @@ private fun fixedIdentifier(
     template: String,
     aliases: Map<String, Map.Entry<String, String>>,
     sources: MutableSet<String>,
+    aliasFile: String,
 ): String? {
     if ('%' !in template) return template
     return buildString {
@@ -453,7 +475,7 @@ private fun fixedIdentifier(
                     if (part.data != null) return null
                     val alias = aliases[part.id.lowercase()] ?: return null
                     if (alias.value.any { it in "%§<&" }) return null
-                    sources += "placeholder.yml: aliases.${alias.key}"
+                    sources += "$aliasFile: aliases.${alias.key}"
                     append(alias.value)
                 }
 

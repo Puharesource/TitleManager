@@ -7,13 +7,15 @@ import dev.tarkan.titlemanager.bukkit.configuration.BossBarsConfigurationFile
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationFiles
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
 import dev.tarkan.titlemanager.bukkit.configuration.CountdownFile
+import dev.tarkan.titlemanager.bukkit.configuration.GlobalConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.GradientsConfiguration
-import dev.tarkan.titlemanager.bukkit.configuration.HooksConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.IconsConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.MAX_SCOREBOARD_LINES
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.PlayerListFile
+import dev.tarkan.titlemanager.bukkit.configuration.ReusablePlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.ScoreboardFile
+import dev.tarkan.titlemanager.bukkit.configuration.ShadowSettings
 import dev.tarkan.titlemanager.bukkit.configuration.SidebarRow
 import dev.tarkan.titlemanager.bukkit.configuration.StylesConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TimeUnit
@@ -45,15 +47,19 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Use these split files under `plugins/TitleManager/`. Each YAML block is the shipped file.")
     appendLine("Keep existing filenames when editing an installation. Fresh installs use the first name in each pair.")
     for ((current, historical) in ConfigurationFiles.historicalNames) {
+        if (current !in configurationModels) continue
         appendLine("- `$current` or `$historical`")
     }
     appendLine()
     appendLine("Use just one populated file per pair. If both contain settings, validation reports both names.")
     appendLine("If neither contains settings, TitleManager checks for 2.x migration before creating defaults.")
-    appendLine("Renaming alone preserves row order, timing and integration settings.")
+    appendLine("Renaming alone preserves row order and timing.")
     appendLine()
     appendLine("A star represents a map key such as a world name. Int and Long are whole numbers.")
-    appendLine("Fresh installs use `textFormat: minimessage` in `advanced.yml`. Omit the key on upgrades to keep `legacy`.")
+    appendLine("Fresh installs use `schemaVersion: 1` in `config.yml`. The older `configVersion` records release metadata.")
+    appendLine("An unmarked `config.yml` is a 2.x migration source. Back up the folder before conversion.")
+    appendLine("Set `formatting.textFormat` in `config.yml`. The default is `minimessage`. An older `advanced.yml` defaults to `legacy`.")
+    appendLine("Keep aliases, named formats and refresh overrides in `placeholders.yml`. Older `placeholder.yml` also accepts global date and number settings.")
     appendLine("Override `textFormat` in an individual feature file. Use `mixed` while moving from ampersand codes to paired tags.")
     appendLine("For example, write `title: '<gold><bold>Welcome</bold> %{player}!</gold>'`. Keep animation arguments unchanged.")
     appendLine()
@@ -73,6 +79,10 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Compare Alice and Bob before and after conversion. At tick 22, each sees their name in white and a gold exclamation mark on the Actionbar.")
     val files = ConfigurationFiles
     val resources = ConfigurationResourceProvider { ConfigurationFiles::class.java.classLoader.getResourceAsStream(it) }
+    section(files.GLOBAL_FILE_NAME, resources)
+    section(files.PLACEHOLDERS_FILE_NAME, resources)
+    appendLine()
+    appendLine("Older installations can keep the following split settings. Keep global options in one place.")
     section(files.ADVANCED_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use `<font:minecraft:uniform>Online</font>` or a pack font such as `<font:myserver:heading>Online</font>` without registration.")
@@ -90,7 +100,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("Try a pulsing Sidebar with [settings](../examples/shadows/advanced.yml), [styles](../examples/shadows/styles.yml),")
     appendLine("[rows](../examples/shadows/sidebar.yml) and two files under `animations/`, [warning](../examples/shadows/animations/warning.txt)")
-    appendLine("and [recipient](../examples/shadows/animations/recipient.txt). Import the ZIP as Fresh in the Viewer.")
+    appendLine("and [recipient](../examples/shadows/animations/recipient.txt). Use these files as the Scenario design directory.")
     appendLine("On 1.21.4 the red shadows pulse every ten ticks while the gradient and dot stay fixed. At tick 44 the")
     appendLine("warning and name lose their shadows. At tick 54 the warning inherits black and the name returns to the client default.")
     appendLine("Replay on 1.21.3 to check the text and colours. Overrides need a compatible adapter and server and client versions")
@@ -111,7 +121,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("### Named styles")
     appendLine()
-    appendLine("Optionally add `styles.yml` beside `advanced.yml`. In MiniMessage or mixed mode use the same style in several displays.")
+    appendLine("New standard installations include `styles.yml` and `icons.yml`. In MiniMessage or mixed mode use the same style in several displays.")
     appendLine("For example, set `title: '<style:heading>Online</style>'` in sidebar.yml and `header: '<style:heading>Hi <green>%{name}</green>!</style>'` in player-list.yml.")
     appendLine("Change the heading color and run `/tm reload` to update both displays. Legacy fields stay unchanged.")
     appendLine("Use case-sensitive names with letters, digits, dots, underscores or hyphens. Omitted properties inherit.")
@@ -123,16 +133,43 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("  heading: {color: '#FFD700', bold: true, font: myserver:heading}")
     appendLine("  server-logo: {font: myserver:logo, fallback: {font: minecraft:default, text: My Server}}")
     appendLine("```")
+    appendLine()
+    appendLine("### HUD timing")
+    appendLine()
+    appendLine("Set `refreshIntervals` in `placeholders.yml` with quoted keys like `%{papi:luckperms_prefix}`, `%{balance}` or `%{group}` before transformations.")
+    appendLine("Use `5s` for elapsed time or `100t` for ticks. Keep legacy `refreshIntervalsMilliseconds` in milliseconds and use one map per file.")
+    appendLine("Review `--placeholders=preview` before using `--placeholders=apply` to back up and convert raw requests and old overrides.")
+    appendLine("Use `updateInterval: 50ms` for the Player list, Sidebar, Actionbar and Boss bars. Omit `updateIntervalMilliseconds` in the same layout.")
+    appendLine("Split Welcomes accept `delay: 1.5s` or `delayMilliseconds: 1500`. Use one spelling per root, first join or world.")
+    appendLine("Bare whole numbers on the new keys count server ticks. At 10 TPS, `delay: 20` takes two seconds. Use `delay: 1s` for elapsed time.")
+    appendLine("Title phases count client ticks. Use `fadeIn: 20t`, `stay: 40t` and `fadeOut: 20t`. Keep file and inline animation markers like `[20]` unchanged.")
     section(files.PLAYER_LIST_CONFIGURATION_FILE_NAME, resources)
     appendLine()
-    appendLine("Player list worlds replace the full layout. Set both fields and the interval in each world. Use `worlds: {}` for the same list everywhere.")
-    appendLine("For example, `worlds: {shop: {header: 'Shop', footer: '%{online}', updateIntervalMilliseconds: 100}}` selects a 100 ms interval.")
+    appendLine("### Override a Player list header")
+    appendLine()
+    appendLine("With `schemaVersion: 1` in `config.yml`, the shop keeps the main footer and interval. The arena clears its footer.")
+    appendLine("The quiet world hides both fields. Omit `worlds` to use the main settings everywhere, including the Nether.")
+    appendLine()
+    appendLine("```yaml")
+    appendLine("header: Lobby")
+    appendLine("footer: Info")
+    appendLine("updateInterval: 500ms")
+    appendLine("worlds:")
+    appendLine("  shop: {header: Shop}")
+    appendLine("  arena: {footer: ''}")
+    appendLine("  quiet: {enabled: false}")
+    appendLine("```")
+    appendLine()
+    appendLine("In older installations each world replaces the whole list. Omitting `worlds` adds a Nether layout. Use `worlds: {}` to remove it.")
+    appendLine("Before switching to versioned global settings, record each world's effective header, footer, enabled state and interval explicitly.")
+    appendLine("Include the Nether if used. Check the same worlds after restart.")
+    appendLine()
     appendLine("Missing animations in enabled Player lists and Actionbars or named Actionbar messages block activation. Restore the named file and reload.")
     section(files.PLACEHOLDER_CONFIGURATION_FILE_NAME, resources)
     section(files.WELCOME_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("A fresh installation generates `welcome.yml`. Existing split Welcomes stay active until a non-empty `welcome.yml` takes precedence.")
-    appendLine("Preview an explicit conversion with `--welcome=preview` and compare the visits in the Viewer before `--welcome=apply`.")
+    appendLine("Preview an explicit conversion with `--welcome=preview` and compare simulated visits before `--welcome=apply`.")
     appendLine("Both split and unified Welcomes wait for the configured delay before starting animations and native Actionbars.")
     appendLine("A static Title with zero fades loses the split renderer's extra 20 ticks of stay. Check its end time too.")
     appendLine("Use `actionbarTextFormat` to keep a different text format for the inline Actionbar.")
@@ -145,7 +182,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("and trigger a warning. Set `avoidRepeats: false` for proportional draws. One eligible ID can always repeat.")
     appendLine()
     appendLine("For the variants example include [Boss bars](../examples/welcome/variants/boss-bars.yml) alongside `welcome.yml`.")
-    appendLine("A first visit shows the introduction after 1s. Minecraft 1.8 skips the Boss bar. In the Viewer force `greeting`")
+    appendLine("A first visit shows the introduction after 1s. Minecraft 1.8 skips the Boss bar. Set `welcomeVariant` to `greeting` in the Scenario")
     appendLine("for the returning player to check the Title at 1s and the Actionbar from 5s to 10s. Clear the ID and replay")
     appendLine("with a fixed seed to compare all visits. An unavailable override suppresses the greeting for that context.")
     appendLine("Disconnecting, changing worlds or reloading cancels pending parts. Only the first delivery advances history,")
@@ -158,7 +195,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     section(files.WELCOME_TITLE_CONFIGURATION_FILE_NAME, resources)
     section(files.ACTIONBAR_CONFIGURATION_FILE_NAME, resources)
     appendLine()
-    appendLine("The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval in milliseconds.")
+    appendLine("The Background Actionbar is off by default. Worlds inherit enabled, text and the positive update interval.")
     appendLine("Worlds also inherit `animationMode: loop`. Set `animationMode: hold` to keep the last frame and refresh its placeholders.")
     appendLine("A hidden background advances without sending frames. It returns with the current frame and fresh values.")
     appendLine("Set enabled to true in just one world to show it there. Commands, Welcomes and API sends work independently.")
@@ -170,17 +207,20 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine()
     appendLine("Try the [background and reward](../examples/actionbar/actionbar.yml) with its [animation](../examples/actionbar/animations/status.txt),")
     appendLine("[delayed Welcome](../examples/actionbar/welcome-actionbar.yml) and [schedule](../examples/actionbar/announcements.yml).")
-    appendLine("In the Viewer, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.")
-    appendLine("Try **Environment → Suspend Actionbar output**. Deadlines still advance while output is suspended.")
+    appendLine("In the Scenario, set Bob’s ping to 33 at tick 30. At tick 46 the reward switches directly to `world · 33 ms`.")
+    appendLine("Set `actionbarSuspended` to true on a player step. Deadlines still advance while output is suspended.")
     section(files.BOSS_BARS_CONFIGURATION_FILE_NAME, resources)
     appendLine()
-    appendLine("Boss bars start disabled. Set `enabled: true` to show enabled persistent definitions on join and reload.")
+    appendLine("Set `enabled: true` in `boss-bars.yml` to start persistent bars and follow Countdowns automatically in standard mode.")
+    appendLine("With `schemaVersion: 1` in `config.yml`, commands, integrations, Welcomes and Announcements can request timed or controlled bars even with automatic bars off.")
+    appendLine("For example, use `/tm bb show Alice double-xp`. The bar's own switch, player preferences and server support still apply.")
+    appendLine("Before migration, keep `usingConfig: true` in `advanced.yml` and `enabled: true` in `boss-bars.yml` for named requests.")
     appendLine("Start the animated capacity meter with `/tm bb bc -bar=server-capacity` and the ten-minute event with `/tm bb bc -bar=double-xp`.")
     appendLine("Use `/tm bb remove server-capacity` to end the meter. Verify live counts in game after offline validation.")
-    appendLine("For a Viewer replay, zip the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),")
+    appendLine("For a Replay, combine the [settings](../examples/boss-bars/advanced.yml), [bars](../examples/boss-bars/boss-bars.yml),")
     appendLine("[schedule](../examples/boss-bars/announcements.yml) and [Welcome](../examples/boss-bars/welcome-title.yml).")
-    appendLine("Import as Fresh on 1.20.4. At tick 22 Race has 75% left. Choose **Environment → Show plugin Boss bar**.")
-    appendLine("Quest stays at 50% when Race and fog disappear at tick 82. The Viewer indicates active music without playing audio.")
+    appendLine("On 1.20.4, Race has 75% left at tick 22. Set `pluginBossBar` to true on a player step.")
+    appendLine("Quest stays at 50% when Race and fog disappear at tick 82. Check sound effects in game.")
     appendLine("Use `type: persistent` (default), plain or formatted text and a percentage from 0 to 100. Only timed bars take a positive duration.")
     appendLine("By default, timed and controlled bars wait for activation. Use `type: timed` with `duration: 10m` and `progress: remaining` for a draining bar.")
     appendLine("Use `20t` for server ticks or `1s` for elapsed time. Omit duration for `type: controlled` to keep the bar until stopped.")
@@ -206,7 +246,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Timed and persistent commands loop by default. Add `-animationMode=hold` to keep the final frame.")
     appendLine("Keep legacy units. `delayMilliseconds: 20` means 20 milliseconds. Legacy Announcer `interval: 1` schedules 20 server ticks, even at 10 TPS.")
     appendLine("Set `duration` separately at the root, under `firstJoin` or in a world. Omit it for native expiry.")
-    appendLine("With `delayMilliseconds: 2000` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.")
+    appendLine("With `delay: 2s` and `duration: 5s`, the current Actionbar stays visible for two seconds before the five-second Welcome. The current background then returns.")
     appendLine("Players can toggle Welcomes with `/tm actionbar toggle welcome` or `/tm actionbar toggle` and the background with `/tm actionbar toggle persistent`.")
     section(files.SCOREBOARD_CONFIGURATION_FILE_NAME, resources)
     appendLine()
@@ -216,6 +256,7 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Write `rows` top first. A string is shorthand for `text`.")
     appendLine("`showScores` — $sidebarScoreHelp")
     appendLine("Set `showScore` on a row to override `showScores`. Worlds inherit settings and replace whole row lists.")
+    appendLine("For example, `rows: [Top, '', Bottom]` reserves a blank line. Use `rows: []` to clear the list in one world.")
     appendLine("Legacy `content` starts at the bottom and replaces the whole layout per world.")
     appendLine("Omitting `worlds` keeps the legacy Nether override for `content` only.")
     appendLine("Applying a conversion saves the original as `sidebar.yml.backup` or `scoreboard.yml.backup`, adding a number if needed.")
@@ -229,6 +270,8 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Keep `dispatch:map` and its comments intact. Only its provider knows how to interpret the marker.")
     appendLine("Removing `animations/route.txt` causes an `animation.missing` error because a Sidebar row uses it.")
     section(files.GRADIENTS_CONFIGURATION_FILE_NAME, resources)
+    section(files.STYLES_CONFIGURATION_FILE_NAME, resources)
+    section(files.ICONS_CONFIGURATION_FILE_NAME, resources)
     section(files.ANNOUNCER_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Enable `schedules` with top-level `enabled: true` for automatic Titles, Actionbars and Boss bars. Disable individual schedules with `enabled: false`.")
@@ -243,14 +286,14 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Inline and named Actionbars accept the same lifetime, expiration and animation settings. Replacing an Actionbar leaves the Title running.")
     appendLine("Inherit `defaults`, then the message, then local overrides. Use `20t` or `1s` for durations. Bare numbers count ticks in the new fields.")
     appendLine("Use a short Actionbar string or `{text: Hi, delay: 2s, duration: 5s}`.")
-    appendLine("Enable Boss bars in `boss-bars.yml`. Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.")
+    appendLine("Use `bossBar: double-xp`, `bossBar: {text: Hi, duration: 5s}` or `bossBar: {reference: double-xp, duration: 30s}`.")
     appendLine("Override `text`, `color`, `style`, `progress` and `duration` locally. Omit duration for a controlled bar. A bar with `follow: true` requires an active Countdown and cannot have a duration.")
     appendLine("Global bars include late arrivals at current progress. Scoped sends keep their original audience. Minecraft 1.8 skips the bar and keeps supported displays.")
     appendLine("The validator also checks Countdown milestone, completion and cancellation messages. Private previews show Titles, subtitles, Actionbars and Boss bars with their configured delays.")
     appendLine("Reload keeps the next activation and applies new text then. A changed interval starts over. A new schedule uses its initial delay.")
     appendLine("Removing a schedule drops pending sends and lets visible displays finish. Legacy rotations restart at the first pair after a full interval.")
     appendLine()
-    appendLine("Replay Quest in the Viewer with the [schedule](../examples/announcements/announcements.yml),")
+    appendLine("Replay Quest with the [schedule](../examples/announcements/announcements.yml),")
     appendLine("[personal Countdown](../examples/announcements/countdowns.yml), [background](../examples/announcements/actionbar.yml),")
     appendLine("[Boss bar](../examples/announcements/boss-bars.yml) and [settings](../examples/announcements/advanced.yml).")
     appendLine("Include the disabled [Welcome Title](../examples/announcements/welcome-title.yml), [Welcome Actionbar](../examples/announcements/welcome-actionbar.yml),")
@@ -266,7 +309,6 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Use `--announcements=apply` after review. The original stays beside the selected file with a `.backup` suffix, then `.backup-1` and so on.")
     appendLine("At 10 TPS the legacy minute takes 120 seconds. The converted interval takes 60 seconds, subject to the next update.")
     fallback(serializer<AnnouncerEntryConfiguration>(), "For each legacy announcement, omitted keys use these values.")
-    section(files.HOOKS_CONFIGURATION_FILE_NAME, resources)
     section(files.COUNTDOWNS_CONFIGURATION_FILE_NAME, resources)
     appendLine()
     appendLine("Use one positive `duration` or one `deadline` per Countdown. Bare durations count server ticks.")
@@ -286,18 +328,20 @@ fun hudConfigurationGuide(version: String): String = buildString {
     appendLine("Use `format: mm:ss` (default), `compact`, `verbose` or a duration pattern. Inactive text defaults to empty and completed text to formatted zero.")
     appendLine()
     appendLine("Try the [Countdown definitions](../examples/countdowns/countdowns.yml) with the [Player list](../examples/countdowns/player-list.yml).")
-    appendLine("At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the Viewer dates before deployment.")
+    appendLine("At 10 TPS the event and doors finish after ten seconds. Each player's round takes twenty seconds online. Replace the simulation dates before deployment.")
     appendLine("Try [two Countdowns](../examples/linked-clocks/countdowns.yml) and [linked Boss bars](../examples/linked-clocks/boss-bars.yml) at 10 TPS.")
     appendLine("At tick 20 the elapsed bar shows 2s and 50%, while the tick bar shows 3s and 75%. They disappear at ticks 40 and 80 respectively.")
     appendLine("Use `%{countdown:event}` for remaining time. After the name, add `:remaining`, `:elapsed`, `:seconds`, `:percentage`, `:state` or a pattern as in `%{countdown:event:HH:mm:ss}`.")
     appendLine("Keep the bare `%{countdown}` alias and the independent `\${countdown:10}` animation separate. The animation counts from ten to one in one-second steps.")
     appendLine("The validator flags undeclared names for a runtime check. Confirm the spelling or start an ad hoc timer with `/tm cd start bonus 30s`.")
-    appendLine("Use synthetic players for previews. Exclude `playerinfo.sqlite` and `countdown-state.json` from all packages.")
+    appendLine("Use synthetic players for previews. Exclude `data/`, `playerinfo.sqlite` and `countdown-state.json` from all packages.")
     dynamicHudGuide()
 }
 
 internal val configurationModels = with(ConfigurationFiles) {
     mapOf(
+        GLOBAL_FILE_NAME to serializer<GlobalConfiguration>(),
+        PLACEHOLDERS_FILE_NAME to serializer<ReusablePlaceholders>(),
         ADVANCED_CONFIGURATION_FILE_NAME to serializer<AdvancedConfiguration>(),
         PLAYER_LIST_CONFIGURATION_FILE_NAME to serializer<PlayerListFile>(),
         PLACEHOLDER_CONFIGURATION_FILE_NAME to serializer<PlaceholderConfiguration>(),
@@ -309,7 +353,6 @@ internal val configurationModels = with(ConfigurationFiles) {
         SCOREBOARD_CONFIGURATION_FILE_NAME to serializer<ScoreboardFile>(),
         GRADIENTS_CONFIGURATION_FILE_NAME to serializer<GradientsConfiguration>(),
         ANNOUNCER_CONFIGURATION_FILE_NAME to serializer<AnnouncerFile>(),
-        HOOKS_CONFIGURATION_FILE_NAME to serializer<HooksConfiguration>(),
         COUNTDOWNS_CONFIGURATION_FILE_NAME to serializer<CountdownFile>(),
         STYLES_CONFIGURATION_FILE_NAME to serializer<StylesConfiguration>(),
         ICONS_CONFIGURATION_FILE_NAME to serializer<IconsConfiguration>(),
@@ -359,6 +402,11 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
         val field = model.getElementDescriptor(index)
         val unit = model.getElementAnnotations(index).filterIsInstance<TimeUnit>().singleOrNull()?.name ?: "—"
         val required = if (model.isElementOptional(index)) "no" else "yes"
+        if (key == "styles.*.shadow") {
+            appendLine("| `$key` | false or object | $unit | $required |")
+            fields(serializer<ShadowSettings>().descriptor, "$key.")
+            continue
+        }
         if (key == "bars.*.progress" || key == "bars.*.worlds.*.progress") {
             appendLine("| `$key` | percentage, source or object | $unit | $required |")
             fields(serializer<BossBarProgress>().descriptor, "$key.")
@@ -370,16 +418,20 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
             continue
         }
         appendLine("| `$key` | ${field.typeName()} | $unit | $required |")
-        when (field.kind) {
-            StructureKind.CLASS -> fields(field, "$key.")
+        nestedFields(key, field)
+    }
+}
 
-            StructureKind.MAP -> {
-                val value = field.getElementDescriptor(1)
-                if (value.kind == StructureKind.CLASS) fields(value, "$key.*.")
-            }
+private fun StringBuilder.nestedFields(key: String, field: SerialDescriptor) {
+    when (field.kind) {
+        StructureKind.CLASS -> fields(field, "$key.")
 
-            else -> Unit
+        StructureKind.MAP -> {
+            val value = field.getElementDescriptor(1)
+            if (value.kind == StructureKind.CLASS) fields(value, "$key.*.")
         }
+
+        else -> Unit
     }
 }
 

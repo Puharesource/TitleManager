@@ -67,21 +67,25 @@ def destinations(tag, prerelease):
     return {**outputs, "destinations": json.dumps(sites)}
 
 
+def release_pages():
+    return json.loads(
+        subprocess.check_output(
+            [
+                "gh",
+                "api",
+                "--paginate",
+                "--slurp",
+                f"repos/{REPO}/releases?per_page=100",
+            ]
+        )
+    )
+
+
 def finalize(tag, filename, prerelease, notes_file=Path("build/release-notes.md")):
     # The publish job serializes this comparison and the change to 'latest'.
     latest = False
     if not prerelease:
-        pages = json.loads(
-            subprocess.check_output(
-                [
-                    "gh",
-                    "api",
-                    "--paginate",
-                    "--slurp",
-                    f"repos/{REPO}/releases?per_page=100",
-                ]
-            )
-        )
+        pages = release_pages()
         current = stable_version(tag)
         latest = all(
             current > stable_version(row["tag_name"])

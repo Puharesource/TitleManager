@@ -17,6 +17,7 @@ internal class BossBarFeatureListener(
     init {
         registerEventExecutor<PlayerJoinEvent> { event ->
             val context = contexts.getContext(event.player)
+            if (context.awaitingPreferences) return@registerEventExecutor
             context.optionalBossBarsVisible = storage.get(event.player).isBossBarEnabled
             plugin.bossBars.join(context)
         }

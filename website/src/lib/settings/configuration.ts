@@ -24,8 +24,6 @@ const advanced: Settings = {
     debug: "Log the runtime module and configuration mode at startup.",
     configVersion:
       "The migration tool carries this number over from config-version. Changing it does not select a plugin version.",
-    databaseConnectionString:
-      "Retained for compatibility with older files. TitleManager does not open a database connection with this field.",
     fontFallbacks:
       "Set a replacement for a custom font by its namespaced key. All uses of that font share the same fallback.",
     "fontFallbacks.*.font": fontFields.font,
@@ -53,12 +51,28 @@ const advanced: Settings = {
     ),
     example(
       "migration",
-      "Legacy fields",
-      "These fields can appear in migrated files. Omit them when setting up a new server.",
-      { configVersion: 0, databaseConnectionString: "" },
+      "Release metadata",
+      "Migrated files can retain the original release metadata. Omit it on a new server.",
+      { configVersion: 0 },
     ),
   ],
 }
+const refresh = example(
+  "refresh",
+  "External refresh intervals",
+  "Read the PlaceholderAPI Statistic expansion once per second and Vault balances every five seconds, even when the display updates more often.",
+  {
+    refreshIntervals: { "%{papi:statistic_mob_kills}": "1s", "%{balance}": "5s" },
+  },
+)
+
+const legacyRefresh = example(
+  "legacy-refresh",
+  "Existing millisecond overrides",
+  "The old setting keeps its units. To convert 5000 milliseconds, use 5s in refreshIntervals and remove the old map.",
+  { refreshIntervalsMilliseconds: { "%{balance}": 5000 } },
+)
+
 const placeholders: Settings = {
   guide: "placeholders",
   descriptions: {
@@ -79,6 +93,8 @@ const placeholders: Settings = {
     "formats.*.prefix": "Insert text before the formatted number, such as a currency symbol.",
     "formats.*.suffix":
       "Append a unit or label after the number. Include a leading space if needed.",
+    refreshIntervals:
+      "Set the interval for a provider request before transformations. Use 5s for elapsed time or 100t for server ticks. The default is 1s.",
     refreshIntervalsMilliseconds:
       "Set a refresh interval per PlaceholderAPI token, %{balance} or %{group}. Use 100 to 86400000 milliseconds.",
   },
@@ -103,18 +119,84 @@ const placeholders: Settings = {
         formats: { coins: { pattern: "#,##0", prefix: "$", suffix: " coins" } },
       },
     ),
-    example(
-      "refresh",
-      "External refresh intervals",
-      "Read the PlaceholderAPI Statistic expansion once per second and Vault balances every five seconds, even when the display updates more often.",
-      {
-        refreshIntervalsMilliseconds: { "%statistic_mob_kills%": 1000, "%{balance}": 5000 },
-      },
-    ),
+    refresh,
+    legacyRefresh,
   ],
 }
 
 export const configuration: Record<string, Settings> = {
+  "config.yml": {
+    guide: "configuration",
+    descriptions: {
+      schemaVersion: "Use 1. Without this marker, config.yml is a 2.x migration source.",
+      configVersion: "Legacy release metadata. Keep it separate from schemaVersion.",
+      mode: "Use standard for automatic displays or api-only for requests from commands and plugins.",
+      general: "Configure logging and update checks.",
+      "general.debug": advanced.descriptions.debug,
+      "general.checkForUpdates": advanced.descriptions.checkForUpdates,
+      "general.updateTrack":
+        "Choose stable (default), beta, alpha or snapshot. Each includes more stable releases, whatever version you run.",
+      formatting: "Choose the defaults for text, dates and numbers.",
+      "formatting.textFormat": advanced.descriptions.textFormat,
+      "formatting.locale": placeholders.descriptions.locale,
+      "formatting.dateFormat": placeholders.descriptions.dateFormat,
+      "formatting.numberFormat": placeholders.descriptions.numberFormat,
+      "formatting.numberFormat.enabled": placeholders.descriptions["numberFormat.enabled"],
+      "formatting.numberFormat.format": placeholders.descriptions["numberFormat.format"],
+      "formatting.fontFallbacks": advanced.descriptions.fontFallbacks,
+      "formatting.fontFallbacks.*.font": fontFields.font,
+      "formatting.fontFallbacks.*.text": fontFields.text,
+      "formatting.fontFallbacks.*.packId": fontFields.packId,
+      integrations: "Choose which optional integrations to enable.",
+      "integrations.bungeeCord": advanced.descriptions.usingBungeeCord,
+    },
+    examples: [
+      example(
+        "runtime",
+        "Global settings",
+        "Use MiniMessage, a 24-hour clock and US number separators. Update checks and proxy support are off.",
+        {
+          schemaVersion: 1,
+          mode: "standard",
+          general: { debug: false, checkForUpdates: false, updateTrack: "stable" },
+          formatting: {
+            textFormat: "minimessage",
+            locale: "en-US",
+            dateFormat: "HH:mm",
+            numberFormat: { enabled: true, format: "#,###.##" },
+          },
+          integrations: { bungeeCord: false },
+        },
+      ),
+      example(
+        "fallbacks",
+        "Upgraded settings",
+        "An upgraded file can retain its release metadata and provide a fallback for a custom font.",
+        {
+          schemaVersion: 1,
+          configVersion: 7,
+          formatting: { fontFallbacks: { "hud:logo": fallback } },
+        },
+      ),
+    ],
+  },
+  "placeholders.yml": {
+    guide: "placeholders",
+    descriptions: placeholders.descriptions,
+    examples: [
+      example(
+        "formats",
+        "Reusable aliases and formats",
+        "Use %{population} in a display or apply the coins format with %{balance|format:coins}.",
+        {
+          aliases: { population: "%{online}/%{max} online" },
+          formats: { coins: { pattern: "#,##0", prefix: "$", suffix: " coins" } },
+        },
+      ),
+      refresh,
+      legacyRefresh,
+    ],
+  },
   "advanced.yml": advanced,
   "placeholder.yml": placeholders,
   "gradients.yml": {
@@ -132,10 +214,10 @@ export const configuration: Record<string, Settings> = {
       example(
         "palette",
         "Named gradients",
-        "Edit sunset under gradients in gradients.yml. The default Sidebar uses ${cycle:sunset}, so its divider lines pick up these colors.",
+        "Edit glacier under gradients in gradients.yml to change the colors in the default Player list.",
         {
           gradients: {
-            sunset: {
+            glacier: {
               colorSpace: "OKLCH",
               precision: 100,
               colors: ["#ff6a90", "#ffc46b", "#fff2bd"],
@@ -145,24 +227,10 @@ export const configuration: Record<string, Settings> = {
       ),
     ],
   },
-  "integrations.yml": {
-    guide: "configuration",
-    descriptions: {
-      combatLogX:
-        "Set false to mark the CombatLogX hook inactive. Enabling the check does not currently suppress the Sidebar during combat.",
-    },
-    examples: [
-      example(
-        "combat",
-        "CombatLogX diagnostics",
-        "Run `/tm diagnostics` to see whether TitleManager detects CombatLogX. With this setting the report marks the hook as disabled.",
-        { combatLogX: false },
-      ),
-    ],
-  },
   "icons.yml": {
     guide: "formatting",
     descriptions: {
+      icons: "Name each sprite or player head so you can insert it in several messages.",
       "icons.*.sprite":
         "Use a sprite identifier for an item, block or particle. Choose either sprite or head per icon.",
       "icons.*.atlas": "Select the texture atlas for a sprite. The heart comes from particles.",
@@ -175,7 +243,7 @@ export const configuration: Record<string, Settings> = {
       example(
         "icons",
         "Named icons",
-        "Create icons.yml beside advanced.yml. Use <icon:heart> %{health} or <icon:portrait> %{name} in a MiniMessage or mixed display.",
+        "Add these entries to icons.yml. Use <icon:heart> %{health} or <icon:portrait> %{name} in a MiniMessage or mixed display.",
         {
           icons: {
             heart: { sprite: "heart", atlas: "particles", fallback: "Health" },
@@ -188,6 +256,7 @@ export const configuration: Record<string, Settings> = {
   "styles.yml": {
     guide: "formatting",
     descriptions: {
+      styles: "Give each group of text decorations its own name.",
       "styles.*.color": "Use a named color or a quoted hex color.",
       "styles.*.bold": "Render thicker letters.",
       "styles.*.italic": "Slant the text. Set false to remove inherited italics.",
@@ -208,7 +277,7 @@ export const configuration: Record<string, Settings> = {
       example(
         "decoration",
         "Named text styles",
-        "Create styles.yml beside advanced.yml. Wrap text in <style:heading>Survival</style> to reuse this formatting in MiniMessage or mixed mode.",
+        "Add these entries to styles.yml. Wrap text in <style:heading>Survival</style> to reuse this formatting in MiniMessage or mixed mode.",
         {
           styles: {
             heading: { color: "gold", bold: true, italic: false, underlined: true },

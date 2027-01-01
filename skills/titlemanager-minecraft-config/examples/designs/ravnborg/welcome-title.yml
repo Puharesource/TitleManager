@@ -1,16 +1,16 @@
 enabled: true
-delayMilliseconds: 1000
+delay: 1s
 title: "&6Ravnborg"
 subtitle: "&fVelkommen igen, %{name}"
-fadeIn: 5
-stay: 20
-fadeOut: 5
+fadeIn: 5t
+stay: 20t
+fadeOut: 5t
 firstJoin:
   enabled: true
-  delayMilliseconds: 3000
+  delay: 3s
   title: "&6Ravnborg"
   subtitle: "&fVelkommen, %{name}"
-  fadeIn: 10
-  stay: 40
-  fadeOut: 10
+  fadeIn: 10t
+  stay: 40t
+  fadeOut: 10t
 worlds: {}

@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
+import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import me.clip.placeholderapi.expansion.PlaceholderExpansion
@@ -10,7 +11,9 @@ import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 import org.bukkit.plugin.ServicePriority
 import org.mockbukkit.mockbukkit.MockBukkit
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.lang.reflect.Proxy
 
@@ -19,16 +22,17 @@ import java.lang.reflect.Proxy
 data class IntegrationResponses(
     val balances: Map<String, Double>? = null,
     val ranks: Map<String, String> = emptyMap(),
-    val lobbyCount: Int = 0,
+    val lobbyCount: Int? = null,
 ) : EnvironmentInput {
     init {
-        require(lobbyCount >= 0) { "Lobby count must be non-negative." }
+        require(lobbyCount == null || lobbyCount >= 0) { "Lobby count must be non-negative." }
     }
 
     override fun applyTo(scenario: Scenario) = scenario.integrations(this)
 }
 
 internal class SimulatedIntegrations(private val server: SimulatedServer) {
+    var updateClient = UpdateClient { "[]" }
     var placeholderRequests = 0
         private set
     var balanceRequests = 0
@@ -75,13 +79,25 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         return replacer.apply(text, player) { id -> hud.takeIf { id == it.identifier } }
     }
 
-    fun sendLobbyCount() {
-        val player = server.onlinePlayers.firstOrNull() ?: return
+    var proxyRequests = 0
+        private set
+
+    fun request(player: Player, message: ByteArray) {
+        check(server.isPrimaryThread())
+        proxyRequests++
+        val input = DataInputStream(ByteArrayInputStream(message))
+        val request = input.readUTF()
+        if (request == "PlayerCount") check(input.readUTF() == "lobby")
+        reply(player, request)
+    }
+
+    fun reply(player: Player, request: String, count: Int? = responses.lobbyCount) {
+        if (count == null) return
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use {
-            it.writeUTF("PlayerCount")
+            it.writeUTF(request)
             it.writeUTF("lobby")
-            it.writeInt(responses.lobbyCount)
+            if (request == "PlayerCount") it.writeInt(count)
         }
         server.messenger.dispatchIncomingMessage(player, "bungeecord:main", bytes.toByteArray())
     }
@@ -91,6 +107,8 @@ internal class SimulatedIntegrations(private val server: SimulatedServer) {
         arrayOf(Economy::class.java),
     ) { proxy, method, args ->
         when (method.name) {
+            "isEnabled" -> true
+
             "getBalance" -> {
                 check(server.isPrimaryThread()) { "Vault called outside the server thread" }
                 balanceRequests++

@@ -8,7 +8,7 @@ import ExampleSwitch from "../../components/ExampleSwitch.astro"
 const config = (value: string) => ({
   textFormat: "legacy",
   enabled: true,
-  updateIntervalMilliseconds: 1000,
+  updateInterval: "1s",
   text: "&b%{name}  &f" + value + "  &a%{online} online",
 })
 const ping = config("%{ping} ms")
@@ -47,17 +47,18 @@ const level = config("Level %{level}")
       </ol>
       <a href="/reference/placeholders/">Placeholder names and required plugins</a>
       <p>
-        In <a href="/reference/placeholder/">placeholder.yml</a>, set the{" "}
-        <a href="#example-placeholder-locale">date and number formats</a> or give a frequently used
-        expression an <a href="#example-placeholder-formats">alias</a>.
+        Set global date and number formats in <a href="/reference/config/">config.yml</a>. Give a
+        frequently used expression an <a href="#example-placeholders-formats">alias</a> in
+        <a href="/reference/placeholder-settings/">placeholders.yml</a>. Older installations can
+        keep both in <a href="/reference/placeholder/">placeholder.yml</a>.
       </p>
       <h2>Swimming state</h2>
       <VersionTags features={["swimming"]} explain />
       <h2>PlaceholderAPI expansions</h2>
       <p>
-        Use the token from the expansion directly in the same message. For example,{" "}
-        <code>{"%{name} · Mob kills: %statistic_mob_kills%"}</code> combines a built-in name with a
-        kill count from the Statistic expansion.
+        Prefix the expansion request with <code>papi:</code>. For example,{" "}
+        <code>{"%{name} · Mob kills: %{papi:statistic_mob_kills}"}</code> combines a built-in name
+        with a kill count from the Statistic expansion.
       </p>
       <a href="/docs/placeholderapi/">Install and test a PlaceholderAPI expansion</a>
     </div>

@@ -34,6 +34,8 @@ The [Java example](../../scripts/contracts/consumer/sidebar/src/jvmMain/java/Jav
 
 ## Connect a host
 
+Implementing delivery requires [experimental opt-in](../../docs/contracts.md#choose-an-extension-point). Building or sampling a Definition needs none.
+
 Register a `SidebarDelivery` under `Sidebars.delivery`. If it can replace, style and hide scores, also register the `CustomSidebarValues` marker under `Sidebars.customValues` with a per-connection probe. Use `Sidebars(platform).show(player, design, elapsedMillis, inputs)` for explicit requests. Check every returned `Support` diagnostic.
 
 - Only full value support enables custom formatting. Otherwise the row uses its complete authored fallback, or joins the label and value with a space. Empty columns add no separator. Native scores stay visible. Affected previews carry a warning and the server reports degraded support with the probe reason.
@@ -43,7 +45,7 @@ Register a `SidebarDelivery` under `Sidebars.delivery`. If it can replace, style
 
 ## Show a Definition through the installed Bukkit plugin
 
-Compile against `dev.tarkan.titlemanager:titlemanager-bukkit-api`. It includes the Sidebar API transitively. Declare TitleManager as a plugin dependency and acquire the service once for your enabled plugin. Call it on the Bukkit main thread.
+Compile against `dev.tarkan.titlemanager:bukkit-api`. It includes the Sidebar API transitively. Declare TitleManager as a plugin dependency and acquire the service once for your enabled plugin. Call it on the Bukkit main thread.
 
 ```java
 var sidebars = TitleManagerServices.requireFor(owner).getSidebars();
@@ -73,13 +75,13 @@ Import `TitleManagerServices` from `dev.tarkan.titlemanager.bukkit.api` and the 
 - Call `changed` after changing the value for a provider name and optional argument. The session rereads subscribed inputs and keeps the original animation timeline. Timed fields supply the delay to their next frame. The plugin samples once at the current elapsed time after a stall. Static content schedules nothing.
 - Call `update` with a complete Definition to start its timeline at zero on the same objective. It reuses unchanged converted fields and removes obsolete scores. Call `show` again to claim a fresh objective even for identical content. Close the handle to end the session early. Replacement, disconnect and owner disable invalidate old handles. A configuration reload preserves the installed handle and its timeline.
 - Check `support.level` and `support.reason` after applying a Definition. A degraded result reports fallback or truncation encountered during that call. Later frame warnings also appear in HUD diagnostics. An unavailable route throws `UnsupportedOperationException` before providers run.
-- Existing `TitleManagerApi.setSidebar(player, title, lines)` and `setSidebar(player, sidebar)` keep their formatted strings and configured refresh policy. Use the first for legacy bottom-first lines and the second for structured top-first rows. Definition strings are literal.
+- `sidebars.show(player, title, lines)` and `sidebars.show(player, sidebar)` keep their formatted strings and configured refresh policy. Use the first for legacy bottom-first lines and the second for structured top-first rows. Definition strings are literal.
 
 ## Installed configurations and previews
 
-The plugin, packaged validator and Viewer read the same [YAML source](../yaml/README.md). Omit `textFormat` to inherit the global mode. An omitted setting in a world inherits from structured `rows`. A legacy main `content` block gives each world its own defaults. The validator's `--sidebar-rows=preview` compares the original and proposed effective layouts before an explicit conversion.
+The plugin, packaged validator and simulation read the same [YAML source](../yaml/README.md). Omit `textFormat` to inherit the global mode. An omitted setting in a world inherits from structured `rows`. A legacy main `content` block gives each world its own defaults. The validator's `--sidebar-rows=preview` compares the original and proposed effective layouts before an explicit conversion.
 
-Try the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/sidebar.yml) in the Viewer. Join the Nether as Alice with 24 ms ping. On 1.20.4, expect a red heading, Alice in aqua, a green 24ms and a gold bold 2 next to Rank. Switch to 1.20.2 for the complete Latency fallback, inline player name and visible native scores. Both versions keep the empty row. Changing the value leaves the ordering score intact.
+Try the [two-column example](../../skills/titlemanager-minecraft-config/examples/columns/sidebar.yml) in a [Scenario](../../testing/hud-simulation/SCENARIOS.md). Join the Nether as Alice with 24 ms ping. On 1.20.4, expect a red heading, Alice in aqua, a green 24ms and a gold bold 2 next to Rank. Switch to 1.20.2 for the complete Latency fallback, inline player name and visible native scores. Both versions keep the empty row. Changing the value leaves the ordering score intact.
 
 Hosts with an existing playback clock can use `definition.layout(customValues)` to subscribe only to selected fields. Visit the heading and each `row(index)` in reading order. A custom value replaces the number. Otherwise join a supplied value inline and display the plan's numeric text if present. The ordering score plus one is the Bukkit adapter index. The installed host keeps its legacy animation cadence, placeholder refresh intervals and resource pack notifications. The [balance Scenario](../../testing/hud-simulation/src/test/kotlin/SidebarValueDeliveryTest.kt) checks a single score update for Alice, no packets for Bob and no recurring work in a static world.
 

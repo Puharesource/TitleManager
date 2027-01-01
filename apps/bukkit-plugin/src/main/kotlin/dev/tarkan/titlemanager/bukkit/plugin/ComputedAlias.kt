@@ -5,6 +5,8 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
+import dev.tarkan.titlemanager.bukkit.extensions.color
+import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.engine.placeholder.Literal
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.IntermediaryParsedAnimationLine
@@ -18,22 +20,35 @@ internal class ComputedAlias(val name: String, private val source: String) : Str
     private data class Part(val literal: String = "", val pipeline: PlaceholderPipeline? = null)
 
     override val refreshWhileVisible by lazy { references.any { it.variable.refreshWhileVisible } }
+    val external: Boolean by lazy { references.any { it.external } }
+    val legacyTemplate = source.takeUnless { "%{" in it }
     val singleExpression get() = parts.singleOrNull()?.pipeline
     val references get() = parts.mapNotNull { it.pipeline }
 
-    fun compile(variables: VariablePlaceholderRegistry<PlayerContext>, placeholders: PlaceholderConfiguration) {
-        parts = IntermediaryParsedAnimationLine(Timing.default, source).parseVariables().map { node ->
-            when (node) {
-                is Literal -> {
-                    require("%{" !in node.text) { "Use a placeholder name inside matching %{...} braces." }
-                    Part(node.text)
-                }
+    // Scan only literal fragments at bind time. A raw parameter can itself contain a pipe.
+    private fun literal(text: String): List<Part> = buildList {
+        require("%{" !in text) { "Use a placeholder name inside matching %{...} braces." }
+        var offset = 0
+        for (token in ExternalRefresh.token.findAll(text)) {
+            if (offset < token.range.first) add(Part(text.substring(offset, token.range.first)))
+            val request = token.value.substring(1, token.value.lastIndex)
+            add(Part(pipeline = PlaceholderPipeline(externalPlaceholder, request, emptyList())))
+            offset = token.range.last + 1
+        }
+        if (offset < text.length) add(Part(text.substring(offset)))
+    }
 
-                is Variable -> Part(
-                    pipeline = requireNotNull(variables.compilePipeline(node, placeholders)) {
+    fun compile(variables: VariablePlaceholderRegistry<PlayerContext>, placeholders: PlaceholderConfiguration) {
+        parts = IntermediaryParsedAnimationLine(Timing.default, source).parseVariables().flatMap { node ->
+            when (node) {
+                is Literal -> literal(node.text)
+
+                is Variable -> {
+                    val pipeline = requireNotNull(variables.compilePipeline(node, placeholders)) {
                         "Unknown placeholder '${node.id}'."
-                    },
-                )
+                    }
+                    listOf(Part(pipeline = pipeline))
+                }
 
                 else -> error("Unexpected alias node $node")
             }
@@ -44,7 +59,7 @@ internal class ComputedAlias(val name: String, private val source: String) : Str
         // A single expression retains its raw numeric value. Only a text template joins displays.
         singleExpression?.let { return it.resolve(context, format, hasOuterDefault) }
         if (format == TextFormat.LEGACY) {
-            return PlaceholderValue(parts.joinToString("") { it.pipeline?.resolve(context, format)?.display ?: it.literal })
+            return PlaceholderValue(parts.joinToString("") { it.pipeline?.resolve(context, format)?.display ?: it.literal.color() })
         }
         val frame = parts.map {
             if (it.pipeline == null) HudFrame(it.literal) else it.pipeline.frame(it.pipeline.resolve(context, format))
@@ -66,12 +81,12 @@ internal fun compileAliases(
         if (alias in compiled) return
         if (!path.add(alias)) {
             val chain = (path.toList() + alias).joinToString(" -> ") { it.name }
-            throw ConfigurationException("placeholder.yml: aliases.${alias.name}: Circular reference $chain. Remove the repeated reference.")
+            throw ConfigurationException("${placeholders.sourceFile}: aliases.${alias.name}: Circular reference $chain. Remove the repeated reference.")
         }
         try {
             alias.compile(variables, placeholders)
         } catch (failure: IllegalArgumentException) {
-            throw ConfigurationException("placeholder.yml: aliases.${alias.name}: ${failure.message}", failure)
+            throw ConfigurationException("${placeholders.sourceFile}: aliases.${alias.name}: ${failure.message}", failure)
         }
         for (reference in alias.references) {
             (reference.variable as? ComputedAlias)?.let(::visit)

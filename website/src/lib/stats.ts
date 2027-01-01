@@ -9,6 +9,7 @@ import {
   groupsFor,
   halfHour,
   historyFor,
+  NoReports,
   type Group,
   type Metric,
   type Sample,
@@ -173,7 +174,8 @@ let expanded = false
 let request = 0
 function rank(groups: Group[]) {
   const total = groups.reduce((sum, g) => sum + g.count, 0)
-  byId("group-status").textContent = formatCount(total) + " servers reported this detail."
+  const population = formatCount(total) + (total === 1 ? " server" : " servers")
+  byId("group-status").textContent = population + " reported this detail."
   more.hidden = groups.length <= 6
   more.textContent = expanded ? "Show fewer" : "Show all " + groups.length
   more.setAttribute("aria-expanded", String(expanded))
@@ -187,10 +189,9 @@ function rank(groups: Group[]) {
       meter.value = group.count
       row.querySelector("ui-meter-label")!.textContent = group.name
       row.querySelector(".count")!.textContent = formatCount(group.count)
-      row.querySelector(".share")!.textContent = (group.count / total).toLocaleString("en-US", {
-        style: "percent",
-        maximumFractionDigits: 1,
-      })
+      meter.format = { style: "percent", maximumFractionDigits: 1 }
+      meter.getValueLabel = (count, { formatted }) =>
+        `${formatCount(count)} of ${population} (${formatted})`
       return row
     }),
   )
@@ -208,10 +209,12 @@ async function loadBreakdown() {
     if (current !== request) return
     cache.set(name, groups)
     rank(groups)
-  } catch {
-    if (current === request)
-      byId("group-status").textContent =
-        "Couldn’t load this breakdown. Choose another grouping or refresh stats."
+  } catch (error) {
+    if (current !== request) return
+    byId("group-status").textContent =
+      error instanceof NoReports
+        ? `No data available for ${breakdowns[name][0]}. Choose another grouping.`
+        : "Couldn’t load this breakdown. Choose another grouping or refresh stats."
   }
 }
 menu.addEventListener("valuechange", () => {

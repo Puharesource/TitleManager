@@ -9,12 +9,18 @@ Keep TitleManager Engine, TitleManager Minecraft, platform integrations and appl
 | `engine/` | Color, text, time, animation, expressions, selection and runtime | Other engine libraries |
 | `minecraft/` | Minecraft text, HUD, configuration, runtime and platform contracts | Engine and other Minecraft libraries |
 | `platforms/` | Bukkit API, runtime, integrations and version-specific NMS adapters | Engine, Minecraft and the platform's own modules |
-| `apps/` | Bukkit plugin, website with Playground, Viewer and validator | The libraries and adapters each application needs |
+| `apps/` | Bukkit plugin with offline validation and website with interactive previews | The libraries and adapters each application needs |
 | `testing/` | Engine testing utilities, simulation, simulated Minecraft client, packet verification, benchmarks and load tests | The components under test |
 
-These are areas of responsibility. Split Gradle modules where a dependency boundary or an independently useful library warrants it. Keep build logic, Gradle tooling and documentation at the root.
+Keep these groups at the repository root. Each Gradle module already has its own source tree, and the directory hierarchy matches its Gradle path. Split modules where a dependency boundary or an independently useful library warrants it. Keep build logic, Gradle tooling and documentation at the root.
 
-The website can use Minecraft HUD behaviour without Bukkit. The Viewer and automated checks share the [simulated client](0004-share-the-simulated-client-across-jvm-and-browser.md). Keep this verification code out of the shipped plugin.
+The website can use Minecraft HUD behaviour without Bukkit. [Website previews and automated checks](0029-use-the-website-for-hud-previews-and-automate-verification.md) share rendering where they show the same content. Keep simulation and verification code out of the shipped plugin.
+
+Use Kotlin for the plugin and libraries, Kotlin DSL for Gradle, Python for repository automation and TypeScript for website tooling. Keep platform launchers and compatibility checks in the language they exercise. Consolidate other scripts as they change.
+
+Replace empty Gradle convention plugins with shared configuration only where modules repeat the same build rules. For example, legacy adapters can share packaging rules while compiling against separate server versions.
+
+Keep [Hangar publishing](../plugin-publishing.md) in the marketplace workflow that distributes the verified GitHub release. Retire the duplicate Gradle publisher and its separate copy of the plugin metadata.
 
 ## Enforce the boundaries
 

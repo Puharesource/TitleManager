@@ -2,7 +2,6 @@ import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.RuntimeConfigurationValidator
-import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
 import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.bukkit.diagnostics.DiagnosticsStatus
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.RuntimeCapabilities
@@ -10,6 +9,7 @@ import dev.tarkan.titlemanager.minecraft.authoring.DesignValidator
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -47,6 +47,60 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ValidatorCliTest {
+    @Test
+    fun `placeholder conversion reports both conflicting keys before writing`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val overrides = candidate.resolve("placeholders.yml")
+        fun rejects(source: String, first: String, second: String) {
+            overrides.writeText(source)
+            val error = report(candidate, 1, "--placeholders=apply").getValue("errors").toString()
+            for (key in listOf("placeholders.yml", first, second)) assertContains(error, key)
+        }
+        rejects("refreshIntervals: {}\nrefreshIntervalsMilliseconds: {}", "refreshIntervals", "refreshIntervalsMilliseconds")
+        rejects("refreshIntervals: {'%{papi:hud_rank}': 3s, '%hud_rank%': 2s}", "%{papi:hud_rank}", "%hud_rank%")
+        rejects("refreshIntervals: {'%{papi:hud_rank|upper}': 3s}", "refreshIntervals", "transformations")
+    }
+
+    @Test
+    fun `placeholder conversion previews and backs up aliases overrides messages and animations`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val inputs = mapOf(
+            "placeholders.yml" to "aliases: {rank: '%hud_rank%'}\nrefreshIntervalsMilliseconds: {'%hud_rank%': 500, '%{balance}': 2000}",
+            "player-list.yml" to "header: '10% %hud_x|y% %{name|default:%hud_rank%}'\nfooter: '\${roles}'",
+            "animations/roles.txt" to "[10]%hud_rank%\n[20]%{rank}!",
+        )
+        for ((file, source) in inputs) candidate.resolve(file).apply { parent.createDirectories() }.writeText(source)
+        val option = "--placeholders"
+        val preview = report(candidate, 0, "$option=preview").getValue("placeholderConversion").jsonObject
+        val changes = preview.getValue("proposed").jsonObject.mapValues { it.value.jsonPrimitive.content }
+        assertEquals(inputs.keys, changes.keys)
+        val placeholders = changes.getValue("placeholders.yml")
+        assertContains(placeholders, "%{papi:hud_rank}")
+        assertContains(placeholders, "refreshIntervals:")
+        assertContains(placeholders, "500ms")
+        assertContains(placeholders, "2000ms")
+        val list = changes.getValue("player-list.yml")
+        assertContains(list, "10% %{papi:hud_x")
+        assertContains(list, "%{name|default:%hud_rank%}")
+        assertEquals("[10]%{papi:hud_rank}\n[20]%{rank}!", changes.getValue("animations/roles.txt"))
+        invokeCli(candidate, 0, "$option=apply")
+        for ((file, source) in inputs) {
+            assertEquals(source, candidate.resolve("$file.backup").readText())
+            assertEquals(changes.getValue(file), candidate.resolve(file).readText())
+        }
+        assertTrue("placeholderConversion" !in report(candidate, 0, "$option=preview"))
+    }
+
+    @Test
+    fun `raw and transformed requests require one canonical live check per field`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("player-list.yml").writeText("header: '%hud_rank% %{papi:hud_rank|upper}'\nfooter: '90% %hud_x|y%'")
+        val checks = validateOffline(candidate).runtimeChecks.filter { "PlaceholderAPI" in it }
+        assertEquals(2, checks.size)
+        assertContains(checks.single { "header" in it }, "%{papi:hud_rank}")
+        assertContains(checks.single { "footer" in it }, "%{papi:hud_x\\|y}")
+    }
+
     @Test
     fun `the archived editor example passes with the same missing extension warning until its animation is removed`() {
         val candidate = workspace.resolve("candidate").createDirectory()
@@ -357,11 +411,13 @@ class ValidatorCliTest {
     }
 
     @Test
-    fun `text preview is read only and explicit apply writes the greeting once`() {
+    fun `text preview is read only and apply backs up a split greeting exactly once`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         val file = candidate.resolve("welcome-title.yml")
         val source = "title: '&b&lWelcome &f%{player}'"
         file.writeText(source)
+        candidate.resolve("welcome-title.yml.backup").writeText("Older design")
+        val before = contents(candidate)!!
         report(candidate, 0)
         val preview = report(candidate, 0, "--text-format=preview")
         val proposed = preview.getValue("textConversion").jsonObject.getValue("proposed").jsonObject
@@ -370,11 +426,12 @@ class ValidatorCliTest {
         assertContains(proposed, "textFormat: minimessage")
         assertEquals(source, file.readText())
         report(candidate, 2, "--text-format=auto")
+        assertEquals(before, contents(candidate))
         assertContains(invokeCli(candidate, 0, "--text-format=apply"), "Applied welcome-title.yml")
-        assertEquals(proposed, file.readText())
+        val applied = before + mapOf(Path("welcome-title.yml") to proposed, Path("welcome-title.yml.backup-1") to source)
+        assertEquals(applied, contents(candidate))
         assertTrue("textConversion" !in report(candidate, 0, "--text-format=apply"))
-        assertEquals(proposed, file.readText())
-        assertEquals(listOf(file), candidate.listDirectoryEntries())
+        assertEquals(applied, contents(candidate))
     }
 
     @Test
@@ -521,7 +578,7 @@ class ValidatorCliTest {
             example.resolve(file).copyTo(candidate.resolve(file))
         }
         fun check(code: Int) = report(candidate, code, "--vault-economy=unavailable")
-        assertContains(check(0).getValue("runtimeChecks").toString(), "%hud_rank%")
+        assertContains(check(0).getValue("runtimeChecks").toString(), "%{papi:hud_rank}")
 
         val aliases = candidate.resolve("placeholder.yml")
         aliases.writeText(aliases.readText().replace("round:1", "round:13"))
@@ -589,7 +646,7 @@ class ValidatorCliTest {
         val check = checks.single { "PlaceholderAPI" in it.jsonPrimitive.content }.jsonPrimitive.content
         assertContains(check, "player-list.yml")
         assertContains(check, "header")
-        assertContains(check, "%vault_eco_balance%")
+        assertContains(check, "%{papi:vault_eco_balance}")
     }
 
     @Test
@@ -758,6 +815,28 @@ class ValidatorCliTest {
         assertContains(errors, "dungeon")
         assertContains(errors, "16")
         assertContains(errors, "15")
+    }
+
+    @Test
+    fun `offline previews retain chosen clocks and reject conflicting spellings without rewriting`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val title = candidate.resolve("welcome-title.yml")
+        val bar = candidate.resolve("welcome-actionbar.yml")
+        val board = candidate.resolve("sidebar.yml")
+        title.writeText("delay: 20\nfirstJoin: {delay: 1s, delayMilliseconds: 1000}")
+        val error = report(candidate, 1).getValue("errors").toString()
+        assertContains(error, "firstJoin.delay")
+        assertContains(error, "delayMilliseconds")
+        title.writeText("delay: 20\nworlds: {}")
+        bar.writeText("delay: 3t\nworlds: {}")
+        board.writeText("content: Lobby\nworlds: {shop: {content: Shop, updateInterval: 5t}}")
+        val before = contents(candidate)
+        val welcome = report(candidate, 0, "--welcome=preview").getValue("welcomeConversion").jsonObject
+        assertContains(welcome.getValue("proposed").jsonPrimitive.content, "delay: 20t")
+        assertContains(welcome.getValue("proposed").jsonPrimitive.content, "delay: 3t")
+        val sidebar = report(candidate, 0, "--sidebar-rows=preview").getValue("sidebarConversion").jsonObject
+        assertContains(sidebar.getValue("proposed").jsonPrimitive.content, "updateInterval: 5t")
+        assertEquals(before, contents(candidate))
     }
 
     @Test
@@ -1009,7 +1088,7 @@ class ValidatorCliTest {
             val folder = workspace.resolve(name).createDirectory()
             if (existing != null) folder.resolve("welcome-title.yml").writeText(existing)
             ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, folder)
-            return folder.resolve("advanced.yml").readText()
+            return folder.resolve(if (existing == null) "config.yml" else "advanced.yml").readText()
         }
         assertContains(install("fresh"), "textFormat: minimessage")
         assertContains(install("partial", "title: '&eWelcome'"), "textFormat: legacy")
@@ -1181,7 +1260,7 @@ class ValidatorCliTest {
         assertContains(error, "player-list.yml")
         assertContains(error, "balance")
         val checks = invalid.getValue("runtimeChecks").jsonArray
-        assertTrue(checks.any { "%hud_rank%" in it.toString() })
+        assertTrue(checks.any { "%{papi:hud_rank}" in it.toString() })
         candidate.resolve("player-list.yml").writeText("header: '%{coins|default:Unknown}'")
         validate(0)
     }
@@ -1264,11 +1343,32 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `the plugin bundles i18n4k and only the shared YAML engine`() {
+        JarFile(System.getProperty("validator.jar")).use { jar ->
+            val shaded = "dev/tarkan/titlemanager/shaded"
+            assertTrue(jar.getJarEntry("$shaded/it/krzeminski/snakeyaml/engine/kmp/api/Load.class") != null)
+            assertTrue(jar.getJarEntry("$shaded/de/comahe/i18n4k/messages/MessageBundle.class") != null)
+            val obsolete = listOf("org/snakeyaml/", "org/yaml/snakeyaml/", "com/charleskorn/kaml/")
+            val entries = jar.entries().asSequence().map { it.name }
+            val unexpected = entries.firstOrNull { name ->
+                name.endsWith(".class") && obsolete.any(name::contains)
+            }
+            assertEquals(null, unexpected)
+        }
+    }
+
+    @Test
     fun `the matching validator can be identified before execution`() {
         val version = System.getProperty("titleManagerVersion")
         JarFile(System.getProperty("validator.jar")).use { jar ->
             val plugin = jar.getInputStream(jar.getJarEntry("plugin.yml")).bufferedReader().use { it.readLines() }
             assertContains(plugin, "name: TitleManager")
+            assertTrue(plugin.none { "CombatLogX" in it })
+            assertEquals(null, jar.getJarEntry("DefaultConfigs/integrations.yml"))
+            for (folder in listOf("DefaultConfigs", "LegacyConfigs")) {
+                val settings = jar.getInputStream(jar.getJarEntry("$folder/advanced.yml")).bufferedReader().use { it.readText() }
+                assertTrue("databaseConnectionString" !in settings)
+            }
             assertContains(plugin, "version: $version")
             assertEquals("dev.tarkan.titlemanager.bukkit.configuration.ValidatorCliKt", jar.manifest.mainAttributes.getValue("Main-Class"))
         }
@@ -1400,19 +1500,57 @@ class ValidatorCliTest {
     }
 
     @Test
-    fun `legacy scripts still fail after migration without creating split files or backups`() {
+    fun `retired settings warn privately and both old hook filenames still conflict`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        candidate.resolve("advanced.yml").writeText("databaseConnectionString: secret")
+        val hooks = listOf("hooks.yml", "integrations.yml")
+        for (file in hooks) {
+            candidate.resolve(file).writeText("combatLogX: true")
+            val warnings = report(candidate, 0).getValue("warnings").toString()
+            for (detail in listOf("advanced.yml", "databaseConnectionString", file, "combatLogX")) assertContains(warnings, detail)
+            assertTrue("secret" !in warnings)
+            candidate.resolve(file).deleteExisting()
+        }
+
+        hooks.forEach { candidate.resolve(it).writeText("combatLogX: false") }
+        val error = validate(candidate, 1)
+        hooks.forEach { assertContains(error, it) }
+    }
+
+    @Test
+    fun `migration reports only changed and unsupported 2x command responses by path`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val source = checkNotNull(javaClass.getResource("/config-2.3.6.yml")).readText()
+            .replace("&aTitleManager reloaded", "Genindlæst")
+            .replace("messages:\n", "messages:\n  custom: other\n")
+        candidate.resolve("config.yml").writeText(source)
+
+        val warnings = report(candidate, 0).getValue("warnings").toString()
+        assertContains(warnings, "messages.command-reload.reloaded")
+        assertContains(warnings, "messages.custom")
+        assertTrue("messages.no-permission" !in warnings && "messages.command-reload.description" !in warnings)
+        assertTrue("Genindlæst" !in warnings)
+
+        val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, candidate)
+        assertTrue(config.warnings.any { "messages.command-reload.reloaded" in it })
+        assertEquals(source, candidate.resolve("config.yml.legacy-backup").readText())
+        assertTrue("messages" !in candidate.resolve("config.yml").readText())
+    }
+
+    @Test
+    fun `unused legacy scripts warn during migration and offline validation`() {
         val candidate = workspace.resolve("candidate").createDirectory()
         candidate.resolve("config.yml").writeText("config-version: 2")
         candidate.resolve("scripts/legacy").createDirectories().resolve("example.js").writeText("untrusted")
         val plugin = workspace.resolve("plugin")
         candidate.toFile().copyRecursively(plugin.toFile())
-        val failure = assertFailsWith<UnsupportedLegacyFeatureException> {
-            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, plugin)
-        }
+        val config = ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, plugin)
+        val warning = config.warnings.single { "scripts/" in it }
+        assertContains(warning, "ignored")
+        assertEquals("untrusted", plugin.resolve("scripts/legacy/example.js").readText())
         assertTrue(plugin.resolve("config.yml.legacy-backup").exists())
 
-        val output = validate(candidate, 1)
-        assertContains(output, failure.message!!)
+        assertContains(validate(candidate, 0), warning)
     }
 
     @Test
@@ -1423,6 +1561,21 @@ class ValidatorCliTest {
         val output = validate(candidate, 1)
         assertContains(output, "player-list header")
         assertContains(output, "No gradient with name 'absent' found")
+    }
+
+    @Test
+    fun `YAML errors identify invalid fields syntax and duplicate keys without writing to the installation`() {
+        fun rejects(file: String, source: String, expected: String) {
+            val candidate = Files.createTempDirectory(workspace, "candidate")
+            candidate.resolve(file).writeText(source)
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, file)
+            assertContains(error, expected)
+        }
+
+        rejects("scoreboard.yml", "title: Hi\nunknown: true", "Unknown setting 'unknown'")
+        rejects("config.yml", "scoreboard: [bad\n", "line 1, column 13")
+        rejects("config.yml", "scoreboard: true\nscoreboard: false\n", "duplicate key scoreboard")
     }
 
     @Test
@@ -1464,6 +1617,25 @@ class ValidatorCliTest {
         assertTrue("titles" !in outstanding && "player-list" !in outstanding)
         assertContains(validate(candidate, 1, *options), error)
         validate(candidate, 0, "--player-list=available")
+    }
+
+    @Test
+    fun `partial Vault evidence suggests a default and leaves expansion results unchecked`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val list = candidate.resolve("player-list.yml")
+        val evidence = arrayOf("--vault-economy=available", "--vault-groups=unavailable")
+        fun configure(group: String) = list.writeText(
+            "header: '%{money} $group'\nfooter: '%{papi:hud_rank|default:Guest}'",
+        )
+
+        configure("%{group-name}")
+        val error = report(candidate, 1, *evidence).getValue("errors").jsonArray.single().jsonPrimitive.content
+        assertContains(error, "Vault permission")
+        assertContains(error, "%{group-name|default:Unknown}")
+        configure("%{group-name|default:Unknown}")
+        val checks = report(candidate, 0, *evidence).getValue("runtimeChecks").toString()
+        assertContains(checks, "%{papi:hud_rank}")
+        assertTrue("Vault" !in checks)
     }
 
     @Test
@@ -1579,6 +1751,28 @@ class ValidatorCliTest {
         check("platform.degraded", "rgb", "WARNING")
         check("provider.unavailable", "vault-economy", "ERROR")
         check("provider.unknown", "vault-groups", "UNCHECKED")
+    }
+
+    @Test
+    fun `global conflicts and unsupported versions identify the authored value`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("config.yml")
+        fun diagnostic(path: String): JsonObject {
+            val finding = report(candidate, 1).getValue("diagnostics").jsonArray.single().jsonObject
+            assertEquals("STRUCTURAL", finding.getValue("stage").jsonPrimitive.content)
+            val location = finding.getValue("location").jsonObject
+            assertEquals("config.yml", location.getValue("name").jsonPrimitive.content)
+            assertEquals(path, location.getValue("path").jsonPrimitive.content)
+            assertEquals("2", location.getValue("line").jsonPrimitive.content)
+            return finding
+        }
+        file.writeText("mode: standard\nschemaVersion: 2")
+        diagnostic("schemaVersion")
+        file.writeText("schemaVersion: 1\ngeneral: {debug: true}")
+        candidate.resolve("advanced.yml").writeText("debug: false")
+        val conflict = diagnostic("general.debug")
+        assertEquals("settings.conflict", conflict.getValue("code").jsonPrimitive.content)
+        for (name in listOf("config.yml", "advanced.yml")) assertContains(conflict.getValue("message").jsonPrimitive.content, name)
     }
 
     @Test

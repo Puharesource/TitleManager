@@ -2,7 +2,30 @@
 import VersionTags from "../../components/VersionTags.astro"
 import Guide from "../../layouts/Guide.astro"
 import { commandSupport } from "../../lib/compatibility"
-import { commandPages } from "../../lib/commands"
+import { commandActions, commandPages } from "../../lib/commands"
+
+const migration = [
+  ["message", "title send", "Send a Title to one player."],
+  ["broadcast", "title broadcast", "Broadcast a Title."],
+  [
+    "amessage",
+    "actionbar send",
+    "Also allows listing, inspecting and clearing individual Actionbars.",
+  ],
+  [
+    "abroadcast",
+    "actionbar broadcast",
+    "Also allows clearall, which clears everyone’s foreground Actionbar.",
+  ],
+  ["scoreboard", "toggle sidebar", "Players can change their own Sidebar by default."],
+  ["animations", "animations", "List registered animations."],
+  ["reload", "reload", "Reload the configuration."],
+  ["version", "version", "Check the installed version."],
+].map(([legacy, path, note]) => {
+  const action = commandActions.find((item) => item.command === "/tm " + path)
+  if (!action) throw new Error("Missing migration command " + path)
+  return { legacy: "titlemanager.command." + legacy, action, note }
+})
 
 // Preserve the original bookmarks from the combined command list.
 const bookmarks = [
@@ -36,21 +59,26 @@ function anchor(command: string) {
       <code>/tm</code> is short for <code>/titlemanager</code>. In the server console, omit the
       leading slash. For example, enter <code>tm version</code>.
     </p>
+    <p>
+      Use <code>/tm title send Steve Hello</code> for one player or
+      <code>/tm title broadcast Hello</code> for an audience. Existing shortcuts and parameters
+      still work. Help and tab completion show one spelling for each available operation.
+    </p>
     <a href="#permissions">Find a permission by command</a>
     <h2>Grant a permission</h2>
     <p>
-      Operators have these permissions by default. In your permissions plugin, assign the exact node
-      for the action to the player or group. For example,{" "}
-      <code>titlemanager.command.sidebar.toggle</code> lets players switch their own Sidebar on or
-      off.
+      Players can use <a href="/docs/commands/toggle/">/tm toggle</a> by default on new and upgraded
+      servers. Deny a choice’s permission to hide it and block its shortcuts. The two Actionbar
+      choices share one permission.
     </p>
     <p>
-      Some actions share a permission. Granting <code>titlemanager.command.actionbar.message</code>{" "}
-      gives access to listing, inspecting, sending and clearing individual Actionbars.
+      Other commands default to operators. Assign the exact permission to a player or group in your
+      permissions plugin. Before upgrading,{" "}
+      <a href="#permission-migration">compare 2.x and 3.x permissions</a>.
     </p>
     <p id="update-notify">
       The separate permission <code>titlemanager.update.notify</code> controls who receives update
-      notices when <a href="/docs/configuration/#example-advanced-runtime">update checks</a> are
+      notices when <a href="/docs/configuration/#example-config-runtime">update checks</a> are
       enabled.
     </p>
   </div>
@@ -65,6 +93,45 @@ function anchor(command: string) {
     </nav>
   </div>
   <Fragment slot="sections">
+    <h2 id="permission-migration">Move permissions from 2.x</h2>
+    <p>
+      TitleManager does not convert grants automatically. Review each group before assigning a
+      replacement. In particular, a 3.x Actionbar permission can also let a sender clear messages.
+      Existing grants for unchanged nodes still apply.
+    </p>
+    <table aria-label="2.x to 3.x command permissions">
+      <thead>
+        <tr>
+          <th scope="col">2.x permission</th>
+          <th scope="col">3.x permission</th>
+          <th scope="col">Access in 3.x</th>
+        </tr>
+      </thead>
+      <tbody>
+        {migration.map(({ legacy, action, note }) => (
+          <tr>
+            <td>
+              <code>{legacy}</code>
+            </td>
+            <td>
+              <code>{action.permission}</code>
+            </td>
+            <td>
+              <a href={action.href}>{action.command}</a>
+              <br />
+              {note}
+            </td>
+          </tr>
+        ))}
+        <tr>
+          <td>
+            <code>titlemanager.command.scripts</code>
+          </td>
+          <td>Removed</td>
+          <td>TitleManager leaves old scripts untouched and never runs them.</td>
+        </tr>
+      </tbody>
+    </table>
     <h2 id="permissions">Permission index</h2>
     {commandPages.map((page) => (
       <section data-topic>
@@ -73,14 +140,6 @@ function anchor(command: string) {
             <a href={page.href}>/tm {page.name}</a>
           </h3>
           <VersionTags features={commandSupport(page.name)} />
-          {page.aliases.length > 0 && (
-            <p>
-              Also available as{" "}
-              {page.aliases.map((alias) => (
-                <code class="mr-2">/tm {alias}</code>
-              ))}
-            </p>
-          )}
         </div>
         <div>
           {page.actions.map((action) => (
@@ -96,6 +155,21 @@ function anchor(command: string) {
   </Fragment>
 </Guide>
 <style>
+  table {
+    width: 100%;
+    table-layout: fixed;
+    text-align: left;
+  }
+  th,
+  td {
+    border-bottom: 1px solid var(--edge);
+    padding: 0.6rem 0.4rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  td code {
+    white-space: normal;
+  }
   nav a {
     display: grid;
     gap: 0.35rem;

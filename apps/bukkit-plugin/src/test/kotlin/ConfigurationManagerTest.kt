@@ -1,13 +1,14 @@
 import dev.tarkan.titlemanager.animation.TimelineAnimation
 import dev.tarkan.titlemanager.bukkit.animation.ColorCycleAnimation
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.animation.addAnimationFilePlaceholders
+import dev.tarkan.titlemanager.bukkit.animation.animationPlaceholders
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationMigrationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationResourceProvider
-import dev.tarkan.titlemanager.bukkit.configuration.UnsupportedLegacyFeatureException
+import dev.tarkan.titlemanager.bukkit.configuration.configString
+import dev.tarkan.titlemanager.bukkit.configuration.validateOffline
 import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
@@ -29,6 +30,140 @@ import kotlin.test.assertTrue
 
 class ConfigurationManagerTest {
     @Test
+    fun `a generated legacy Sidebar uses static rules when the custom palette omits sunset`(@TempDir folder: Path) {
+        val palette = "gradients: {glacier: {colorSpace: HSL, precision: 4, colors: ['#ffcc00', '#ffaa77']}}"
+        folder.resolve("gradients.yml").writeText(palette)
+        val report = validateOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.toString())
+        ConfigurationManager(classpathResourceProvider(), folder)
+        assertEquals(palette, folder.resolve("gradients.yml").readText())
+        val sidebar = folder.resolve("sidebar.yml")
+        assertFalse("cycle:sunset" in sidebar.readText())
+        sidebar.writeText("rows: ['\${cycle:sunset}']")
+        assertTrue(validateOffline(folder).errors.any { "sunset" in it })
+    }
+
+    @Test
+    fun `a partial Sidebar can inherit legacy rows without the sunset palette`(@TempDir folder: Path) {
+        folder.resolve("config.yml").writeText("schemaVersion: 1\nformatting: {textFormat: legacy}")
+        folder.resolve("gradients.yml").writeText("gradients: {glacier: {colorSpace: HSL, precision: 4, colors: ['#ffcc00', '#ffaa77']}}")
+        val sidebar = folder.resolve("sidebar.yml")
+        sidebar.writeText("enabled: true")
+        val report = validateOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.toString())
+        ConfigurationManager(classpathResourceProvider(), folder)
+        assertEquals("enabled: true", sidebar.readText())
+        sidebar.writeText("rows: ['\${cycle:sunset}']")
+        assertTrue(validateOffline(folder).errors.any { "sunset" in it })
+    }
+
+    @Test
+    fun `a protected unsupported Sidebar prevents both migration and installation of missing defaults`(@TempDir folder: Path) {
+        val legacy = checkNotNull(javaClass.getResource("/config-2.3.6.yml")).readText()
+        for (global in listOf(legacy, "schemaVersion: 1")) {
+            val supplied = mapOf("config.yml" to global, "sidebar.yml" to "schemaVersion: 2\nrows: []")
+            for ((file, source) in supplied) folder.resolve(file).writeText(source)
+            val failure = assertFailsWith<ConfigurationLoadException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            assertEquals("sidebar.yml", failure.fileName)
+            assertTrue("schemaVersion" in failure.message.orEmpty())
+            assertEquals(supplied, folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+    }
+
+    @Test
+    fun `invalid global formatting identifies config yml before creating reusable defaults`(@TempDir folder: Path) {
+        for (invalid in listOf("fontFallbacks: {Bad: {text: Hi}}", "dateFormat: invalid")) {
+            val text = "schemaVersion: 1\nformatting: {$invalid}"
+            folder.resolve("config.yml").writeText(text)
+            val failure = assertFailsWith<ConfigurationLoadException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            assertEquals("config.yml", failure.fileName)
+            assertEquals(mapOf("config.yml" to text), folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+    }
+
+    @Test
+    fun `overlapping settings must agree before the first write`(@TempDir folder: Path) {
+        val global = "schemaVersion: 1\ngeneral: {debug: false}\nformatting: {locale: da-DK}\nintegrations: {bungeeCord: true}"
+        val split = mapOf("advanced.yml" to "debug: false\ncheckForUpdates: true", "placeholder.yml" to "locale: da-DK\naliases: {brand: Old}")
+        val supplied = split + ("config.yml" to global)
+        for ((file, setting) in listOf(
+            "advanced.yml" to "debug: true",
+            "advanced.yml" to "usingBungeeCord: false",
+            "placeholder.yml" to "locale: en-US",
+        )) {
+            val sources = supplied + (file to setting)
+            for ((name, text) in sources) folder.resolve(name).writeText(text)
+            val failure = assertFailsWith<ConfigurationException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            for (message in listOf(failure.message.orEmpty(), validateOffline(folder).errors.single())) {
+                assertTrue(file in message && "config.yml" in message && setting.substringBefore(':') in message, message)
+            }
+            assertEquals(sources, folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+        for ((name, text) in supplied) folder.resolve(name).writeText(text)
+        repeat(2) {
+            val config = ConfigurationManager(classpathResourceProvider(), folder)
+            assertTrue(config.advancedConfiguration.checkForUpdates)
+            assertTrue(config.advancedConfiguration.usingBungeeCord)
+            assertEquals("Old", config.placeholderConfiguration.aliases["brand"])
+            assertFalse(folder.resolve("placeholders.yml").exists())
+            for ((name, text) in supplied) assertEquals(text, folder.resolve(name).readText())
+        }
+    }
+
+    @Test
+    fun `global settings apply to reusable placeholders across restarts`(@TempDir folder: Path) {
+        val global = """
+            schemaVersion: 1
+            configVersion: 42
+            mode: standard
+            general: {debug: true, checkForUpdates: true, updateTrack: beta}
+            formatting: {textFormat: mixed, locale: da-DK, dateFormat: HH:mm, numberFormat: {enabled: false}}
+            integrations: {bungeeCord: true}
+        """.trimIndent()
+        val placeholders = "aliases: {brand: Lobby}\nformats: {price: {pattern: '0.00'}}\nrefreshIntervalsMilliseconds: {'%{balance}': 2000}"
+        folder.resolve("config.yml").writeText(global)
+        folder.resolve("placeholders.yml").writeText(placeholders)
+        repeat(2) {
+            val config = ConfigurationManager(classpathResourceProvider(), folder)
+            with(config.advancedConfiguration) {
+                assertEquals(42, configVersion)
+                assertTrue(debug && checkForUpdates && usingBungeeCord && usingConfig)
+                assertEquals("MIXED", textFormat.name)
+            }
+            with(config.placeholderConfiguration) {
+                assertEquals("da-DK", locale)
+                assertEquals("HH:mm", dateFormat)
+                assertFalse(numberFormat.enabled)
+                assertEquals("Lobby", aliases["brand"])
+                assertEquals("0.00", formats["price"]?.pattern)
+                assertEquals(2000L, refreshIntervalsMilliseconds["%{balance}"])
+            }
+            assertEquals(global, folder.resolve("config.yml").readText())
+            assertEquals(placeholders, folder.resolve("placeholders.yml").readText())
+            for (file in listOf("advanced.yml", "placeholder.yml", "config.yml.legacy-backup")) {
+                assertFalse(folder.resolve(file).exists())
+            }
+        }
+        val report = validateOffline(folder)
+        assertEquals(0, report.exitCode, report.errors.toString())
+    }
+
+    @Test
+    fun `unknown global schema versions never start migration or write defaults`(@TempDir folder: Path) {
+        for (version in listOf("0", "2", "future", "null")) {
+            val text = "configVersion: 7\nschemaVersion: $version"
+            folder.resolve("config.yml").writeText(text)
+            val failure = assertFailsWith<ConfigurationException> { ConfigurationManager(classpathResourceProvider(), folder) }
+            val report = validateOffline(folder)
+            assertEquals(1, report.exitCode)
+            for (message in listOf(failure.message.orEmpty(), report.errors.single())) {
+                assertTrue("config.yml" in message && "schemaVersion" in message, message)
+            }
+            assertEquals(mapOf("config.yml" to text), folder.toFile().listFiles()!!.associate { it.name to it.readText() })
+        }
+    }
+
+    @Test
     fun `empty documents defer to legacy settings or fresh defaults`(@TempDir root: Path) {
         for (migrate in listOf(false, true)) {
             val folder = root.resolve("legacy-$migrate").createDirectories()
@@ -40,8 +175,8 @@ class ConfigurationManagerTest {
 
             val config = ConfigurationManager(classpathResourceProvider(), folder)
             assertEquals(migrate, config.scoreboardConfiguration.title == "Legacy Board")
-            assertEquals(!migrate, config.hooksConfiguration.combatLogX)
-            assertEquals(!migrate, folder.resolve("welcome.yml").exists())
+            assertEquals("", folder.resolve("integrations.yml").readText())
+            assertTrue(folder.resolve("welcome.yml").exists())
             assertTrue(folder.resolve("sidebar.yml").readText().startsWith("# My Sidebar"))
             assertTrue(folder.resolve("announcements.yml").fileSize() > 0)
             assertEquals("", folder.resolve("scoreboard.yml").readText())
@@ -55,6 +190,7 @@ class ConfigurationManagerTest {
             "scoreboard.yml" to "sidebar.yml",
             "announcer.yml" to "announcements.yml",
             "hooks.yml" to "integrations.yml",
+            "placeholder.yml" to "placeholders.yml",
         )) {
             val folder = root.resolve(old).createDirectories()
             val settings = if (old == "hooks.yml") "combatLogX: false" else "enabled: false"
@@ -81,11 +217,11 @@ class ConfigurationManagerTest {
                 val config = ConfigurationManager(classpathResourceProvider(), folder)
                 assertFalse(config.scoreboardConfiguration.enabled)
                 assertTrue(config.announcerConfiguration.enabled)
-                assertTrue(config.hooksConfiguration.combatLogX)
+                assertEquals("combatLogX: true", folder.resolve("integrations.yml").readText())
                 assertFalse(folder.resolve("sidebar.yml").exists())
                 assertEquals("", folder.resolve("announcements.yml").readText())
                 assertEquals("", folder.resolve("hooks.yml").readText())
-                assertFalse(folder.resolve("welcome.yml").exists())
+                assertEquals(migrate, folder.resolve("welcome.yml").exists())
                 assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
             }
         }
@@ -105,27 +241,37 @@ class ConfigurationManagerTest {
             assertEquals(50L, background.updateIntervalMilliseconds)
             assertTrue("<aqua>%{name}</aqua>" in background.text)
             assertTrue("%{ping}ms" in background.text)
-            assertRetiredSettingsOmitted(tempDirectory)
+            val global = tempDirectory.resolve("config.yml").readText()
+            assertTrue(global.startsWith("schemaVersion: 1\nmode: standard"))
+            assertTrue("textFormat: minimessage" in global && "updateTrack: stable" in global)
+            assertFalse("databaseConnectionString" in global || "combatLogX" in global)
+            assertFalse(tempDirectory.resolve("advanced.yml").exists())
+            assertFalse(tempDirectory.resolve("placeholder.yml").exists())
+            assertFalse(configurationManager.advancedConfiguration.checkForUpdates)
             assertEquals(false, configurationManager.advancedConfiguration.debug)
             assertEquals(true, configurationManager.advancedConfiguration.usingConfig)
             assertEquals(false, configurationManager.advancedConfiguration.usingBungeeCord)
             assertEquals("en-US", configurationManager.placeholderConfiguration.locale)
             assertFalse(tempDirectory.resolve("welcome-title.yml").exists())
             assertFalse(tempDirectory.resolve("welcome-actionbar.yml").exists())
-            assertTrue(Files.readString(tempDirectory.resolve("welcome.yml")).contains("Welcome to My Server"))
+            assertTrue(Files.readString(tempDirectory.resolve("welcome.yml")).contains("Skyhaven"))
             assertEquals(50L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals(50L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
             assertTrue(configurationManager.playerListConfiguration.footer.contains("%{server-time}"))
             val sidebar = configurationManager.scoreboardConfiguration
             assertTrue(sidebar.worlds.isEmpty())
             assertFalse(sidebar.showScores)
-            assertTrue(sidebar.rows.orEmpty().any { "\${cycle:sunset}" in it.text.orEmpty() })
+            assertTrue(sidebar.rows.orEmpty().any { "%{safe-online}" in it.value.orEmpty() })
             assertTrue(configurationManager.gradientsConfiguration.findGradient("RAINBOW") != null)
             assertFalse(configurationManager.announcerConfiguration.enabled)
             assertTrue(configurationManager.announcerConfiguration.schedules.containsKey("example"))
-            assertTrue(configurationManager.hooksConfiguration.combatLogX)
+            assertFalse(tempDirectory.resolve("integrations.yml").exists())
 
-            for (fileName in DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") } + "welcome.yml") {
+            assertTrue(configurationManager.countdownsConfiguration.definitions.isEmpty())
+            assertEquals("Skyhaven", configurationManager.placeholderConfiguration.aliases["server-label"])
+            assertTrue("diamond" in configurationManager.namedStyles.icons)
+            val fresh = DEFAULT_CONFIG_FILES.filterNot { it.startsWith("welcome-") || it == "advanced.yml" || it == "placeholder.yml" }
+            for (fileName in fresh + listOf("config.yml", "placeholders.yml", "welcome.yml", "styles.yml", "icons.yml")) {
                 val configFile = tempDirectory.resolve(fileName)
                 assertTrue(configFile.exists(), "$fileName should be copied to the data folder")
                 assertTrue(configFile.fileSize() > 0L, "$fileName should not be empty")
@@ -193,12 +339,11 @@ class ConfigurationManagerTest {
             val animationsFolder = DefaultAnimationFiles.copyMissingTo(tempDirectory, resourceProvider::openResource)
             val variablePlaceholderRegistry = VariablePlaceholderRegistry.build<Unit> {}
             lateinit var parser: AnimationParser<Unit>
-            val animationPlaceholderRegistry = AnimationPlaceholderRegistry.build<Unit> {
-                addCoreAnimationPlaceholders()
-                addAnimationFilePlaceholders(DefaultAnimationFiles.FILE_NAMES.map { animationsFolder.resolve(it) }, intermediaryParser) {
-                    parser
-                }
-            }
+            val animationPlaceholderRegistry = animationPlaceholders(
+                configurationManager.gradientsConfiguration,
+                DefaultAnimationFiles.FILE_NAMES.associate { it.removeSuffix(".txt") to animationsFolder.resolve(it).readText() },
+                intermediaryParser,
+            ) { parser }
             parser = AnimationParser(variablePlaceholderRegistry, animationPlaceholderRegistry)
 
             fun renderedFrames(text: String): List<String> {
@@ -387,24 +532,27 @@ class ConfigurationManagerTest {
             assertRetiredSettingsOmitted(tempDirectory)
             assertEquals("\n${'$'}{shine:[0;2;0][&3;&b]Legacy Server}\n", configurationManager.playerListConfiguration.header)
             assertEquals("&7Online: &b%{online}", configurationManager.playerListConfiguration.footer)
+            assertTrue("updateInterval: 125ms" in tempDirectory.resolve("player-list.yml").readText())
+            assertFalse(tempDirectory.resolve("welcome-title.yml").exists())
+            assertTrue("updateInterval: 250ms" in tempDirectory.resolve("sidebar.yml").readText())
             assertEquals(125L, configurationManager.playerListConfiguration.updateIntervalMilliseconds)
             assertEquals("da-DK", configurationManager.placeholderConfiguration.locale)
             assertEquals(false, configurationManager.placeholderConfiguration.numberFormat.enabled)
             assertEquals("HH:mm:ss", configurationManager.placeholderConfiguration.dateFormat)
-            assertEquals(false, configurationManager.welcomeTitleConfiguration.enabled)
-            assertEquals(400L, configurationManager.welcomeTitleConfiguration.delayMilliseconds)
-            assertEquals("Legacy first title", configurationManager.welcomeTitleConfiguration.firstJoin.title)
-            assertEquals("Legacy actionbar", configurationManager.welcomeActionbarConfiguration.title)
-            assertEquals("First legacy actionbar", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
+            val greetings = checkNotNull(configurationManager.welcomes)
+            assertEquals(listOf(null, null), greetings.enabledMessages.map { it.title })
+            assertEquals(listOf("Legacy actionbar", "First legacy actionbar"), greetings.enabledMessages.map { it.actionbar?.text })
+            assertTrue(greetings.enabledMessages.all { it.actionbarDelay.configString() == "3t" })
             assertEquals("Legacy Board", configurationManager.scoreboardConfiguration.title)
-            assertEquals("&aLine 1\n&bLine 2", configurationManager.scoreboardConfiguration.content)
+            assertEquals(listOf("&aLine 1", "&bLine 2"), configurationManager.scoreboardConfiguration.rows?.map { it.text })
             assertEquals(250L, configurationManager.scoreboardConfiguration.updateIntervalMilliseconds)
             assertEquals(false, configurationManager.scoreboardConfiguration.worlds["legacy-disabled-world"]?.enabled)
             assertEquals(false, configurationManager.scoreboardConfiguration.worlds["legacy-disabled-world-nether"]?.enabled)
             assertFalse(configurationManager.announcerConfiguration.enabled)
-            assertFalse(configurationManager.hooksConfiguration.combatLogX)
+            assertFalse(tempDirectory.resolve("integrations.yml").exists())
+            assertTrue(configurationManager.warnings.any { "hooks.combatlogx" in it })
 
-            for (fileName in DEFAULT_CONFIG_FILES) {
+            for (fileName in DEFAULT_CONFIG_FILES - "welcome-title.yml" - "welcome-actionbar.yml" + "welcome.yml") {
                 assertTrue(tempDirectory.resolve(fileName).exists(), "$fileName should be created by migration")
             }
         } finally {
@@ -421,7 +569,7 @@ class ConfigurationManagerTest {
         Files.delete(folder.resolve("actionbar.yml"))
         Files.delete(folder.resolve("countdowns.yml"))
         Files.delete(folder.resolve("boss-bars.yml"))
-        val welcome = folder.resolve("welcome-actionbar.yml")
+        val welcome = folder.resolve("welcome.yml")
         val original = Files.readString(welcome)
         val upgraded = ConfigurationManager(classpathResourceProvider(), folder)
         assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
@@ -453,46 +601,43 @@ class ConfigurationManagerTest {
             assertEquals(false, configurationManager.placeholderConfiguration.numberFormat.enabled)
             assertEquals("0.000", configurationManager.placeholderConfiguration.numberFormat.format)
             assertEquals("HH:mm", configurationManager.placeholderConfiguration.dateFormat)
-            assertEquals("Old Welcome Title", configurationManager.welcomeTitleConfiguration.title)
-            assertEquals("Old First Title", configurationManager.welcomeTitleConfiguration.firstJoin.title)
-            assertEquals(3, configurationManager.welcomeTitleConfiguration.fadeIn)
-            assertEquals(5, configurationManager.welcomeTitleConfiguration.fadeOut)
-            assertEquals("Old Actionbar", configurationManager.welcomeActionbarConfiguration.title)
-            assertEquals("Old First Actionbar", configurationManager.welcomeActionbarConfiguration.firstJoin.title)
+            val greetings = checkNotNull(configurationManager.welcomes)
+            assertEquals(listOf("Old Welcome Title", "Old First Title"), greetings.enabledMessages.map { it.title })
+            assertEquals(listOf("Old Actionbar", "Old First Actionbar"), greetings.enabledMessages.map { it.actionbar?.text })
+            assertTrue(greetings.enabledMessages.all { it.timings.fadeIn.quantity == 3L && it.timings.fadeOut.quantity == 5L })
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
     }
 
     @Test
-    fun `legacy migration limits scoreboard content to legacy sidebar line count`() {
-        val tempDirectory = Files.createTempDirectory("titlemanager-config")
+    fun `2_3_6 import reports overflow once and keeps the first fifteen entries`(@TempDir folder: Path) {
+        val original = """
+            config-version: 7
+            scoreboard:
+              title: Lobby
+              lines: [Top, '', Same, Same, Five, Six, Seven, Eight, Nine, Ten, Eleven, Twelve, Thirteen, Fourteen, Bottom, Extra, Another]
+        """.trimIndent()
+        folder.resolve("config.yml").writeText(original)
+        val warning = validateOffline(folder).warnings.single { "scoreboard.lines" in it }
+        assertTrue("config.yml" in warning && "15" in warning && "skipped 2" in warning, warning)
+        assertFalse(folder.resolve("sidebar.yml").exists())
 
-        try {
-            tempDirectory.resolve("config.yml").writeText(
-                buildString {
-                    appendLine("config-version: 7")
-                    appendLine("scoreboard:")
-                    appendLine("  enabled: true")
-                    appendLine("  title: \"Legacy Board\"")
-                    appendLine("  lines:")
-                    (1..16).forEach { lineNumber ->
-                        appendLine("  - \"Line $lineNumber\"")
-                    }
-                },
-            )
+        val config = ConfigurationManager(classpathResourceProvider(), folder)
+        assertTrue(warning in config.warnings)
+        assertTrue(config.scoreboardConfiguration.showScores)
+        assertEquals(
+            listOf("Top", "", "Same", "Same", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Bottom"),
+            config.scoreboardConfiguration.rows?.map { it.text },
+        )
+        assertEquals(original, folder.resolve("config.yml.legacy-backup").readText())
 
-            val configurationManager = ConfigurationManager(classpathResourceProvider(), tempDirectory)
-            val migratedLines = configurationManager.scoreboardConfiguration.content.lines()
-            assertEquals(null, configurationManager.scoreboardConfiguration.rows)
-            assertTrue(configurationManager.scoreboardConfiguration.showScores)
-
-            assertEquals(15, migratedLines.size)
-            assertEquals("Line 15", migratedLines.last())
-            assertFalse(configurationManager.scoreboardConfiguration.content.contains("Line 16"))
-        } finally {
-            tempDirectory.toFile().deleteRecursively()
-        }
+        val edited = "title: Edited\nrows: [Keep]"
+        folder.resolve("sidebar.yml").writeText(edited)
+        val restarted = ConfigurationManager(classpathResourceProvider(), folder)
+        assertFalse(restarted.warnings.any { "scoreboard.lines" in it })
+        assertEquals(edited, folder.resolve("sidebar.yml").readText())
+        assertFalse(folder.resolve("config.yml.legacy-backup-1").exists())
     }
 
     @Test
@@ -533,8 +678,8 @@ class ConfigurationManagerTest {
                 ConfigurationManager(ConfigurationResourceProvider { null }, tempDirectory)
             }
 
-            assertEquals("advanced.yml", exception.fileName)
-            assertTrue(exception.message!!.contains("Missing default configuration resource: DefaultConfigs/advanced.yml"))
+            assertEquals("config.yml", exception.fileName)
+            assertTrue(exception.message!!.contains("Missing default configuration resource: DefaultConfigs/config.yml"))
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
@@ -590,7 +735,7 @@ class ConfigurationManagerTest {
     }
 
     @Test
-    fun `migrates enabled legacy announcer into split announcer configuration`() {
+    fun `migrates enabled legacy announcer into named messages and schedules`() {
         val tempDirectory = Files.createTempDirectory("titlemanager-config")
 
         try {
@@ -617,13 +762,16 @@ class ConfigurationManagerTest {
 
             assertTrue(tempDirectory.resolve("config.yml.legacy-backup").exists())
             assertTrue(configurationManager.announcerConfiguration.enabled)
-            val announcement = configurationManager.announcerConfiguration.announcements.getValue("legacy")
-            assertEquals(5, announcement.interval)
-            assertEquals(1, announcement.timings.fadeIn)
-            assertEquals(2, announcement.timings.stay)
-            assertEquals(3, announcement.timings.fadeOut)
-            assertEquals(listOf("Legacy title<nl>Legacy subtitle"), announcement.titles)
-            assertEquals(listOf("Legacy actionbar"), announcement.actionbar)
+            val schedule = configurationManager.announcements.schedules.getValue("legacy")
+            assertEquals("5000ms", schedule.interval.configString())
+            assertEquals("legacy-1", schedule.messages.single().id)
+            val message = configurationManager.announcements.messages.getValue("legacy-1").message
+            assertEquals("1t", message.timings.fadeIn.configString())
+            assertEquals("2t", message.timings.stay.configString())
+            assertEquals("3t", message.timings.fadeOut.configString())
+            assertEquals("Legacy title", message.title)
+            assertEquals("Legacy subtitle", message.subtitle)
+            assertEquals("Legacy actionbar", message.actionbar?.text)
         } finally {
             tempDirectory.toFile().deleteRecursively()
         }
@@ -655,22 +803,17 @@ class ConfigurationManagerTest {
     }
 
     @Test
-    fun `reports legacy script files before loading split configuration`() {
-        val tempDirectory = Files.createTempDirectory("titlemanager-config")
-
-        try {
-            val scriptsDirectory = tempDirectory.resolve("scripts")
-            scriptsDirectory.createDirectories()
-            scriptsDirectory.resolve("legacy-script.js").writeText("print('legacy')")
-
-            val exception = assertFailsWith<UnsupportedLegacyFeatureException> {
-                ConfigurationManager(classpathResourceProvider(), tempDirectory)
-            }
-
-            assertTrue(exception.message!!.contains("Legacy script files in the scripts folder are not supported"))
-        } finally {
-            tempDirectory.toFile().deleteRecursively()
-        }
+    fun `unresolved script calls identify the affected file and field`(@TempDir folder: Path) {
+        folder.resolve("scripts").createDirectories().resolve("legacy.js").writeText("untrusted")
+        folder.resolve("player-list.yml").writeText("enabled: true\nheader: '\${legacy:Hello}'")
+        val report = validateOffline(folder)
+        assertEquals(1, report.exitCode)
+        val missing = report.diagnostics.single { it.code == "animation.missing" }
+        assertEquals("player-list.yml", missing.location.name)
+        assertEquals("header", missing.location.path)
+        assertEquals(2, missing.location.line)
+        assertTrue("legacy" in missing.message)
+        assertTrue(report.warnings.any { "scripts/" in it })
     }
 
     private fun classpathResourceProvider(): ConfigurationResourceProvider {
@@ -685,6 +828,7 @@ class ConfigurationManagerTest {
         val advanced = directory.resolve("advanced.yml").readText()
         assertFalse("threadPoolSize" in advanced)
         assertFalse("preventDuplicatePackets" in advanced)
+        assertFalse("databaseConnectionString" in advanced)
     }
 
     private companion object {
@@ -700,7 +844,6 @@ class ConfigurationManagerTest {
             "gradients.yml",
             "announcements.yml",
             "countdowns.yml",
-            "integrations.yml",
         )
 
         const val LEGACY_CONFIG = """

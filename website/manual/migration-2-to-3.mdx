@@ -4,32 +4,57 @@ title: Migrating from 2.x to 3.0
 description: Move from a single 2.x configuration to the split files in 3.0, check the migrated settings and keep a copy for rollback.
 ---
 
-TitleManager 3.0 is a clean-cut release. It modernizes the codebase, documentation, release process, and public API layout.
+## Upgrade a running server
+
+You can move directly from 2.3.6 to 3.0. Test a copy first and keep the live server stopped while you take the backup.
+
+1. Check the [verified server builds](/reference/compatibility/) and choose a JVM your server accepts (Java 11 minimum for the plugin). Confirm that every plugin using the old TitleManager API has a compatible replacement.
+2. Stop the server cleanly. Save the 2.x JAR and the entire `plugins/TitleManager/` directory together, including SQLite files, scripts and animations. Keep an untouched copy outside the server.
+3. Review the [2.x to 3.x permission table](/docs/commands/#permission-migration) for each group. TitleManager leaves grants unchanged. Players can use `/tm toggle` by default unless explicitly denied. The two Actionbar toggles share a permission. Replacing the old `abroadcast` grant can also allow clearing **everyone’s** foreground Actionbar.
+4. Replace the old JAR with one 3.0 JAR. Leave `config.yml` and `playerinfo.sqlite` in place. Start the server and check the log for import warnings, unresolved script references and errors loading TitleManager. A server reaching Done can still have a disabled plugin.
+5. Run `/tm diagnostics` as an operator. Look for normal mode, active SQLite and no validation errors. Check the selected displays. Test a returning player’s hidden Sidebar and a player without saved choices. Change a choice with `/tm toggle sidebar`, restart cleanly and verify that it persists.
+
+### Recover from a failed upgrade
+
+If a configuration file fails validation, fix the reported file and line, run `/tm reload` and check diagnostics again. A failed reload keeps the last working settings. An invalid first start can enter safe mode with no active displays.
+
+Check `data/backups/playerinfo.sqlite` after importing saved preferences. The new database is `data/titlemanager.sqlite`. If storage fails, stop the server, correct the reported input or write problem and restart with the original inputs in place. Completed imports are recorded and skipped. A degraded save needs a fresh change and verification after the repair. See [saved state and recovery](/manual/configuration/#back-up-and-restore-saved-state).
+
+To roll back, stop the server, set the upgraded directory aside and restore the old JAR, integrations and entire matching backup. Changes made after the backup will be absent.
 
 ## Java and Kotlin API imports
 
-The Bukkit API package changed from the old `dev.tarkan.titlemanager.bukkitplugin.api` namespace to:
+TitleManager 3.0 breaks source and binary compatibility with the [2.3.6 v2 API](https://github.com/Puharesource/TitleManager/blob/2.3.6/src/main/kotlin/io/puharesource/mc/titlemanager/api/v2/TitleManagerAPI.kt). Server owners need a rebuilt version of each plugin that used it. Configuration migration cannot update plugins.
+
+Remove the cast of `getPlugin("TitleManager")` to `io.puharesource.mc.titlemanager.api.v2.TitleManagerAPI`. Earlier snapshots also used `dev.tarkan.titlemanager.bukkitplugin.api`, or exposed `TitleManagerApi` through `TitleManagerServices.get` and `require`. These entry points are gone. Migrate and recompile with the compile-only dependency below.
+
+Keep `depend: [TitleManager]` in `plugin.yml` for a required dependency. Acquire the service on the server thread in your plugin's `onEnable`. Pass your own plugin as the owner.
 
 ```kotlin
+import dev.tarkan.titlemanager.bukkit.api.TitleManager
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
+import org.bukkit.plugin.java.JavaPlugin
+
+class QuestPlugin : JavaPlugin() {
+    private lateinit var manager: TitleManager
+
+    override fun onEnable() {
+        manager = TitleManagerServices.requireFor(this)
+    }
+}
 ```
 
-The public type names remain stable:
+For an optional dependency, [check for TitleManager](/manual/getting-started/) before loading integration classes and handle a null result from `TitleManagerServices.findFor(this)`.
 
-- `TitleManagerApi`
-- `TitleManagerSession`
-- `TitleManagerSessionType`
-- `TitleManagerServices`
-
-No compatibility aliases are published for the old package.
+Use `manager.titles.show(player, title, subtitle)` for trusted templates and `manager.actionbars.send(player, message)` for an Actionbar. Store the returned session and call `close()` to end your own display. A stale handle leaves another plugin's replacement intact. See the [method migration table](https://github.com/Puharesource/TitleManager/blob/main/docs/pre-release-migration.md#migrate-a-236-plugin) for timing, Player list and Sidebar changes.
 
 ## Maven coordinates
 
-The public Bukkit API artifact remains platform-explicit:
+Replace the old `io.puharesource.mc:TitleManager` dependency. Keep the API out of your plugin JAR.
 
 ```kotlin
 dependencies {
-    compileOnly("dev.tarkan.titlemanager:titlemanager-bukkit-api:3.0.0-SNAPSHOT")
+    compileOnly("dev.tarkan.titlemanager:bukkit-api:3.0.0-SNAPSHOT")
 }
 ```
 
@@ -37,25 +62,39 @@ dependencies {
 
 ## Configuration files
 
-TitleManager 3.0 uses split YAML configuration files under `plugins/TitleManager/` instead of a single legacy `config.yml` file. Default configuration and animation files are shipped from the shared defaults module and installed on first run.
+Stop the server and back up the entire `plugins/TitleManager/` directory and the old JAR. Run `java -jar TitleManager.jar ./candidate` on a copy of the directory to validate the import without changing it. Fix any reported errors before starting 3.x.
 
-Back up the whole data folder and let the plugin migrate `config.yml` before installing new examples. It backs up the legacy file and fills missing or empty split files. An existing Sidebar in `scoreboard.yml` or `sidebar.yml` takes precedence. [Check both names](/manual/configuration/#which-file-to-edit) for the Sidebar, Announcements and Integrations.
+Keep the 2.x `config.yml` unmarked. TitleManager saves the original as `config.yml.legacy-backup` and fills missing or empty feature files. A separate backup with a numbered suffix preserves any different earlier backup. After writing the feature files, TitleManager replaces the old global file with `schemaVersion: 1`, legacy text formatting and the existing locale, date, number and update settings. Reusable placeholders go in `placeholders.yml`.
 
-Migration creates `welcome-title.yml` and `welcome-actionbar.yml` before TitleManager chooses a Welcome source. Keep using those files or [preview a unified Welcome](/manual/configuration/#convert-split-welcomes). A supplied non-empty `welcome.yml` takes precedence.
+TitleManager leaves the global file unmarked when switching to the new format could change existing behaviour. Examples include `using-config: false`, an existing `advanced.yml` or `placeholder.yml`, and a Player list that relies on whole-world replacement or the implicit Nether layout. Keep using the split settings in these installations. [Check both names](/manual/configuration/#which-file-to-edit) before editing a feature. Existing settings take precedence.
 
-For the Sidebar, migration keeps up to the first 15 entries from `scoreboard.lines` in bottom-first `content`, including blank lines. It preserves disabled worlds. Check the original order, colours and scores before optionally [previewing structured rows](/manual/scoreboard/#preview-and-convert-a-multiline-sidebar). Formatting and row conversion are separate choices.
+A new `welcome.yml` combines the Title and Actionbar, including first visits. Each delay still counts server ticks. A populated `welcome.yml` takes priority. If only one split Welcome file exists, TitleManager fills the other half without hiding your edits. You can [preview a unified Welcome](/manual/configuration/#convert-split-welcomes) later.
+
+Each 2.3.6 Announcement becomes a schedule in `announcements.yml` with numbered messages. Titles and Actionbars keep their shared positions. The interval still counts elapsed seconds. At 10 TPS, a 20-tick Welcome takes two seconds while a one-second Announcement comes due after ten ticks. A pre-release 3.x `announcer.yml` counts 20 server ticks per second until you explicitly convert its legacy lists to elapsed schedules.
+
+If startup is interrupted, correct the reported problem and start again with the original file in place. To roll back, stop the server and restore the old JAR and complete data directory together. Restoring only `config.yml` leaves new files and saved state behind.
+
+TitleManager imports the first 15 entries from 2.3.6 `scoreboard.lines` into `rows` in the same top-to-bottom order. It keeps blank and repeated rows, visible scores and disabled worlds. It warns if it skips extra entries. You can find them in the backup.
+
+An existing 3.x `content` block still starts at the bottom. Only [converting that block to structured rows](/manual/scoreboard/#preview-and-convert-a-multiline-sidebar) reverses the list. Leave the imported 2.3.6 rows in place.
 
 Migration preserves the Player list and Sidebar update intervals. TitleManager always skips redundant packets, so the old `bandwidth.prevent-duplicate-packets` switch has no effect.
 
-If your existing `advanced.yml` contains `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+If your existing `advanced.yml` contains `databaseConnectionString`, `preventDuplicatePackets` or `threadPoolSize`, TitleManager ignores them and leaves the file intact. A warning lists the retired settings once per server start. You can safely remove those lines.
+
+TitleManager skips `hooks.combatlogx` during import. It no longer creates `integrations.yml`. If both `integrations.yml` and `hooks.yml` contain settings, back them up and resolve the conflict before starting.
+
+Legacy files in `scripts/` remain untouched and never run. Their presence produces a warning. A reference such as `${my-effect:Hello}` still needs a registered animation. Replace unresolved calls at the reported locations with [supported animations](/manual/scripts/).
+
+Review the reported paths under `messages` in your backup. The importer identifies customised and unsupported 2.x command responses. Commands use the bundled translations independently of your number and date formats.
 
 ## Minecraft support floor
 
-Minecraft 1.7.10 support was removed. The 3.0 support floor is Minecraft 1.8.
+Minecraft 1.7.10 support was removed. Adapter coverage starts at 1.8. A partial adapter may lack the Player list, Actionbar or custom Title timing. Check the [server matrix](/reference/compatibility/) before upgrading.
 
 ## Documentation and releases
 
-Documentation is now built with Astro and published at `https://titlemanager.tarkan.dev`. Release channels use SemVer:
+When update checks are enabled, `general.updateTrack` defaults to `stable`. Choose `beta`, `alpha` or `snapshot` to include less stable builds. This controls notifications and never installs a JAR. The [download page](/download/) uses the same release index.
 
 - `vX.Y.Z` → Release
 - `vX.Y.Z-beta.N` → Beta

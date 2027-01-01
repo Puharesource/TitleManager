@@ -9,8 +9,8 @@ import { breakdowns, source } from "../lib/bstats"
 <Page title="Plugin stats">
   <h1>TitleManager in numbers</h1>
   <p class="lead">
-    Follow servers running TitleManager and their online players. <a href={source}>bStats</a>{" "}
-    collects a reading every 30 minutes.
+    Every 30 minutes, <a href={source}>bStats</a> counts participating TitleManager servers and the
+    players online across those servers.
   </p>
 
   <section aria-label="Server and player activity">
@@ -34,7 +34,7 @@ import { breakdowns, source } from "../lib/bstats"
       {(["servers", "players"] as const).map((metric) => (
         <div class="series" id={metric}>
           <div class="numbers">
-            <h2>{metric === "servers" ? "Servers" : "Players online"}</h2>
+            <h2>{metric === "servers" ? "Reporting servers" : "Players online"}</h2>
             <strong>—</strong>
           </div>
           <div class="plot" aria-hidden="true">
@@ -73,16 +73,20 @@ import { breakdowns, source } from "../lib/bstats"
   </section>
 
   <section class="section" aria-labelledby="breakdown-title">
-    <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
       <h2 id="breakdown-title" class="m-0">
         Server breakdown
       </h2>
       <Choice
         id="breakdown"
         label="Group servers by"
-        options={Object.entries(breakdowns).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(breakdowns).map(([value, [label]]) => ({ value, label }))}
       />
     </div>
+    <p>
+      Each percentage covers only servers that reported the selected detail. Older versions may omit
+      newer settings.
+    </p>
     <p id="group-status" role="status"></p>
     <div id="ranking"></div>
     <template id="row">
@@ -91,8 +95,8 @@ import { breakdowns, source } from "../lib/bstats"
         <ui-meter-track>
           <ui-meter-indicator></ui-meter-indicator>
         </ui-meter-track>
-        <span class="count"></span>
-        <span class="share"></span>
+        <span class="count" aria-hidden="true"></span>
+        <ui-meter-value class="share"></ui-meter-value>
       </ui-meter>
     </template>
     <ui-button>
@@ -104,9 +108,9 @@ import { breakdowns, source } from "../lib/bstats"
   <section class="section">
     <h2>About these numbers</h2>
     <p>
-      The charts count servers that share data with bStats and players online at each reading. Each
-      breakdown uses the servers that reported that detail, so its total may differ from the
-      activity chart. All times are in UTC.
+      Feature charts show what administrators enabled or configured. They cannot tell how often
+      players see a display, whether a provider works or which servers use the API. The time range
+      only changes the activity charts. All times are in UTC.
     </p>
     <div class="flex flex-wrap items-center gap-6">
       <a class="inline-flex items-center gap-1" href={source}>

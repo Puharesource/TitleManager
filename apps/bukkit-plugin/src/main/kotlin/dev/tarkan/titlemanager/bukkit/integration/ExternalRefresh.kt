@@ -1,7 +1,9 @@
 package dev.tarkan.titlemanager.bukkit.integration
 
 import dev.tarkan.titlemanager.bukkit.concurrency.HudDeadlines
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.ExternalLookupCosts
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
@@ -10,13 +12,13 @@ import kotlinx.coroutines.launch
 
 /** One player's display session. Cancellation drops the timers and their values. */
 internal class ExternalRefresh(
-    private val intervals: Map<String, Long>,
+    private val intervals: Map<String, TitleManagerDuration>,
     private val now: () -> Long,
     private val deadlines: HudDeadlines,
     private val polls: ExternalPolls,
 ) {
     companion object {
-        val token = Regex("%\\{(?:balance|group)}|%[^%_\\s]+_[^%]*%")
+        val token = Regex("%\\{(?:balance|group)}|" + externalTokens.pattern)
     }
 
     class Value(now: Long, val interval: Long) {
@@ -27,18 +29,22 @@ internal class ExternalRefresh(
     }
 
     /** Sampled fields are already on Bukkit's thread. Retain requests only for this display. */
-    inner class Window(private val lookup: (String) -> String) {
-        private val values = linkedMapOf<String, Value>()
+    inner class Window(private val tick: () -> Long, private val overridesOnly: Boolean = false, private val lookup: (String) -> PlaceholderValue) {
+        private val values = linkedMapOf<String, Sample>()
 
-        fun resolve(key: String): String {
-            val time = now()
-            val value = values[key]?.takeIf { it.due > time } ?: request(time, key).also {
-                if (values.size >= 64 && key !in values) values.remove(values.keys.first())
-                values[key] = it
-            }
-            return value.text ?: lookup(key).also { value.text = it }
+        fun resolve(key: String) = value(key).display
+
+        fun value(key: String): PlaceholderValue {
+            val interval = intervals[key]
+            if (interval == null && overridesOnly) return lookup(key)
+            val time = if (interval?.clock == TitleManagerDuration.Clock.TICKS) tick() else now()
+            values[key]?.let { if (time < it.due) return it.value }
+            if (values.size >= 64 && key !in values) values.remove(values.keys.first())
+            return lookup(key).also { values[key] = Sample(time + (interval?.quantity ?: 1000), it) }
         }
     }
+
+    private class Sample(val due: Long, val value: PlaceholderValue)
 
     // Only coalesce identical tokens due at the same instant in this application.
     // Keep at most one group, even when animations introduce new parameters.
@@ -53,7 +59,7 @@ internal class ExternalRefresh(
             lastTime = time
         }
         requests[key]?.let { return it }
-        return Value(time, intervals[key] ?: 1000).also {
+        return Value(time, intervals[key]?.quantity ?: 1000).also {
             if (requests.size < 64) requests[key] = it
         }
     }
@@ -82,13 +88,13 @@ internal class ExternalRefresh(
             if (!changed) return checkNotNull(previous)
             val first = parts.first()
             val expanded = if (first.start == 0 && first.end == text.length) {
-                checkNotNull(first.previous)
+                checkNotNull(first.previous).legacyInsertion()
             } else {
                 buildString {
                     var cursor = 0
                     for (part in parts) {
                         append(text, cursor, part.start)
-                        append(part.previous)
+                        append(checkNotNull(part.previous).legacyInsertion())
                         cursor = part.end
                     }
                     append(text, cursor, text.length)

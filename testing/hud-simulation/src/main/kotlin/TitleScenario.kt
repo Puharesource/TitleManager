@@ -1,6 +1,6 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
+import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.runtime.SidebarObjectiveNames
 import dev.tarkan.titlemanager.hud.Client
@@ -101,7 +101,6 @@ open class ServerScenario internal constructor(
         player.returning = returning ?: (name in disconnectedAt)
         player.setLocation(world(world).spawnLocation)
         server.addPlayer(player)
-        server.integrations.sendLobbyCount()
         if (roster) {
             for (other in server.onlinePlayers) {
                 if (other != player) player.playerInfo(PlayerInfo.ADD, other as SimulatedPlayer)
@@ -218,6 +217,7 @@ class Scenario internal constructor(
     internal fun context(player: org.bukkit.entity.Player) = plugin.playerContext(player)
     val placeholderRequests get() = server.integrations.placeholderRequests
     val balanceRequests get() = server.integrations.balanceRequests
+    val proxyRequests get() = server.integrations.proxyRequests
     val hudWarning get() = (
         listOfNotNull(plugin.hudWarning) +
             plugin.welcomeWarnings
@@ -225,12 +225,10 @@ class Scenario internal constructor(
     val bossBars get() = plugin.bossBars
     val countdowns get() = plugin.countdowns
     val announcer get() = plugin.announcer
-    val api get() = checkNotNull(server.servicesManager.load(TitleManagerApi::class.java))
-
-    private val actionbarOwner by lazy { MockBukkit.createMockPlugin("Viewer") }
+    val api by lazy { TitleManagerServices.requireFor(MockBukkit.createMockPlugin("Viewer")) }
 
     internal fun suspendActionbar(player: SimulatedPlayer) {
-        if (player.actionbarSuspension == null) player.actionbarSuspension = api.suspendActionbar(actionbarOwner, player)
+        if (player.actionbarSuspension == null) player.actionbarSuspension = api.actionbars.suspendFor(player)
     }
 
     fun at(tick: Long, change: EnvironmentInput) {
@@ -258,10 +256,16 @@ class Scenario internal constructor(
     }
 
     fun integrations(values: IntegrationResponses) {
+        val delayed = server.integrations.responses.lobbyCount == null && values.lobbyCount != null
         val vaultChanged = server.integrations.install(values)
         // TitleManager detects Vault during startup. Changing amounts alone needs no reload.
         if (vaultChanged) plugin.reload()
-        server.integrations.sendLobbyCount()
+        if (delayed) {
+            server.onlinePlayers.firstOrNull()?.let { player ->
+                server.integrations.reply(player, "GetServer")
+                server.integrations.reply(player, "GetServers")
+            }
+        }
     }
 
     fun command(line: String, sender: CommandSender = server.consoleSender) {
@@ -282,14 +286,13 @@ class Scenario internal constructor(
     }
 
     internal fun reload(inputs: Map<String, String>) {
-        val files = ViewerFiles(plugin.dataFolder)
+        val files = ScenarioFiles(plugin.dataFolder)
         // Replace just the editable files inside this disposable plugin directory.
         files.read().keys.forEach { check(plugin.dataFolder.resolve(it).delete()) }
         files.initialize(inputs)
         server.dataDirectory = null
         plugin.observeWork()
         plugin.reload()
-        simulation.integrations.sendLobbyCount()
     }
 }
 
@@ -334,6 +337,8 @@ fun scenario(
         val plugin = checkNotNull(TitleManagerPlugin::class.java.getResourceAsStream("/plugin.yml")).use {
             MockBukkit.loadWith(SimulatedPlugin::class.java, it)
         }
+        // Unlike MockBukkit.load, loadWith leaves permission registration to the caller.
+        server.pluginManager.addPermissions(plugin.pluginMeta.permissions)
         val selected = plugin.adapterId
         check(selected == (adapter ?: target.automatic)) {
             "$version expected ${adapter ?: target.automatic}, selected $selected"
@@ -344,6 +349,6 @@ fun scenario(
 }
 
 fun runTitle(version: String, title: String, adapter: String? = null): Trace = scenario(version, adapter = adapter) {
-    api.showTitle(join("Alice"), title, "", Timing.createStatic(2500u))
+    api.titles.show(join("Alice"), title, "", Timing.createStatic(2500u))
     advanceTo(1)
 }

@@ -1,8 +1,8 @@
 package dev.tarkan.titlemanager.simulation
 
-import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.PlayerListPacket
+import dev.tarkan.titlemanager.hud.Sidebar
 import kotlinx.serialization.json.Json
 
 internal const val BENCHMARK_VERSION = "1.20.4"
@@ -64,29 +64,30 @@ internal class BenchmarkWorkload(
         IntegrationResponses()
     }
 
-    fun run(block: Scenario.(Map<String, String>) -> Unit) = withViewerFiles(overrides) { directory ->
-        val files = ViewerFiles(directory)
-        val advanced = if (name == "shipped") {
-            // Populate a fresh installation before the simulator creates a legacy advanced.yml.
-            ConfigurationManager({ javaClass.classLoader.getResourceAsStream(it) }, directory.toPath())
-            files.read().getValue("advanced.yml").also {
-                val disabled = it.replace("usingConfig: true", "usingConfig: false")
+    fun run(block: Scenario.(Map<String, String>) -> Unit) = withScenarioFiles(overrides) { directory ->
+        val files = ScenarioFiles(directory)
+        val configured = if (name == "shipped") {
+            // A standard startup installs the bundled animation files before API-only setup.
+            files.initialize(mapOf("config.yml" to checkNotNull(javaClass.getResource("/DefaultConfigs/config.yml")).readText()))
+            scenario(BENCHMARK_VERSION, directory) {}
+            "config.yml" to files.read().getValue("config.yml").also {
+                val disabled = it.replace("mode: standard", "mode: api-only")
                 check(it != disabled)
-                files.save("advanced.yml", disabled)
+                files.save("config.yml", disabled)
             }
         } else {
-            "usingConfig: true\n"
+            "advanced.yml" to "usingConfig: true\n"
         }
         scenario(BENCHMARK_VERSION, directory, integrations = integrations) {
             capacity(maxOf(1, players))
             names.forEach { join(it) }
-            if (name == "visibility") {
+            if (name == "visibility" || name == "shipped") {
                 for (i in 1 until players step 2) visibility(names[i], names.first(), false)
             }
             advanceTo(5)
             // Enable the HUD on existing players to avoid measuring welcome messages.
             val inputs = if (name == "shipped" || name == "visibility") files.read() else overrides
-            block(inputs + ("advanced.yml" to advanced))
+            block(inputs + configured)
         }
     }
 
@@ -103,33 +104,47 @@ internal class BenchmarkWorkload(
             val frames = packets.map(client::receive).filterIsInstance<PlayerListPacket.HeaderFooter>().distinct()
             val (header, footer) = client.playerList!!
             val sidebar = checkNotNull(client.sidebar) { "$name: missing Sidebar for $player" }
-            val rows = sidebar.rows.map { it.text }
-            val valid = when (name) {
-                "static" ->
-                    header == "Welcome" && footer == "Lobby" &&
-                        sidebar.title == header && rows == listOf("Rules", "News")
-
-                "default", "shipped" -> frames.size > 1 && "My Server" in header.plain() &&
-                    "Online Players" in footer.plain() && "My Server" in sidebar.title.plain() &&
-                    rows.any { it.plain() == player } && sidebar.rows.all { (it.score == null) == (name == "shipped") }
-
-                "heavy" -> frames.map { it.header }.toSet() == setOf("Blue", "Gold") &&
-                    frames.map { it.footer }.toSet() == setOf("Blue", "Gold") &&
-                    sidebar.title in setOf("Blue", "Gold") && rows.size == 15 &&
-                    rows.reversed().withIndex().all { (i, row) -> row == "Row $i Blue" || row == "Row $i Gold" }
-
-                "visibility" -> {
-                    val visible = players - (player.removePrefix("Player").toInt() + 1) % 2
-                    header == player && footer == "$visible/$players" && rows == listOf("$visible")
-                }
-
-                "placeholders" -> header == "$player Rank$player" && footer.startsWith("$players online ") &&
-                    player in rows && "Rank$player" in rows && "%{" !in footer
-
-                else -> false
-            }
+            val valid = ExpectedHud(player, header, footer, sidebar, frames).matches()
             check(valid) { "$name: unexpected HUD for $player: $header / $footer / $sidebar, ${frames.size} frames" }
         }
+    }
+
+    private inner class ExpectedHud(
+        val player: String,
+        val header: String,
+        val footer: String,
+        val sidebar: Sidebar,
+        val frames: List<PlayerListPacket.HeaderFooter>,
+    ) {
+        private val rows = sidebar.rows.map { it.text }
+        private val visible = players - (player.removePrefix("Player").toInt() + 1) % 2
+
+        fun matches(): Boolean = when (name) {
+            "static" -> header == "Welcome" && footer == "Lobby" && sidebar.title == header && rows == listOf("Rules", "News")
+            "default" -> historical()
+            "shipped" -> shipped()
+            "heavy" -> heavy()
+            "visibility" -> header == player && footer == "$visible/$players" && rows == listOf("$visible")
+            "placeholders" -> placeholders()
+            else -> false
+        }
+
+        private fun historical() = frames.size > 1 && "My Server" in header.plain() &&
+            "Online Players" in footer.plain() && "My Server" in sidebar.title.plain() &&
+            rows.any { it.plain() == player } && sidebar.rows.all { it.score != null }
+
+        private fun shipped() = frames.map { it.header }.distinct().size > 1 && header.plain() == "Skyhaven" &&
+            footer.plain() == "Online  $visible   •   Time  00:00" && sidebar.title.plain() == "Status" &&
+            rows.map { it.plain() } == listOf("Player", "Online", "Time") &&
+            sidebar.rows.map { it.value.plain() } == listOf(player, "$visible", "00:00")
+
+        private fun heavy() = frames.map { it.header }.toSet() == setOf("Blue", "Gold") &&
+            frames.map { it.footer }.toSet() == setOf("Blue", "Gold") &&
+            sidebar.title in setOf("Blue", "Gold") && rows.size == 15 &&
+            rows.reversed().withIndex().all { (i, row) -> row == "Row $i Blue" || row == "Row $i Gold" }
+
+        private fun placeholders() = header == "$player Rank$player" && footer.startsWith("$players online ") &&
+            player in rows && "Rank$player" in rows && "%{" !in footer
     }
 
     private fun String.plain() = replace(Regex("§."), "")

@@ -1,6 +1,6 @@
 # Publishing TitleManager on plugin sites
 
-The Publish workflow distributes one verified JAR from GitHub Releases. Hangar also receives snapshots. Modrinth, CurseForge and Voxel Shop each have a separate switch for numbered 3.x releases. SpigotMC receives a manual submission package for stable releases. BuiltByBit remains optional under [#572](https://github.com/Puharesource/TitleManager/issues/572).
+Gradle stages the shaded plugin JAR with `preparePluginReleaseJar`. The [Publish workflow](../.github/workflows/publish.yml) distributes the verified GitHub release. Only the [marketplace publisher](../.github/scripts/marketplaces.py) uploads to Hangar, including snapshots. Modrinth, CurseForge and Voxel Shop each have a separate switch for numbered 3.x releases. SpigotMC receives a manual submission package for stable releases. BuiltByBit remains optional under [#572](https://github.com/Puharesource/TitleManager/issues/572).
 
 ## Where downloads happen
 
@@ -49,6 +49,17 @@ Select **Telemetry** with **Opt-out**.
 
 > TitleManager sends anonymous usage statistics to [bStats](https://bstats.org/docs/server-owners) by default. These include server software, player counts and which features are enabled, such as the sidebar and player list. Anyone can view the [aggregate statistics](https://bstats.org/plugin/bukkit/TitleManager/7318). To disable bStats for all plugins, set `enabled: false` in `plugins/bStats/config.yml` and restart the server.
 
+### bStats chart setup
+
+Before rollout, check the [TitleManager dashboard](https://bstats.org/plugin/bukkit/TitleManager/7318) as a maintainer. Keep the existing five custom charts and their history. Register any missing Simple Pie charts with the following IDs.
+
+- `servers_using_welcomes`, `servers_using_background_actionbar`, `servers_using_boss_bars`
+- `servers_using_countdowns`, `servers_using_custom_animations`, `servers_using_legacy_config`
+- `servers_using_placeholderapi`, `servers_using_vault`
+- `text_format` reports `legacy`, `mixed` or `minimessage`. The other charts report `true` or `false`.
+
+Use each chart's own reporting population. Earlier releases lack the new fields. [MetricsTest](../apps/bukkit-plugin/src/test/kotlin/MetricsTest.kt) verifies the custom payloads offline.
+
 ## Release ordering and recovery
 
 Push one version tag at a time. Numbered releases share a concurrency group so that only one job decides which stable release is latest. Wait for the run to complete before pushing another tag. A main snapshot uses the commit message. A tag must have a matching nonempty changelog entry before the build. Include upgrade instructions and the [migration guide](https://titlemanager.tarkan.dev/docs/migration/) in the stable notes when applicable.
@@ -59,13 +70,30 @@ Publish creates a **new draft** and attaches the assets and checksums, publishes
 - If a draft exists, stop and inspect its contents and Maven state. The workflow refuses to replace assets, even on a snapshot. Preserve the existing release.
 - If GitHub is already public, check the notes, JAR and checksum before retrying only the missing sites. A failure at one site leaves the other jobs running. Check each outcome in the Actions summary.
 
+## Shared release index
+
+After the anonymous JAR and checksum check, the **Refresh the public release index** job reads all GitHub Releases pages. It replaces [releases.json](https://repo.tarkan.dev/releases.json) in the existing Maven bucket. Before enabling publishing, allow anonymous cross-origin GET requests from `https://titlemanager.tarkan.dev` on that public R2 endpoint. The job compares the served bytes with the generated file and checks the browser access header. If propagation delays or missing tags prevent a refresh, inspect the public release and rerun only the failed index job.
+
+The JSON array lists `tag`, `version`, `track`, `publishedAt` (UTC), `downloadUrl` and `notesUrl`. The generator checks the release channel, publication time and exact uploaded JAR. Releases from 3.x onward also need release notes and the matching SHA-256 asset. Drafts, unrecognised tags and incomplete uploads stay out. Entries sort by descending numeric version, then stable, beta, alpha and snapshot. Beta and alpha numbers sort numerically.
+
+Snapshots also have a numeric `sequence`. Both the index and published plugin use the number of commits reachable from the tagged revision, including the revision itself. A descendant on main always has a larger number. Keep the complete history in publication checkouts and preserve the main branch history. Re-running a build does not change the sequence. The installed JAR stores it in `titlemanager-snapshot-sequence.txt`. Local builds without a snapshot release tag and numbered builds leave this resource blank. Older JARs may lack the resource entirely.
+
+Run these checks from a full checkout. They use local fixtures and do not publish anything.
+
+```sh
+python3 -B .github/scripts/test_release_index.py
+python3 -B .github/scripts/test_publishing.py
+TITLEMANAGER_RELEASE_TAG=snapshot-$(git rev-parse --short=7 HEAD) ./gradlew :apps:bukkit-plugin:test --tests '*SnapshotBuildTest'
+(cd website && bun install --frozen-lockfile && bun run build && bunx playwright test tests/site.spec.ts tests/discovery.spec.ts -g 'shared index|late release index|release channels|reserves the stable')
+```
+
 ## Review the marketplace listings
 
 Edit [the shared description](marketplace/listing.md). CI prepares **listing-preview** without credentials. A push to main that changes only the listing files skips Publish and Docs. CI regenerates examples for review without changing the approved media.
 
-Extract the artifact and open **index.html**. Use **Show stills** to check the first frame of each animation. The preview uses local files. Review the text, timing and framing of each display at mobile and desktop widths. Check the banner and project logo separately.
+Extract the artifact and open **index.html**. Expand **Simulated Showcase** to inspect the shipped settings with sample data. Its image, Packet stream and reproduction instructions stay in the local preview. Use **Show stills** to check the first frame of each animation. The preview uses local files. Review the text, timing and framing of each display at mobile and desktop widths. Check the banner and project logo separately.
 
-The [capture script](../scripts/capture-listings.cjs) steps through the five examples in the [homepage hero](../website/src/pages/index.astro) using a local website build. The website uses the shared Viewer HUD renderer and its own [item and player textures](../website/src/lib/minecraft-assets.ts). Each GIF keeps all 100 positions in its eight-second scene. The sky stays at the opening light so the loop restarts smoothly. Append `--moving-sky` to the capture command to include the full daylight changes. These are simulated previews.
+The [capture script](../scripts/capture-listings.cjs) steps through the five examples in the [homepage hero](../website/src/pages/index.astro) using a local website build. The website uses the same HUD renderer as local capture and its own [item and player textures](../website/src/lib/minecraft-assets.ts). Each GIF keeps all 100 positions in its eight-second scene. The sky stays at the opening light so the loop restarts smoothly. Append `--moving-sky` to the capture command to include the full daylight changes. These are simulated previews.
 
 | Editor | File |
 | --- | --- |
@@ -76,10 +104,11 @@ The [capture script](../scripts/capture-listings.cjs) steps through the five exa
 
 The local renderer omits images by default. Use the site's image uploader for the reviewed files in `media/`, following the order in the preview. Use `logo.png` as the project icon. If the banner and five GIFs are already hosted together, pass their HTTPS directory to `listings.py` with `--media-url` to embed them. Check the site's own preview before saving. Keep the drafts private or unlisted until launch.
 
-To rebuild the artifact locally, use Node, Bun, Python 3 and FFmpeg.
+To rebuild the artifact locally, use Node, Bun, Python 3, FFmpeg and [the offline capture prerequisites](../website/README.md#shipped-showcase).
 
 ```sh
 (cd website && bun install --frozen-lockfile && bun run build && ./node_modules/.bin/playwright install chromium --only-shell)
+bun website/verify-showcase.ts build/listing-preview/skyhaven
 NODE_PATH="$PWD/website/node_modules" node scripts/capture-listings.cjs build/listing-preview
 python3 -B .github/scripts/listings.py build/listing-preview
 ```
@@ -97,7 +126,7 @@ python3 -B .github/scripts/test_listings.py
 python3 -B .github/scripts/listings.py build/listing-preview
 ```
 
-The Minecraft range and platform names come from the same inputs as the release metadata. The plugin toolchain supplies the Java requirement. A change away from the Apache 2.0 license in [LICENSE.md](../LICENSE.md) stops rendering for review. Check declared support separately from any tested-version fields.
+The Minecraft range and platform names come from the same inputs as the release metadata. The tagged `titleManagerPluginJava` property supplies the plugin minimum. Older tags use the toolchain. A change away from the Apache 2.0 license in [LICENSE.md](../LICENSE.md) stops rendering for review. Check declared support separately from any tested-version fields.
 
 ## Synchronize descriptions separately
 
@@ -126,7 +155,7 @@ Set the repository switch `ENABLE_PUBLISHING` and the selected site’s **produc
 A public `v3.x.y-alpha.N`, `v3.x.y-beta.N` or `v3.x.y` release starts independent jobs. Each checks the GitHub release channel, public notes, filename and SHA-256 before contacting the marketplace. The job summary shows the checksum, omitted Minecraft versions and outcome. A failed job leaves the other destinations running.
 
 - Hangar requires `create_version` and accepts snapshots as well. The publisher checks the Paper version catalog and compares existing uploads by SHA-256 or exact versioned URL and channel. It verifies the returned version after submission.
-- Modrinth and CurseForge receive Markdown notes and the original Alpha, Beta or Release channel. Their platform versions come from the [compatibility table](../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility), limited to the tagged Gradle range and the site's catalog. An empty intersection stops that site.
+- Modrinth and CurseForge receive Markdown notes and the original Alpha, Beta or Release channel. For 3.0.0, use the [verified Paper rows](../skills/titlemanager-minecraft-config/references/configuration.md#minecraft-compatibility) with standard startup for flat version catalogs, limited to the tagged Gradle range and the site’s catalog. List the tested Spigot and Paper JVM combinations separately in the description. Review [the live evidence](compatibility-885.md) before updating the rows. An empty intersection stops that site.
 - Voxel Shop receives BBCode. An alpha keeps its full version number and uses Beta, as does a beta. Stable releases omit the beta flag. [postUpdate](https://voxel.shop/wiki/api) has no game version field. Check supported versions in the listing separately. Keep the switch off until the site approves the resource and the initial draft file has been handled. Its API can reject history checks for unapproved drafts. The workflow excludes `3.0.0-alpha.1` on this site.
 - Check **Files** in the CurseForge author dashboard before the first upload. Its [author API](https://support.curseforge.com/support/solutions/articles/9000197321) cannot confirm uploads made outside this workflow. Avoid uploading the same version manually. A returned file ID confirms submission and moderation can still be pending.
 
@@ -137,7 +166,8 @@ CI runs simulated uploads and saves **marketplace-preview** with each site's rel
 ```sh
 python3 -B .github/scripts/test_publishing.py
 python3 -B .github/scripts/test_marketplaces.py
-python3 -B .github/scripts/marketplaces.py --preview v3.0.0 build/marketplace-preview
+./gradlew preparePluginReleaseJar
+python3 -B .github/scripts/marketplaces.py --preview v3.0.0 build/marketplace-preview build/release-assets/TitleManager-3.0.0-SNAPSHOT.jar
 ```
 
 ### Onboard or retry one destination

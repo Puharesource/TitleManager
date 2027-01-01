@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test"
+import { referenceFiles } from "../src/lib/guides"
 import reference from "../src/generated/reference.json" with { type: "json" }
 
 test("Shiki renders static code and preserves the shipped YAML", async ({ page }) => {
   for (const [i, file] of reference.entries()) {
     if (!file.example) continue
-    await page.goto("/reference/" + file.title.replace(/\.yml$/, "") + "/")
+    await page.goto(referenceFiles[i].href)
     const example = page.locator("#code-" + i)
     expect(await example.textContent()).toBe(file.example)
     await expect(example.locator("span").first()).toBeAttached()

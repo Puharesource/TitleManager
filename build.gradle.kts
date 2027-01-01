@@ -7,22 +7,12 @@ plugins {
     kotlin("multiplatform") version "2.5.0" apply false
     kotlin("jvm") version "2.5.0" apply false
     kotlin("plugin.serialization") version "2.5.0" apply false
-    id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
     id("org.jetbrains.dokka") version "2.3.1" apply false
     id("org.jetbrains.dokka-javadoc") version "2.3.1" apply false
-    id("org.sonarqube") version "7.6.0.18749"
 }
 
 group = "dev.tarkan.titlemanager"
 version = providers.gradleProperty("titleManagerCoreVersion").get()
-
-sonar {
-    properties {
-        property("sonar.projectKey", "tarkan_titlemanager")
-        property("sonar.organization", "tarkan")
-        property("sonar.host.url", "https://sonarcloud.io")
-    }
-}
 
 repositories {
     mavenCentral()
@@ -38,19 +28,37 @@ val publicModules = setOf(
     ":minecraft:expressions",
     ":minecraft:time",
     ":minecraft:formatting",
+    ":minecraft:annotations",
     ":minecraft:platform",
     ":minecraft:sidebar",
     ":minecraft:storage",
     ":minecraft:authoring",
     ":minecraft:yaml",
-    ":minecraft:json",
     ":minecraft:core",
     ":platforms:bukkit:api",
     ":platforms:bukkit:titles",
     ":testing:platform-conformance",
 )
 
+val pluginJava = providers.gradleProperty("titleManagerPluginJava").get()
+
 subprojects {
+    // Paper scans the entire shaded JAR with its own ASM before the Java 25 VM loads it.
+    // Spigot 1.13 caps the JVM at 11. Keep Java 25 for builds and the modern Paper API.
+    if (!path.startsWith(":testing:")) {
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
+            if (name !in setOf("compileKotlin", "compileKotlinJvm")) return@configureEach
+            // Production sources are Kotlin only. Java's target governs Paper API resolution
+            // and published JVM requirements. Check the actual class versions in the JAR.
+            jvmTargetValidationMode.set(org.jetbrains.kotlin.gradle.dsl.jvm.JvmTargetValidationMode.IGNORE)
+            compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(pluginJava))
+            // The two direct 1.20 adapters link to records from the server's Java 17 API.
+            if (!project.path.startsWith(":platforms:bukkit:nms:direct:")) {
+                compilerOptions.freeCompilerArgs.add("-Xjdk-release=$pluginJava")
+            }
+        }
+    }
+
     pluginManager.withPlugin("maven-publish") {
         check(path in publicModules) { "Review publication of $path before adding it to publicModules" }
         @OptIn(ExperimentalAbiValidation::class)
@@ -69,7 +77,6 @@ subprojects {
     }
 }
 
-val npmCommand = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "npm.cmd" else "npm"
 val titleManagerSupportedMinecraftVersions = providers.gradleProperty("titleManagerSupportedMinecraftVersions")
 val titleManagerPaperApiVersion = providers.gradleProperty("titleManagerPaperApiVersion")
 
@@ -221,9 +228,8 @@ tasks.register<Zip>("bundleDocsSite") {
 tasks.register<Copy>("preparePluginReleaseJar") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Copy the shaded plugin jar to the release asset name."
-    dependsOn(":apps:bukkit-plugin:shadowJar")
     val pluginVersion = providers.gradleProperty("titleManagerJvmVersion")
-    from(project(":apps:bukkit-plugin").layout.buildDirectory.file("libs/bukkit-plugin-${pluginVersion.get()}-all.jar"))
+    from(project(":apps:bukkit-plugin").tasks.named<Jar>("shadowJar").flatMap { it.archiveFile })
     into(layout.buildDirectory.dir("release-assets"))
     rename { "TitleManager-${pluginVersion.get()}.jar" }
 }
@@ -247,42 +253,6 @@ tasks.register("prepareReleaseAssets") {
     group = LifecycleBasePlugin.BUILD_GROUP
     description = "Prepare release assets for GitHub, Hangar, and optional Spigot publishing."
     dependsOn(prepareHudDesigner, "preparePluginReleaseJar", "bundlePublicMavenRepository", "bundleBrowserPackages", "bundleApiReferenceDocs", "bundleDocsSite")
-}
-
-val installWebViewer = tasks.register<Exec>("installWebViewer") {
-    group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Install the TitleManager web viewer npm dependencies."
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine(npmCommand, "ci", "--quiet")
-
-    inputs.files(
-        layout.projectDirectory.file("apps/web-viewer/package.json"),
-        layout.projectDirectory.file("apps/web-viewer/package-lock.json"),
-    )
-    outputs.dir(layout.projectDirectory.dir("apps/web-viewer/node_modules"))
-}
-
-val copyWebViewerCore = tasks.register<Exec>("copyWebViewerCore") {
-    group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Copy the generated Kotlin/JS core package into the web viewer workspace."
-    dependsOn(":minecraft:core:jsNodeProductionLibraryDistribution")
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine("node", "scripts/copy-core.mjs")
-
-    inputs.dir(layout.projectDirectory.dir("minecraft/core/build/dist/js/productionLibrary"))
-    outputs.dir(layout.projectDirectory.dir("apps/web-viewer/.generated/titlemanager-core"))
-}
-
-val buildWebViewer = tasks.register<Exec>("buildWebViewer") {
-    group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Build the TitleManager web viewer against the generated shared core package."
-    dependsOn(installWebViewer, copyWebViewerCore)
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine(npmCommand, "run", "build:no-prepare", "--", "--emptyOutDir")
-
-    inputs.files(fileTree("apps/web-viewer/src"), "apps/web-viewer/index.html", "apps/web-viewer/tsconfig.json", "apps/web-viewer/vite.config.ts")
-    inputs.dir(layout.projectDirectory.dir("apps/web-viewer/.generated/titlemanager-core"))
-    outputs.dir(layout.projectDirectory.dir("apps/web-viewer/dist"))
 }
 
 val website = layout.projectDirectory.dir("website")
@@ -364,9 +334,8 @@ val syncApiReferenceDocs = tasks.register<Sync>("syncApiReferenceDocs") {
 
 val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Build and verify the Astro site, Viewer, plugin manual and release downloads."
+    description = "Build and verify the Astro site, plugin manual and release downloads."
     dependsOn(installDocsSite, "copyDocsSiteCore", syncApiReferenceDocs, "preparePluginReleaseJar")
-    dependsOn(":testing:hud-simulation:prepareHudPreview")
     workingDir = website.asFile
     commandLine("bun", "run", "build:release")
 
@@ -391,7 +360,6 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     inputs.dir("testing/hud-client/src/jsMain/resources")
     inputs.dir("testing/hud-client/build/compileSync/js/main/productionExecutable/kotlin")
     inputs.dir(layout.buildDirectory.dir("docs/api"))
-    inputs.dir(layout.buildDirectory.dir("docs/hud-preview"))
     inputs.file(layout.buildDirectory.file("release-assets/TitleManager-$hudVersion.jar"))
     inputs.file(layout.buildDirectory.file("distributions/titlemanager-browser-${project.version}.zip"))
     outputs.dir(layout.buildDirectory.dir("pages"))
@@ -400,25 +368,11 @@ val buildDocsSite = tasks.register<Exec>("buildDocsSite") {
     outputs.file(website.file("src/generated/hud-chat.json"))
 }
 
-val auditWebViewer = tasks.register<Exec>("auditWebViewer") {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Audit production dependencies for the TitleManager web viewer."
-    dependsOn(installWebViewer)
-    workingDir = layout.projectDirectory.dir("apps/web-viewer").asFile
-    commandLine(npmCommand, "audit", "--omit=dev", "--audit-level=moderate")
-}
-
-val checkWebViewer = tasks.register("checkWebViewer") {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "Build and audit the TitleManager web viewer."
-    dependsOn(buildWebViewer, auditWebViewer)
-}
-
 tasks.named("check") {
     dependsOn(checkArchitecture)
     dependsOn(publicModules.map { "$it:checkKotlinAbi" })
     dependsOn(validateSupportedMinecraftVersions)
-    dependsOn(checkWebViewer, buildDocsSite)
+    dependsOn(buildDocsSite)
 }
 
 tasks.register<Exec>("loadTest") {

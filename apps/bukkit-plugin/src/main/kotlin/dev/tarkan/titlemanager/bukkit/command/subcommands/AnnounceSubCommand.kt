@@ -8,6 +8,7 @@ import dev.tarkan.titlemanager.bukkit.command.CommandError
 import dev.tarkan.titlemanager.bukkit.command.CommandParameters
 import dev.tarkan.titlemanager.bukkit.command.RootSubCommand
 import dev.tarkan.titlemanager.bukkit.command.TitleManagerSubCommand
+import dev.tarkan.titlemanager.bukkit.command.scopeOptions
 import dev.tarkan.titlemanager.bukkit.command.targets
 import dev.tarkan.titlemanager.bukkit.concurrency.CoroutineScopeManager
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncementCatalog
@@ -170,7 +171,7 @@ private class AnnouncementOperation(
             if ('=' in prefix) {
                 sender.server.worlds.forEach { add("-world=${it.name}") }
             } else {
-                addAll(listOf("-world", "-radius"))
+                addAll(flags.scopeOptions(sender))
             }
         }
     }

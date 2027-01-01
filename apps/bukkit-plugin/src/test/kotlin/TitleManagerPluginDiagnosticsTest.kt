@@ -1,6 +1,5 @@
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.tarkan.titlemanager.bukkit.animation.DefaultAnimationFiles
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSessionType
 import dev.tarkan.titlemanager.bukkit.configuration.AnnouncerConfiguration
@@ -43,6 +42,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.ServicePriority
 import org.mockbukkit.mockbukkit.MockBukkit
+import org.mockbukkit.mockbukkit.ServerMock
 import org.mockbukkit.mockbukkit.entity.PlayerMock
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -84,16 +84,16 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
 
             module.operations.clear()
             module.offMainThreadOperations.clear()
 
             playerContext.sendTitle("Threaded Title")
-            api.sendActionbar(player, "Threaded Actionbar")
-            api.setPlayerListHeaderAndFooter(player, "Threaded Header", "Threaded Footer")
-            api.setSidebar(player, "Threaded Sidebar", listOf("Threaded Line"))
+            api.actionbars.send(player, "Threaded Actionbar")
+            api.playerLists.show(player, "Threaded Header", "Threaded Footer")
+            api.sidebars.show(player, "Threaded Sidebar", listOf("Threaded Line"))
             playerContext.setScoreboardValue(1, "Manual Threaded Line")
 
             assertEventually {
@@ -129,15 +129,15 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
             server.pluginManager.enablePlugin(plugin)
             val player = server.addPlayer("Alice")
-            val api = requireNotNull(server.servicesManager.load(TitleManagerApi::class.java))
+            val api = TitleManagerServices.requireFor(plugin)
             val playerContext = plugin.runtime.contexts.getContext(player)
 
             module.operations.clear()
             module.offMainThreadOperations.clear()
 
             playerContext.sendTitle("Thread-Safe Title")
-            api.sendActionbar(player, "Thread-Safe Actionbar")
-            api.setPlayerListHeaderAndFooter(player, "Thread-Safe Header", "Thread-Safe Footer")
+            api.actionbars.send(player, "Thread-Safe Actionbar")
+            api.playerLists.show(player, "Thread-Safe Header", "Thread-Safe Footer")
 
             assertEventually {
                 assertTrue(module.offMainThreadOperations.contains("title"), "offMain=${module.offMainThreadOperations}")
@@ -368,7 +368,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
     }
 
     @Test
-    fun `diagnostics command reports disabled CombatLogX hook status`() {
+    fun `diagnostics omit retired CombatLogX even with existing hook files`() {
         for (file in listOf("hooks.yml", "integrations.yml")) {
             val server = MockBukkit.mock()
 
@@ -385,7 +385,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 server.executeConsole("titlemanager", "diagnostics").apply {
                     assertTrue(hasSucceeded())
                     val messages = generateSequence { sender.nextMessage() }.toList()
-                    assertTrue(messages.any { it.contains("CombatLogX=inactive (disabled in $file)") }, "messages=$messages")
+                    assertTrue(messages.none { it.contains("CombatLogX") }, "messages=$messages")
                 }
             } finally {
                 MockBukkit.unmock()
@@ -407,7 +407,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
             assertTrue(softDepend.contains("PlaceholderAPI"))
             assertTrue(softDepend.contains("Vault"))
-            assertTrue(softDepend.contains("CombatLogX"))
+            assertFalse(softDepend.contains("CombatLogX"))
         } finally {
             MockBukkit.unmock()
         }
@@ -441,7 +441,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             server.executeConsole("titlemanager", "diagnostics").apply {
                 assertTrue(hasSucceeded())
                 val messages = generateSequence { sender.nextMessage() }.toList()
-                assertTrue(messages.any { it.contains("Metrics=inactive (bStats)") }, "messages=$messages")
+                assertTrue(messages.any { it.contains("Metrics=unavailable (bStats)") }, "messages=$messages")
             }
         } finally {
             MockBukkit.unmock()
@@ -456,6 +456,8 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
             val economy = mockk<Economy>()
             val permissions = mockk<Permission>()
+            every { permissions.isEnabled } returns true
+            every { economy.isEnabled } returns true
             every { permissions.hasGroupSupport() } returns true
             server.servicesManager.register(Economy::class.java, economy, plugin, ServicePriority.Normal)
             server.servicesManager.register(Permission::class.java, permissions, plugin, ServicePriority.Normal)
@@ -478,7 +480,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
-            plugin.updateClientFactory = { UpdateClient { "3.0.0" } }
+            plugin.updateClientFactory = { UpdateClient { """[{"version":"4.0.0","track":"stable"}]""" } }
             plugin.dataFolder.toPath().resolve("advanced.yml").writeText(
                 """
                     threadPoolSize: 4
@@ -488,15 +490,42 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            plugin.runtime.updates.refresh()
+            assertEventually { assertTrue(plugin.runtime.updates.isUpdateAvailable) }
 
             server.executeConsole("titlemanager", "diagnostics").apply {
                 assertTrue(hasSucceeded())
                 val messages = generateSequence { sender.nextMessage() }.toList()
-                assertTrue(messages.any { it.contains("Updates=update-available (latest=3.0.0)") }, "messages=$messages")
+                assertTrue(messages.any { it.contains("Updates=update-available (latest=4.0.0)") }, "messages=$messages")
             }
         } finally {
             MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `fresh partial API paths keep the Sidebar and explain unavailable Welcome and Player list options`() {
+        for (version in listOf("1.8.9", "1.14.1")) {
+            MockBukkit.mock(object : ServerMock() {
+                override fun getBukkitVersion() = "$version-R0.1-SNAPSHOT"
+            })
+            try {
+                val plugin = MockBukkit.load(TitleManagerPlugin::class.java)
+                assertNotNull(TitleManagerServices.findFor(plugin), version)
+                val list = plugin.dataFolder.resolve("player-list.yml")
+                val welcome = plugin.dataFolder.resolve("welcome.yml").readText()
+                assertTrue("enabled: false" in list.readText() && "unavailable" in list.readText())
+                assertTrue("enabled: true" in plugin.dataFolder.resolve("sidebar.yml").readText())
+                assertEquals(version == "1.14.1", "actionbar:" in welcome)
+                assertEquals(version == "1.14.1", "timings:" in welcome)
+                assertTrue("%{name}" in welcome)
+                val request = "enabled: true\nheader: My list\n"
+                list.writeText(request)
+                val error = assertFailsWith<dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException> { plugin.reload() }
+                assertTrue("player-list.yml" in error.message.orEmpty())
+                assertEquals(request, list.readText())
+            } finally {
+                MockBukkit.unmock()
+            }
         }
     }
 
@@ -509,6 +538,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
             plugin.versionModuleSelectorFactory = {
                 VersionModuleSelector(listOf(UnsupportedSidebarModuleFactory))
             }
+            plugin.dataFolder.resolve("sidebar.yml").writeText("enabled: true\ntitle: Requested")
 
             server.pluginManager.enablePlugin(plugin)
 

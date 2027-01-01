@@ -1,6 +1,7 @@
 package consumer;
 
 import dev.tarkan.titlemanager.bukkit.api.Announcement;
+import dev.tarkan.titlemanager.bukkit.api.BossBarDisplay;
 import dev.tarkan.titlemanager.bukkit.api.BossBarOptions;
 import dev.tarkan.titlemanager.bukkit.api.HudText;
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerServices;
@@ -29,21 +30,29 @@ public final class JavaPlugin {
         KotlinPluginKt.checkExpressions();
         KotlinPluginKt.checkIcon();
         KotlinPluginKt.checkGradient();
-        var player = server.addPlayer("Alex");
-        try (var titles = new BukkitTitles(player)) {
+        var recipient = server.addPlayer("Alex");
+        try (var titles = new BukkitTitles(recipient)) {
             var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Java"));
-            if (titles.show(message, 0).getLevel() != SupportLevel.FULL || !"Java".equals(player.nextTitle())) {
+            if (titles.show(message, 0).getLevel() != SupportLevel.FULL || !"Java".equals(recipient.nextTitle())) {
                 throw new AssertionError("Java Title was not delivered");
             }
         }
-        KotlinPluginKt.checkTitle(player);
+        KotlinPluginKt.checkTitle(recipient);
 
         var owner = MockBukkit.createMockPlugin("Arena");
         if (TitleManagerServices.findFor(owner) != null) {
             throw new AssertionError("Unexpected provider before installation");
         }
+        try {
+            TitleManagerServices.requireFor(owner);
+            throw new AssertionError("Required lookup accepted a missing provider");
+        } catch (IllegalStateException expected) {
+            // The installed plugin has not been enabled yet.
+        }
         server.getPluginManager().enablePlugin(installed);
         var manager = TitleManagerServices.requireFor(owner);
+        // Joining after enable loads the optional Boss bar preference before the first request.
+        var player = server.addPlayer("Sam");
         try (var timer = manager.getCountdowns().serverWide("round", TitleManagerDuration.ticks(20))) {
             var seconds = new java.util.ArrayList<Long>();
             timer.start();
@@ -74,6 +83,22 @@ public final class JavaPlugin {
             }
             board.update(SidebarDefinition.builder().heading("Exit").build());
         }
+        var guest = server.addPlayer("Steve");
+        var guide = MockBukkit.createMockPlugin("Guide");
+        var first = TitleManagerServices.requireFor(guide);
+        var greeting = first.getTitles().show(guest, "Welcome", "Guide");
+        var literal = first.getTitles().show(guest, HudText.parse("Ready"));
+        if (!greeting.isClosed()) {
+            throw new AssertionError("Literal Title did not replace both lines");
+        }
+        var previous = java.util.List.of(
+            literal,
+            first.getPlayerLists().show(guest, "Guide", ""),
+            first.getActionbars().send(guest, "Travel"),
+            first.getSidebars().show(guest, "Map", java.util.List.of("Bottom", "Top"))
+        );
+        var guideBar = first.getBossBars().show(guest, new BossBarDisplay("Guide"));
+        KotlinOwnershipKt.checkReplacement(guest, guide, manager, previous, guideBar);
         var message = new Title(new dev.tarkan.titlemanager.engine.text.RichText("Arena"));
         try (var session = manager.getTitles().show(player, message)) {
             if (!"Arena".equals(player.nextTitle())) {
@@ -82,6 +107,10 @@ public final class JavaPlugin {
             KotlinPluginKt.checkInstalled(owner, player, manager);
         }
         var list = manager.getPlayerLists().show(player, "Lobby", "");
+        if (!server.dispatchCommand(server.getConsoleSender(), "tm reload")
+                || TitleManagerServices.findFor(owner) != manager || list.isClosed()) {
+            throw new AssertionError("Reload disrupted the installed service or its Player list");
+        }
         KotlinPlayerListsKt.checkPlayerLists(manager, player);
         if (!list.isClosed()) {
             throw new AssertionError("Replaced Java Player list is still open");
@@ -93,6 +122,17 @@ public final class JavaPlugin {
         }
         if (player.nextTitle() != null) {
             throw new AssertionError("Replaced Java Title cleared its successor");
+        }
+        var active = manager.getActionbars().showPersistent(player, "Overtime");
+        server.getPluginManager().disablePlugin(owner);
+        if (!active.isClosed()) {
+            throw new AssertionError("Disabling the caller left a live Actionbar");
+        }
+        var observer = MockBukkit.createMockPlugin("Observer");
+        TitleManagerServices.requireFor(observer);
+        server.getPluginManager().disablePlugin(installed);
+        if (TitleManagerServices.findFor(observer) != null) {
+            throw new AssertionError("Disabled TitleManager still offered services");
         }
     }
 }

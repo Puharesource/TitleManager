@@ -39,6 +39,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Exercise dependency review with local Maven fixtures
+        run: python3 -B candidate/.github/scripts/test_dependency_review.py
+
       - name: Build both release JARs and compare their contents
         shell: bash
         run: |

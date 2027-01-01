@@ -100,6 +100,57 @@ test("retired lesson bookmarks open the corresponding Playground controls", asyn
     if (lesson === "animate") await expect(page.locator("#yaml")).toContainText("${decode:")
   }
 })
+test("the Showcase download and HUD Designer share the shipped YAML", async ({ page }) => {
+  await page.goto("/showcase/")
+  await expect(page.locator("#name")).toHaveValue("Skyhaven")
+  const pending = page.waitForEvent("download")
+  await page.locator("#zip").click()
+  const files = unzipSync(readFileSync(await (await pending).path()))
+  const guide = await (await page.request.get("/ai/showcase.md")).text()
+  expect(await (await page.request.get("/ai/docs.md")).text()).toContain("/ai/showcase.md")
+  for (const name of ["config", "welcome", "sidebar", "player-list", "gradients", "placeholders"]) {
+    const file = name + ".yml"
+    const shipped = readFileSync(
+      "../apps/bukkit-plugin/src/main/resources/DefaultConfigs/" + file,
+      "utf8",
+    )
+    expect(strFromU8(files[file])).toBe(shipped)
+    expect(guide).toContain(shipped.trimEnd())
+  }
+  expect(files["welcome-title.yml"]).toBeUndefined()
+})
+
+test("the sample replays the greeting and Tab tip and edits the server locally", async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.goto("/showcase/")
+  await expect(page.getByText(/Sample data ·/)).toBeVisible()
+  const hud = page.locator("#showcase")
+  await expect(hud).toHaveAttribute("data-frame", "34")
+  await expect(hud.locator(".mc-title")).toHaveText("Skyhaven")
+  await expect(hud.locator(".mc-subtitle")).toHaveText("Welcome, Alice!")
+  await expect(hud.locator(".mc-sidebar .score")).toHaveText(["Alice", "2", "12:34"])
+  await expect(hud.locator(".mc-list .mc-head")).toHaveCount(2)
+  await page.getByRole("button", { name: "Play preview" }).click()
+  await page.clock.runFor(2050)
+  await expect(hud.locator(".mc-action")).toHaveText("Press Tab for the player list")
+  await expect(hud.locator(".mc-title")).toHaveCount(0)
+  await page.getByRole("button", { name: "Pause preview" }).click()
+  await page.context().setOffline(true)
+  const name = 'North "Star": SMP'
+  await page.locator("#name").fill(name)
+  await expect(hud.locator(".mc-title")).toHaveText(name)
+  await expect(hud.locator(".mc-list>div:first-child")).toHaveText(name)
+  const pending = page.waitForEvent("download")
+  await page.locator("#zip").click()
+  const files = unzipSync(readFileSync(await (await pending).path()))
+  const { parse } = await import("yaml")
+  expect(parse(strFromU8(files["welcome.yml"])).variants.greeting.title).toContain(name)
+  expect(parse(strFromU8(files["player-list.yml"])).header).toContain(name)
+  expect(parse(strFromU8(files["placeholders.yml"])).aliases["server-label"]).toBe(name)
+})
+
 test("Showcase links use familiar server types and previous bookmarks still work", async ({
   page,
 }) => {
@@ -108,7 +159,7 @@ test("Showcase links use familiar server types and previous bookmarks still work
   await expect(page.locator(".worlds a")).toHaveText(names)
   await page.locator(".worlds").getByRole("link", { name: "KitPvP" }).click()
   await expect(page).toHaveURL(/showcase\/\?design=KitPvP$/)
-  await expect(page.locator("[data-design]")).toHaveText(names)
+  await expect(page.locator("[data-design]")).toHaveText(["Skyhaven", ...names])
   await expect(page.locator("#name")).toHaveValue("KitPvP")
   await page.goto("/showcase/?design=Orbit")
   await expect(page.locator("#name")).toHaveValue("Minigames")
@@ -232,7 +283,65 @@ test("Showcase focuses on the live design and keeps installation steps in the do
   await expect(page.locator("#showcase")).toContainText("welcome.yml")
   await expect(page.locator("#gradle")).toHaveCount(0)
 })
+const indexUrl = "https://repo.tarkan.dev/releases.json"
+const repo = "https://github.com/Puharesource/TitleManager/releases"
+const indexed = (tag: string, version: string, track: string, sequence?: number) => ({
+  tag,
+  version,
+  track,
+  sequence,
+  publishedAt: "2026-01-19T13:32:00Z",
+  downloadUrl: `${repo}/download/${tag}/TitleManager-${version}.jar`,
+  notesUrl: `${repo}/tag/${tag}`,
+})
+test("download uses the shared index and preserves the published tag in AI guidance", async ({
+  page,
+}) => {
+  const stable = indexed("v3.10.0", "3.10.0", "stable")
+  const newest = indexed("snapshot-aaaaaaa", "3.11.0-SNAPSHOT", "snapshot", 101)
+  const json = [
+    indexed("v3.11.0-beta.2", "3.11.0-beta.2", "beta"),
+    indexed("v3.11.0-alpha.1", "3.11.0-alpha.1", "alpha"),
+    newest,
+    indexed("snapshot-fffffff", "3.11.0-SNAPSHOT", "snapshot", 99),
+    ...Array.from({ length: 98 }, (_, n) =>
+      indexed("snapshot-" + n.toString(16).padStart(7, "0"), "3.11.0-SNAPSHOT", "snapshot", 98 - n),
+    ),
+    stable,
+    indexed("2.3.6", "2.3.6", "stable"),
+  ]
+  await page.route(indexUrl, (route) => route.fulfill({ json }))
+  await page.goto("/download/")
+  await expect(page.locator("#jar")).toHaveAttribute("href", stable.downloadUrl)
+  await expect(page.locator("#notes")).toHaveAttribute("href", stable.notesUrl)
+  for (const entry of json.slice(0, 3)) {
+    await choose(page, "channel", entry.track)
+    await expect(page.locator("#jar")).toHaveAttribute("href", entry.downloadUrl)
+    await expect(page.locator("#notes")).toHaveAttribute("href", entry.notesUrl)
+  }
+  await page.locator("#help").click()
+  await expect(page.locator("#prompt")).toContainText(newest.tag)
+})
+
+test("a late release index still fills the selected channel", async ({ page }) => {
+  const json = [
+    indexed("v3.10.0-beta.2", "3.10.0-beta.2", "beta"),
+    indexed("v3.9.9", "3.9.9", "stable"),
+  ]
+  let resolve!: () => void
+  const gate = new Promise<void>((ready) => (resolve = ready))
+  await page.route(indexUrl, async (route) => {
+    await gate
+    await route.fulfill({ json })
+  })
+  await page.goto("/download/")
+  await choose(page, "channel", "beta")
+  resolve()
+  await expect(page.locator("#jar")).toHaveAttribute("href", json[0].downloadUrl)
+})
+
 test("release channels and AI context", async ({ page }) => {
+  await page.route(indexUrl, (route) => route.abort())
   await page.goto("/download/")
   await expect(page.locator("#jar")).toHaveAttribute("href", /github.com.*\.jar/)
   const older = await page.locator("#release ui-select-item").nth(1).getAttribute("value")
@@ -267,7 +376,7 @@ test("the homepage highlights server coverage and links to feature requirements"
   await page.goto("/")
   const range = await page.locator(".hook strong").innerText()
   const heading = await page
-    .getByRole("heading", { name: /Built for .* Minecraft versions/ })
+    .getByRole("heading", { name: /Targeting \d+ Minecraft versions/ })
     .innerText()
   await expect(page.locator("body")).not.toContainText("Native icons")
   await page.getByRole("link", { name: "Compare Minecraft versions" }).click()
@@ -728,7 +837,8 @@ test("Showcase keeps the Player list clear of titles and active Boss bars", asyn
       const hud = page.locator("#showcase")
       await expect(hud).not.toContainText(/%\{|\$\{|<sprite:|<shadow:/)
       await expect(hud.locator(".mc-hotbar")).toBeVisible()
-      await expect(hud.locator(".mc-list .mc-head")).toHaveCount(10)
+      const shipped = (await choice.getAttribute("data-design")) === "Skyhaven"
+      await expect(hud.locator(".mc-list .mc-head")).toHaveCount(shipped ? 2 : 10)
       // The HUD's ResizeObserver fits the new Sidebar before its first paint.
       await expect(hud.locator(".mc-sidebar")).not.toHaveCSS("scale", "none")
       const bounds = await hud.evaluate((root) => {
@@ -743,12 +853,13 @@ test("Showcase keeps the Player list clear of titles and active Boss bars", asyn
               ? rect("[role=progressbar]").bottom
               : root.getBoundingClientRect().top),
           below: rect(".mc-title").top - list.bottom,
-          action: rect(".mc-action").width <= root.clientWidth,
+          action: !root.querySelector(".mc-action") || rect(".mc-action").width <= root.clientWidth,
         }
       })
       expect(bounds.above).toBeGreaterThan(0)
       expect(bounds.sidebar).toBeGreaterThan(0)
       expect(bounds.below).toBeGreaterThan(0)
+      await expect(hud.locator(".mc-action")).toHaveCount(shipped ? 0 : 1)
       expect(bounds.action).toBe(true)
     }
   }
@@ -1327,24 +1438,24 @@ test("touch controls adjust a scene and open a selection on mobile", async ({ br
 test.describe("frame inspection", () => {
   test.use({ hasTouch: true, viewport: { width: 375, height: 812 } })
   test("touch and keyboard follow the same paused timeline", async ({ page }) => {
-    for (const [path, container] of [
-      ["/showcase/", ".preview"],
-      ["/docs/animations/", ".sample"],
-    ]) {
+    for (const [path, container, start] of [
+      ["/showcase/", ".preview", 34],
+      ["/docs/animations/", ".sample", 0],
+    ] as const) {
       await page.goto(path)
       const panel = page.locator(container).first()
       const hud = panel.locator("[data-frame]")
-      await expect(hud).toHaveAttribute("data-frame", "0")
+      await expect(hud).toHaveAttribute("data-frame", String(start))
       const controls = await panel.locator("[data-frames]").boundingBox()
       const screen = await hud.boundingBox()
       expect(screen!.y + screen!.height).toBeLessThanOrEqual(controls!.y + 1)
       await panel.locator('[data-step="1"]').tap()
-      await expect(hud).toHaveAttribute("data-frame", "1")
+      await expect(hud).toHaveAttribute("data-frame", String(start + 1))
       await panel.locator('[data-step="-1"]').tap()
-      await expect(hud).toHaveAttribute("data-frame", "0")
+      await expect(hud).toHaveAttribute("data-frame", String(start))
       const play = panel.locator("[data-playback],#playback")
       await play.press("ArrowRight")
-      await expect(hud).toHaveAttribute("data-frame", "1")
+      await expect(hud).toHaveAttribute("data-frame", String(start + 1))
       await expect(play).toHaveAttribute("aria-label", /^Play preview/)
     }
   })

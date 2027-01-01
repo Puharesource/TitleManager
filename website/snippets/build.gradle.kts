@@ -20,6 +20,6 @@ sourceSets.main { java.srcDir(snippets.resolve("java")) }
 
 dependencies {
     compileOnly(platform("dev.tarkan.titlemanager:titlemanager-bom:${versions.getProperty("titleManagerJvmVersion")}"))
-    compileOnly("dev.tarkan.titlemanager:titlemanager-bukkit-api")
+    compileOnly("dev.tarkan.titlemanager:bukkit-api")
     compileOnly("io.papermc.paper:paper-api:${versions.getProperty("titleManagerPaperApiVersion")}")
 }

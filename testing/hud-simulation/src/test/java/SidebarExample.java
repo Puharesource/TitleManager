@@ -1,7 +1,8 @@
 package dev.tarkan.titlemanager.simulation;
 
 import dev.tarkan.titlemanager.bukkit.api.Sidebar;
-import dev.tarkan.titlemanager.bukkit.api.TitleManagerApi;
+import dev.tarkan.titlemanager.bukkit.api.Sidebars;
+import dev.tarkan.titlemanager.bukkit.api.TitleManager;
 import dev.tarkan.titlemanager.bukkit.api.TitleManagerSession;
 import org.bukkit.entity.Player;
 
@@ -10,14 +11,14 @@ import java.lang.invoke.MethodType;
 import java.util.List;
 
 final class SidebarExample {
-    // Link the exact descriptor used by plugins compiled before structured Sidebars.
-    static TitleManagerSession legacyBinary(TitleManagerApi api, Player player) throws Throwable {
+    // Link the exact bottom-first overload on the owner-bound service.
+    static TitleManagerSession legacyBinary(TitleManager api, Player player) throws Throwable {
         var signature = MethodType.methodType(TitleManagerSession.class, Player.class, String.class, List.class);
-        var method = MethodHandles.publicLookup().findVirtual(TitleManagerApi.class, "setSidebar", signature);
-        return (TitleManagerSession) method.invokeExact(api, player, "&bLegacy", List.of("Bottom", "Top"));
+        var method = MethodHandles.publicLookup().findVirtual(Sidebars.class, "show", signature);
+        return (TitleManagerSession) method.invokeExact(api.getSidebars(), player, "&bLegacy", List.of("Bottom", "Top"));
     }
 
-    static TitleManagerSession show(TitleManagerApi api, Player player) {
+    static TitleManagerSession show(TitleManager api, Player player) {
         var sidebar = Sidebar.builder()
             .title("&bStats")
             .showScores(true)
@@ -28,6 +29,6 @@ final class SidebarExample {
             .row("Empty", "")
             .row(Sidebar.rowBuilder().value("&b%{name}").fallback("Player %{name}").build())
             .build();
-        return api.setSidebar(player, sidebar);
+        return api.getSidebars().show(player, sidebar);
     }
 }

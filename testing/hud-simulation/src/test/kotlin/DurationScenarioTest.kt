@@ -23,37 +23,63 @@ class DurationScenarioTest {
     }
 
     @Test
-    fun `a migrated Announcer second schedules twenty ticks before and after reload`(@TempDir folder: File) {
+    fun `an imported 2_3_6 Announcer keeps elapsed intervals before and after reload`(@TempDir root: File) {
+        for (split in listOf(false, true)) {
+            val folder = root.resolve(if (split) "split" else "modern").apply { mkdir() }
+            if (split) folder.resolve("advanced.yml").writeText("usingConfig: true")
+
+            folder.resolve("config.yml").writeText(
+                """
+                config-version: 7
+                announcer:
+                  enabled: true
+                  announcements:
+                    legacy:
+                      interval: 1
+                      actionbar: ["Legacy"]
+                """.trimIndent(),
+            )
+            scenario("1.20.4", folder) {
+                timing(tps = 10)
+                join("Alice", returning = true)
+                advanceTo(10)
+                assertEquals(1_000L, environment().serverTime)
+                assertEquals(emptyList(), packets("Alice"))
+                advanceTo(11) // Bukkit handoff after the scheduled announcement
+                assertEquals("Legacy", client("Alice").actionbar)
+                assertEquals(listOf(11L), packets("Alice").map { it.tick })
+                // An unchanged named schedule keeps its original timeline across reload.
+                command("tm reload")
+                advanceTo(20)
+                assertEquals(2_000L, environment().serverTime)
+                assertEquals(listOf(11L), packets("Alice").map { it.tick })
+                advanceTo(21)
+                assertEquals("Legacy", client("Alice").actionbar)
+                assertEquals(listOf(11L, 21L), packets("Alice").map { it.tick })
+            }
+        }
+    }
+
+    @Test
+    fun `a pre-release Announcer second schedules twenty ticks on every reload`(@TempDir folder: File) {
         folder.resolve("advanced.yml").writeText("usingConfig: true")
         for (feature in listOf("player-list", "scoreboard", "welcome-title", "welcome-actionbar")) {
             folder.resolve("$feature.yml").writeText("enabled: false")
         }
-        folder.resolve("config.yml").writeText(
-            """
-            config-version: 7
-            announcer:
-              enabled: true
-              announcements:
-                legacy:
-                  interval: 1
-                  actionbar: ["Legacy"]
-            """.trimIndent(),
-        )
+        folder.resolve("announcer.yml").writeText("enabled: true\nannouncements: {legacy: {interval: 1, actionbar: [Legacy]}}")
         scenario("1.20.4", folder) {
             timing(tps = 10)
             join("Alice", returning = true)
-            fun checkInterval(start: Long) {
+            for (start in listOf(0L, 21L)) {
+                if (start > 0) command("tm reload")
                 val before = packets("Alice").size
                 advanceTo(start + 20)
                 assertEquals((start + 20) * 100, environment().serverTime)
                 assertEquals(before, packets("Alice").size)
-                advanceTo(start + 21) // Bukkit handoff after the scheduled announcement
+                advanceTo(start + 21)
                 assertEquals("Legacy", client("Alice").actionbar)
                 assertEquals(before + 1, packets("Alice").size)
             }
-            checkInterval(0)
-            command("tm reload")
-            checkInterval(21)
         }
     }
 

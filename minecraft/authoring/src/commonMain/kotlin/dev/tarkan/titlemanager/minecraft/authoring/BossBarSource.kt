@@ -2,8 +2,9 @@ package dev.tarkan.titlemanager.minecraft.authoring
 
 import dev.tarkan.titlemanager.minecraft.platform.Support
 import dev.tarkan.titlemanager.minecraft.platform.SupportLevel
+import dev.tarkan.titlemanager.time.TitleManagerDuration
 
-private val rootFields = setOf("extensions", "textFormat", "enabled", "updateIntervalMilliseconds", "maxVisibleBars", "bars")
+private val rootFields = setOf("extensions", "textFormat", "enabled", "updateInterval", "updateIntervalMilliseconds", "maxVisibleBars", "bars")
 private val worldFields = setOf("enabled", "order", "mandatory", "text", "color", "style", "progress", "effects")
 private val barFields = worldFields + setOf("type", "duration", "worlds")
 private val effectFields = setOf("darkenSky", "playMusic", "fog")
@@ -13,10 +14,13 @@ class BossBarSource(val source: SourceValue) {
     private val fields = source.mapping(rootFields)
     val textFormat = fields["textFormat"]?.optional()?.textMode()
 
-    fun resolve(countdowns: ResolvedCountdowns): ResolvedBossBars {
+    fun resolve(countdowns: ResolvedCountdowns): ResolvedBossBars = resolve(countdowns, namedRequests = false)
+
+    /** Versioned installations can request bars independently of automatic starts. */
+    fun resolve(countdowns: ResolvedCountdowns, namedRequests: Boolean): ResolvedBossBars {
         val active = mutableSetOf<SourceValue.Scalar>()
         val enabled = fields["enabled"]?.boolean() ?: false
-        val interval = fields["updateIntervalMilliseconds"]?.interval() ?: 50L
+        val interval = fields.updateInterval() ?: defaultInterval
         val limit = fields["maxVisibleBars"]?.optional()?.let {
             val value = it.integer()
             if (value < 0) it.fail("maxVisibleBars must be non-negative")
@@ -24,16 +28,21 @@ class BossBarSource(val source: SourceValue) {
         }
         val bars = fields["bars"]?.mapping().orEmpty().mapValues { (id, value) ->
             if (id.isBlank() || id.any(Char::isWhitespace)) value.fail("Use a name without spaces")
-            value.definition(countdowns, if (enabled) active else null)
+            value.definition(countdowns, if (enabled || namedRequests) active else null, includePersistent = enabled)
         }
-        return ResolvedBossBars(enabled, interval, limit, bars, active.toList(), fields["enabled"]?.location ?: source.location)
+        return ResolvedBossBars(enabled, interval, limit, bars, active.toList(), fields["enabled"]?.location ?: source.location, namedRequests)
     }
 
-    private fun SourceValue.definition(countdowns: ResolvedCountdowns, active: MutableSet<SourceValue.Scalar>?): BossBarDefinition {
+    private fun SourceValue.definition(
+        countdowns: ResolvedCountdowns,
+        requestedFields: MutableSet<SourceValue.Scalar>?,
+        includePersistent: Boolean,
+    ): BossBarDefinition {
         val base = mapping(barFields)
         val type = base["type"]?.let { input ->
             BossBarType.entries.find { it.name.lowercase() == input.text() } ?: input.fail("Expected persistent, timed or controlled")
         } ?: BossBarType.PERSISTENT
+        val active = requestedFields.takeIf { includePersistent || type != BossBarType.PERSISTENT }
         val overrides = base["worlds"]?.mapping().orEmpty().mapValues { (_, value) ->
             value.mapping(worldFields).filterValues { it !is SourceValue.Null }
         }
@@ -64,15 +73,18 @@ class BossBarSource(val source: SourceValue) {
 
 class ResolvedBossBars internal constructor(
     val enabled: Boolean,
-    val updateIntervalMilliseconds: Long,
+    val updateInterval: TitleManagerDuration,
     val maxVisibleBars: Int?,
     val bars: Map<String, BossBarDefinition>,
     val activeFields: List<SourceValue.Scalar>,
     private val location: SourceLocation,
+    private val namedRequests: Boolean,
 ) {
+    val updateIntervalMilliseconds get() = updateInterval.toElapsed(50).quantity
+
     /** Unsupported servers skip optional bars and continue to deliver other displays. */
     fun delivery(support: Support): Diagnostic? {
-        if (!enabled) return null
+        if (!enabled && !namedRequests) return null
         val fallback = if (support.level == SupportLevel.UNAVAILABLE) Support(SupportLevel.DEGRADED, support.reason) else support
         return requirement(Stage.PLATFORM, "boss-bar", fallback, location)
     }

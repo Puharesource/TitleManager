@@ -3,6 +3,7 @@ package dev.tarkan.titlemanager.simulation
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class BossBarCommandTest {
     private fun settings(bars: String) = mapOf(
@@ -16,12 +17,12 @@ class BossBarCommandTest {
 
     @Test
     fun `personal aliases start the same timed bar and broadcast aliases share one server activation`() {
-        withViewerFiles(settings("race: {type: timed, text: Race, duration: 10t, progress: remaining}")) { folder ->
+        withScenarioFiles(settings("race: {type: timed, text: Race, duration: 10t, progress: remaining}")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
                 var tick = 0L
-                for (request in listOf("bossbar show Alice race", "bb message -bar=race Alice", "bb msg -bar=race Alice")) {
+                for (request in listOf("bossbar send -bar=race Alice", "bossbar show Alice race", "bb message -bar=race Alice", "bb msg -bar=race Alice")) {
                     command("tm $request")
                     assertEquals(1f, client("Alice").bossBars.single().progress)
                     assertEquals(emptyList(), packets("Bob"))
@@ -30,10 +31,10 @@ class BossBarCommandTest {
                 }
                 command("tm bossbar broadcast -bar=race")
                 assertEquals(1f, client("Bob").bossBars.single().progress)
-                advanceTo(9)
+                advanceTo(tick + 3)
                 command("tm bb bc -bar=race")
                 assertEquals(1f, client("Bob").bossBars.single().progress)
-                advanceTo(15)
+                advanceTo(tick + 9)
                 join("Carol")
                 for (name in listOf("Alice", "Bob", "Carol")) assertEquals(0.4f, client(name).bossBars.single().progress)
             }
@@ -42,7 +43,7 @@ class BossBarCommandTest {
 
     @Test
     fun `unnamed timed messages are independent and controlled messages require an id`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.9", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 command("tm bb msg -duration=10t -color=green -progress=remaining Alice Hi %{name}", alice)
@@ -70,7 +71,7 @@ class BossBarCommandTest {
 
     @Test
     fun `world and spherical radius select recipients only at activation`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice", world = "arena").apply { isOp = true }
                 val bob = join("Bob", world = "arena")
@@ -91,7 +92,7 @@ class BossBarCommandTest {
 
     @Test
     fun `invalid or incomplete targets never fall back to a wider audience`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 join("Bob", world = "other")
@@ -120,12 +121,11 @@ class BossBarCommandTest {
     @Test
     fun `a player saves optional visibility through reconnect and reload without suppressing mandatory notices`() {
         val files = settings("intro: {text: Welcome}\nalert: {text: Repair, mandatory: true}")
-        withViewerFiles(files) { folder ->
+        withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
-                updatePlayer("Alice", permissions = setOf("titlemanager.command.bossbar.toggle"))
-                command("tm bb toggle", alice)
+                command("tm toggle bossbar", alice)
                 command("tm bb bc -mandatory -id=critical Maintenance")
                 assertEquals(setOf("Repair", "Maintenance"), client("Alice").bossBars.map { it.text }.toSet())
                 disconnect("Alice")
@@ -133,7 +133,6 @@ class BossBarCommandTest {
                 reload(files)
                 assertEquals(setOf("Repair", "Maintenance"), client("Alice").bossBars.map { it.text }.toSet())
                 assertEquals(3, client("Bob").bossBars.size)
-                returning.isOp = true
                 command("tm bossbar toggle", returning)
                 assertEquals(3, client("Alice").bossBars.size)
             }
@@ -142,7 +141,7 @@ class BossBarCommandTest {
 
     @Test
     fun `inspect named and running bars with current deadlines without delivering extra packets`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}\nintro: {text: Welcome}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}\nintro: {text: Welcome}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 join("Bob")
@@ -167,7 +166,7 @@ class BossBarCommandTest {
 
     @Test
     fun `hide excludes just the current activation and remove ends just the broadcast`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 join("Bob")
@@ -192,7 +191,7 @@ class BossBarCommandTest {
 
     @Test
     fun `clears preserve other owners and persistent bars without flashing covered broadcasts`() {
-        withViewerFiles(settings("intro: {text: Welcome}\nnotice: {type: controlled, text: Guide}")) { folder ->
+        withScenarioFiles(settings("intro: {text: Welcome}\nnotice: {type: controlled, text: Guide}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
@@ -222,19 +221,20 @@ class BossBarCommandTest {
 
     @Test
     fun `operation permissions guard execution and completion including aliases and supported flags`() {
-        withViewerFiles(settings("intro: {text: Welcome}\nalert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("intro: {text: Welcome}\nalert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice")
                 join("Bob")
                 val root = checkNotNull(alice.server.getPluginCommand("titlemanager"))
                 fun complete(vararg args: String) = root.tabComplete(alice, "tm", arrayOf("bb", *args))
+                alice.addAttachment(root.plugin, "titlemanager.command.bossbar.toggle", false)
                 val names = listOf("message", "broadcast", "show", "hide", "remove", "active", "list", "toggle", "clear", "clearall")
                 for (operation in names) {
                     command("tm bb $operation", alice)
                     assertContains(checkNotNull(alice.nextMessage()), "titlemanager.command.bossbar.$operation")
                 }
                 updatePlayer("Alice", permissions = setOf("titlemanager.command.bossbar.message"))
-                assertEquals(listOf("message", "msg"), complete(""))
+                assertEquals(listOf("send"), complete(""))
                 assertEquals(emptyList(), complete("bc", "-"))
                 assertEquals(listOf("-bar=alert"), complete("msg", "-bar="))
                 assertEquals(listOf("Bob"), complete("msg", "-bar=alert", "Bo"))
@@ -260,7 +260,7 @@ class BossBarCommandTest {
     @Test
     fun `one named broadcast can override its id timing and appearance while tracking reloads`() {
         val bars = "alert: {type: controlled, text: Repair, color: blue}"
-        withViewerFiles(settings(bars)) { folder ->
+        withScenarioFiles(settings(bars)) { folder ->
             scenario("1.20.4", folder) {
                 val alice = join("Alice").apply { isOp = true }
                 command("tm bb toggle", alice)
@@ -285,7 +285,7 @@ class BossBarCommandTest {
 
     @Test
     fun `a target on an unscoped control cannot end a broadcast`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice")
                 command("tm bb bc -bar=alert")
@@ -298,9 +298,12 @@ class BossBarCommandTest {
 
     @Test
     fun `1_8 reports unavailable Boss bars for commands without impacting other displays`() {
-        withViewerFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
+        withScenarioFiles(settings("alert: {type: controlled, text: Repair}")) { folder ->
             scenario("1.8.8", folder) {
                 val alice = join("Alice").apply { isOp = true }
+                val root = checkNotNull(alice.server.getPluginCommand("titlemanager"))
+                assertFalse("bossbar" in root.tabComplete(alice, "tm", arrayOf("toggle", "")))
+                assertFalse("bossbar" in commandWithFeedback("tm toggle", "Alice").message.orEmpty())
                 for (request in listOf("bc -bar=alert", "toggle", "clearall", "active")) {
                     command("tm bb $request", alice)
                     assertContains(checkNotNull(alice.nextMessage()), "requires Minecraft 1.9+")

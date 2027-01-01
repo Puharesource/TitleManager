@@ -65,7 +65,7 @@ private fun validateArguments(args: Array<String>): ValidationReport {
     if (modes.size != 1 || modes.single() !in listOf("preview", "apply")) {
         return invocationError("Use the same mode for every conversion: --${requested.first().option}=preview or --${requested.first().option}=apply.")
     }
-    if (requested.size > 1 && Conversion.TEXT !in requested) return invocationError("Choose one conversion at a time.")
+    if (requested.size > 1 && (Conversion.TEXT !in requested || Conversion.PLACEHOLDERS in requested)) return invocationError("Choose one conversion at a time.")
     return runOffline(Path(argument), evidence, requested.toSet(), apply = modes.single() == "apply")
 }
 
@@ -73,46 +73,48 @@ private fun ValidationReport.printReadable(args: Array<String>) {
     when (exitCode) {
         0 -> println("Offline checks passed. Loaded configuration with bundled defaults, checked enabled settings and compiled animation files.")
         1 -> System.err.println("Invalid configuration. Correct the reported settings and validate again.")
-        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--text-format=preview|apply] [--sidebar-rows=preview|apply] [--announcements=preview|apply] [--welcome=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
+        2 -> System.err.println("Usage: java -jar TitleManager-<version>.jar <configuration-directory> [--json] [--text-format=preview|apply] [--placeholders=preview|apply] [--sidebar-rows=preview|apply] [--announcements=preview|apply] [--welcome=preview|apply] [--server-version=1.21.4] [--titles=available ...]")
     }
     if (assumptions.isNotEmpty()) println("Server and Vault assumptions: ${assumptions.entries.joinToString()}")
-    val printed = mutableSetOf<String>()
-    sidebarConversion?.let {
-        printed += it.fileName
-        println(if (it.applied) "Applied ${it.fileName}" else "Proposed ${it.fileName} (preview only)")
-        it.comparisons.forEach(::println)
-        println(it.proposed)
-    }
-    if (exitCode == 0 && args.any { it.startsWith("--sidebar-rows=") } && sidebarConversion == null) println("No multiline Sidebar to convert.")
-    announcementConversion?.let {
-        printed += it.fileName
-        println(if (it.applied) "Applied ${it.fileName}" else "Proposed ${it.fileName} (preview only)")
-        println(it.proposed)
-    }
-    if (exitCode == 0 && args.any { it.startsWith("--announcements=") } && announcementConversion == null) {
-        println("No legacy Announcements to convert.")
-    }
-    welcomeConversion?.let {
-        printed += ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME
-        println(if (it.applied) "Applied welcome.yml" else "Proposed welcome.yml (preview only)")
-        println(it.proposed)
-    }
-    if (exitCode == 0 && args.any { it.startsWith("--welcome=") } && welcomeConversion == null) {
-        println("No active split Welcome to convert.")
-    }
-    textConversion?.let {
-        val action = if (it.applied) "Converted legacy text" else "Proposed legacy text conversion"
-        println("$action in ${it.proposed.keys.joinToString()}")
-        for ((file, source) in it.proposed) {
-            if (file in printed) continue
-            println(if (it.applied) "Applied $file" else "Proposed $file (preview only)")
-            println(source)
-        }
-    }
-    if (exitCode == 0 && args.any { it.startsWith("--text-format=") } && textConversion == null) {
-        println("No unambiguous legacy text to convert.")
-    }
+    val output = ConversionOutput(if (exitCode == 0) args else emptyArray())
+    output.structural(this)
+    output.text(this)
     errors.forEach { System.err.println("Error: $it") }
     warnings.forEach { println("Warning: $it") }
     runtimeChecks.forEach { println("Runtime check: $it") }
+}
+
+private class ConversionOutput(private val args: Array<String>) {
+    private val printed = mutableSetOf<String>()
+
+    private fun missing(option: Conversion, message: String) {
+        if (args.any { it.startsWith("--${option.option}=") }) println(message)
+    }
+
+    private fun file(name: String, applied: Boolean, proposed: String, comparisons: List<String> = emptyList()) {
+        if (!printed.add(name)) return
+        println(if (applied) "Applied $name" else "Proposed $name (preview only)")
+        comparisons.forEach(::println)
+        println(proposed)
+    }
+
+    fun structural(report: ValidationReport) {
+        report.sidebarConversion?.let { file(it.fileName, it.applied, it.proposed, it.comparisons) }
+            ?: missing(Conversion.SIDEBAR, "No multiline Sidebar to convert.")
+        report.announcementConversion?.let { file(it.fileName, it.applied, it.proposed) }
+            ?: missing(Conversion.ANNOUNCEMENTS, "No legacy Announcements to convert.")
+        report.welcomeConversion?.let { file(ConfigurationFiles.WELCOME_CONFIGURATION_FILE_NAME, it.applied, it.proposed) }
+            ?: missing(Conversion.WELCOME, "No active split Welcome to convert.")
+    }
+
+    fun text(report: ValidationReport) {
+        report.placeholderConversion?.let {
+            for ((name, source) in it.proposed) file(name, it.applied, source)
+        } ?: missing(Conversion.PLACEHOLDERS, "No legacy PlaceholderAPI requests or refresh intervals to convert.")
+        report.textConversion?.let {
+            val action = if (it.applied) "Converted legacy text" else "Proposed legacy text conversion"
+            println("$action in ${it.proposed.keys.joinToString()}")
+            for ((name, source) in it.proposed) file(name, it.applied, source)
+        } ?: missing(Conversion.TEXT, "No unambiguous legacy text to convert.")
+    }
 }

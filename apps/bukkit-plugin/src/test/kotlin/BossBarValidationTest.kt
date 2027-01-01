@@ -9,6 +9,22 @@ import kotlin.test.assertEquals
 
 class BossBarValidationTest {
     @Test
+    fun `API-only checks expressions in named bars and skips the automatic background`(@TempDir folder: Path) {
+        folder.resolve("config.yml").writeText("schemaVersion: 1\nmode: api-only")
+        folder.resolve("boss-bars.yml").writeText(
+            """
+            enabled: true
+            bars:
+              auto: {text: '%{balance|format:unused}'}
+              quest: {type: controlled, text: '%{balance|format:missing}'}
+            """.trimIndent(),
+        )
+        val problem = validateOffline(folder).errors.single()
+        assertContains(problem, "bars.quest.text")
+        assertContains(problem, "formats.missing")
+    }
+
+    @Test
     fun `offline link errors point to the world that changed the Countdown`(@TempDir folder: Path) {
         folder.resolve("countdowns.yml").writeText("countdowns: {race: {duration: 40t}}")
         folder.resolve("boss-bars.yml").writeText(

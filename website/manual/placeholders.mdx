@@ -7,8 +7,8 @@ description: Use built-in placeholders, aliases and formatted values to personal
 TitleManager provides placeholders that dynamically display values such as player names and server statistics. These
 placeholders can be used in titles, headers, footers, and other text elements.
 
-Use ordinary PlaceholderAPI requests such as `%vault_eco_balance%` directly. To apply transformations, write
-`%{papi:vault_eco_balance|compact}` instead.
+Use `%{papi:vault_eco_balance}` to request a value from PlaceholderAPI. To shorten the displayed number, write
+`%{papi:vault_eco_balance|compact}`.
 
 <aside class="notice">
 
@@ -69,8 +69,8 @@ The following placeholders are natively supported by TitleManager:
 | <p><code>%\{max}</code></p><p><code>%\{max-players}</code></p>                                                                                                        | The maximum player capacity of the server.                                                                                                                                                 |
 | <p><code>%\{server-time}</code></p>                                                                                                                                   | The current server time.                                                                                                                                                                   |
 | <p><code>%\{ping}</code></p>                                                                                                                                          | The player's ping in milliseconds.                                                                                                                                                         |
-| <p><code>%\{balance}</code></p><p><code>%\{money}</code></p>                                                                                                          | The player's Vault economy balance, formatted with the configured number format. Requires Vault API classes at runtime.                                                                    |
-| <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires Vault API classes at runtime.                                                                                                       |
+| <p><code>%\{balance}</code></p><p><code>%\{money}</code></p>                                                                                                          | The player's Vault economy balance, formatted with the configured number format. Requires an enabled Vault economy provider.                                                                    |
+| <p><code>%\{group}</code></p><p><code>%\{group-name}</code></p>                                                                                                       | The player's primary Vault permissions group. Requires an enabled Vault permission provider with group support.                                                                                                       |
 | <p><code>%\{tps}</code></p><p><code>%\{tps:1}</code></p><p><code>%\{tps:5}</code></p><p><code>%\{tps:15}</code></p><p><code>%\{tps:short}</code></p>                  | Server ticks per second from Paper's one-, five-, and fifteen-minute TPS samples.                                                                                                          |
 | <p><code>%\{c:#ff0000}</code></p><p><code>%\{color:#ff0000}</code></p><p><code>%\{colour:#ff0000}</code></p>                                                          | Colors the following text using <code>#RRGGBB</code> or <code>oklch(...)</code>.                                                                                                                  |
 | <p><code>%\{gradient:[#ff0000,#00ff00]Text}</code></p>                                                                                                                | Blends colors in RGB by default. See [Inline gradients](#inline-gradients) for OKLCH and formatting options. |
@@ -175,7 +175,7 @@ their text, including unescaped pipes.
 ### Plugin transformations
 
 Plugins can [register extra operations](/manual/getting-started/#registering-a-placeholder-transformation).
-Install the owning plugin before using one in a configuration. The standalone validator and Viewer report
+Install the owning plugin before using one in a configuration. The standalone validator and local simulation report
 server-only operations as unknown. Validate these expressions on a server with the plugin installed.
 A `default` can recover from a runtime failure, but an unknown name still fails configuration validation.
 
@@ -194,9 +194,9 @@ Choose an expansion that returns a plain decimal for calculations. Here, `123000
 Missing expansions, disabled PlaceholderAPI, empty results and unresolved requests also use the configured default.
 Without a default the player sees the original value or unresolved token, and `/tm diagnostics` identifies the failed step.
 
-Explicit requests for the same token share a result for one player over one server tick. Returned text cannot trigger
+Requests for the same token share a result when the player and refresh time agree. Returned text cannot trigger
 another placeholder lookup or add transformations. Ordinary requests such as `%vault_eco_balance%` still expand once.
-Verify expansions on the live server. In the Viewer, try `%{papi:hud_balance|compact}` and `%{papi:hud_rank|title}`
+Verify expansions on the live server. In a Scenario, try `%{papi:hud_balance|compact}` and `%{papi:hud_rank|title}`
 with the simulated balance and rank.
 
 ### Editing visible text
@@ -310,11 +310,11 @@ footer: 'Health %{health-percentage} / %{health-label}'
 ```
 
 1. Run `java -jar TitleManager.jar ./candidate --json --vault-economy=unavailable`. The fallback covers missing
-   Vault. The validator lists `%hud_rank%` under `runtimeChecks` because only a running provider can verify the response.
+   Vault. The validator lists `%{papi:hud_rank}` under `runtimeChecks` because only a running provider can verify the response.
    Try changing `round:1` to `round:13`. The error points to `aliases.health-label`. Restore `round:1` before previewing.
-2. Zip both files at the archive root and [preview a fresh installation](/manual/web-viewer/#preview-your-own-package).
-   Open **Player list**. In **Environment**, set Alice's health to 15.75
-   out of 20. Under **Integrations**, supply rank `senior_builder` and balance `1234.565`. After the next refresh,
+2. Put both files in a private folder and [replay a Scenario](https://github.com/Puharesource/TitleManager/blob/main/testing/hud-simulation/SCENARIOS.md).
+   Set `playerListOpen` to true. In a player step, set Alice's health to 15.75
+   out of 20. Under `integrations`, supply rank `senior_builder` and balance `1234.565`. After the next refresh,
    expect `Senior Builder · $1.234,57` and `Health 78.75 / 78.8%`. Only the currency uses German separators.
 3. Give Bob a balance of `-15.75` and clear his rank. Expect `Guest · $-15,75`. At a later tick, change his rank to
    `new_guide` and balance to `7`. Replay across the edit to see `New Guide · $7,00` while Alice's header stays the same.
@@ -352,7 +352,7 @@ footer: |-
   %{uuid}
 ```
 
-In the Viewer, give Alice 24.75 health out of 32 and 4 absorption points. Set her level to 30, progress to
+In a Scenario, give Alice 24.75 health out of 32 and 4 absorption points. Set her level to 30, progress to
 `0.25` and accumulated XP to 900. Keep Bob at full health. Alice sees `HP 24.8/32 (77.34%) +4 absorption`
 and `Lv. 30 · 28/112 XP (25%) · 84 left · Total 900`. Bob sees his own health and level.
 
@@ -479,15 +479,41 @@ On servers that report one biome per column, TitleManager uses X and Z and repor
 
 ## Integration Availability
 
-Vault placeholders require matching Vault services to be registered at startup. `%{balance}` and `%{money}` require an
-economy provider; `%{group}` and `%{group-name}` require a permissions provider with group support. If enabled
-config-driven text uses Vault placeholders without the needed provider or an explicit fallback, TitleManager rejects the configuration during
-startup validation instead of rendering unknown or misleading text.
+TitleManager detects PlaceholderAPI and Vault automatically. For a direct Vault balance, use `%{balance}` or
+`%{money}`. For a primary group, use `%{group}` or `%{group-name}`. Neither value needs a PlaceholderAPI expansion.
+TitleManager checks the economy and group services separately at startup and on `/tm reload`. A missing service
+blocks a configuration that requires it. To keep the display usable without either service, supply defaults.
 
-`%{server}`, `%{server-name}`, `%{bungeecord-online}`, and `%{bungeecord-online-players}` require BungeeCord integration
-to be enabled in `advanced.yml` unless they have an explicit fallback. Enabled config-driven text that uses those placeholders without BungeeCord or a fallback is
-rejected during startup validation. `%{online:Server}` remains valid with BungeeCord disabled and falls back to the local
-online-player count, matching legacy TitleManager behavior.
+```yaml
+header: 'Balance %{balance|default:Unknown}'
+footer: 'Group %{group|default:Guest}'
+```
+
+Run `/tm diagnostics` to see which services are available. `Vault=partial` means only one is usable.
+An active PlaceholderAPI plugin can still leave individual requests unresolved. The external lookup counts
+distinguish a missing service (`missing`), an empty or unchanged expansion result (`unresolved`) and a provider
+error (`failed`). The counters reset after a successful reload.
+
+The offline validator leaves live checks open. Use `--vault-economy=available` and `--vault-groups=unavailable`,
+for example, to check a server with economy support only. Verify each PlaceholderAPI expansion with a player
+on the server.
+
+### BungeeCord replies
+
+Enable `integrations.bungeeCord: true` in `config.yml` or `usingBungeeCord: true` in an existing `advanced.yml`.
+With the integration off, enabled designs need a fallback for `%{server}`, `%{server-name}`, `%{bungeecord-online}`
+and `%{bungeecord-online-players}`. For compatibility, `%{online:lobby}` counts local players when the integration
+is off. `%{online}` always counts local players.
+
+Use `%{online:lobby|default:Unknown}` to display `Unknown` until the proxy confirms a count. A confirmed zero
+displays `0`. A sum such as `%{online:hub,lobby}` needs both replies. The network total needs the complete
+server list and a count for every listed server. Missing values display `unavailable` without a fallback.
+
+Check `/tm diagnostics` with a player online. `BungeeCord=waiting` means no reply has arrived, `partial`
+means some information is missing and `active` includes the confirmed total. TitleManager polls every
+200 server ticks through one player. If a refresh goes unanswered until the next poll, the expired values
+become unavailable and diagnostics report `stale`. Disabling the integration or losing the connection
+clears the stored names and counts. Polling pauses while the server is empty (`idle`).
 
 ## Refresh external placeholders
 
@@ -495,18 +521,23 @@ Player list fields, Sidebar fields and Boss bar labels check PlaceholderAPI toke
 Each player gets their own values. Checks run on the server thread even when the surrounding text never animates.
 An unresolved PlaceholderAPI token stays visible. Titles and Actionbars resolve values when their frames are delivered.
 
-To change the interval for a token, add this optional map to `placeholder.yml` and run `/tm reload`.
+To change the interval for a token, add this optional map to `placeholders.yml` and run `/tm reload`.
 
 ```yaml
-refreshIntervalsMilliseconds:
-  '%luckperms_prefix%': 5000
-  '%{balance}': 2000
-  '%{group}': 10000
+refreshIntervals:
+  '%{papi:luckperms_prefix}': 5s
+  '%{balance}': 2s
+  '%{group}': 10s
 ```
 
-Use the exact quoted PlaceholderAPI token, including parameters. Use `%{balance}` for both balance and money, and
-`%{group}` for both group and group-name. Each value must be a whole number from 100 through 86400000 milliseconds.
+Include the exact parameters and omit transformations from the key. Use `%{balance}` for both balance and money, and
+`%{group}` for both group and group-name. Use 100ms through 24h, or 2t through 1728000t. Bare numbers count server ticks.
 An invalid interval or key rejects the reload and leaves the previous intervals active.
+
+Throughout 3.x, `%luckperms_prefix%` and `%{papi:luckperms_prefix}` use the same override. Older
+`refreshIntervalsMilliseconds` maps keep their original units. Use one map and one key per request.
+Run `java -jar TitleManager.jar plugins/TitleManager --placeholders=preview` to review the conversion.
+Use `--placeholders=apply` to back up and replace changed files after successful validation.
 
 Run `/tm diagnostics` to see up to five providers ranked by longest individual lookup since startup or the last
 successful reload. Each entry shows call count, total time and maximum time in microseconds. PlaceholderAPI calls

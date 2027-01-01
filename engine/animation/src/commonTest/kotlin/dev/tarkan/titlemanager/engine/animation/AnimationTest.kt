@@ -84,4 +84,80 @@ class AnimationTest {
         assertFailsWith<IllegalArgumentException> { animation.startAt(-1) }
         assertFailsWith<IllegalArgumentException> { animation.startAt(Long.MAX_VALUE).frameAt(Long.MIN_VALUE) }
     }
+
+    @Test
+    fun marqueeSeeksToAWrappedWindowWithoutSplittingStyledUnits() {
+        val label = RichText("e", RichStyle().withBold(true), listOf(RichText("\u0301"), RichText(element = Key), RichText("!")))
+        val scroll = marquee(label, stepMillis = 50, width = 4)
+        val late = scroll.frameAt(1_000_049)
+        assertEquals("!e\u0301[bronze key]!", late.content.plainText())
+        assertEquals(1L, late.remainingMillis)
+        assertEquals(true, late.content.runs().all { it.style.bold == true })
+        assertEquals("[bronze key]!e\u0301[bronze key]", scroll.frameAt(50).content.plainText())
+        assertEquals(null, marquee(RichText("!"), 50, 2).frameAt(0).remainingMillis)
+        assertFailsWith<IllegalArgumentException> { marquee(label, 50, 0) }
+    }
+
+    @Test
+    fun shineMovesThreeUnitsAcrossInheritedStylesAndFinishesAtTheBaseStyle() {
+        val base = RichStyle().withColor("blue")
+        val bright = RichStyle().withColor("gold")
+        val label = RichText("AB", RichStyle().withBold(true), listOf(RichText(element = Key), RichText("D")))
+        val light = shine(label, 10, base, bright)
+        val middle = light.frameAt(47)
+        assertEquals(3L, middle.remainingMillis)
+        val runs = middle.content.runs()
+        assertEquals(listOf("blue", "gold", "gold", "gold"), runs.map { it.style.color })
+        assertEquals(RichText(style = bright.withBold(true), element = Key), runs[2])
+        assertEquals(light.frameAt(0).content, light.frameAt(70).content)
+        assertEquals(null, light.frameAt(70).remainingMillis)
+        assertEquals(28L, shine(RichText("A"), 10, base, bright).frameAt(12).remainingMillis)
+    }
+
+    @Test
+    fun gradientSnapshotsThePaletteAndRotatesOnlyUncolouredUnitsOnEachClock() {
+        val label = RichText("AB", children = listOf(RichText("!", RichStyle().withColor("white"))))
+        val colors = arrayOf("red", "green", "blue")
+        val wave = gradient(label, 10, colors)
+        colors[0] = "changed"
+        val early = wave.startAt(100)
+        val late = wave.startAt(110)
+        val frame = early.frameAt(121)
+        assertEquals(9L, frame.remainingMillis)
+        assertEquals(listOf("blue", "red", "white"), frame.content.runs().map { it.style.color })
+        early.close()
+        assertEquals(listOf("green", "blue", "white"), late.frameAt(121).content.runs().map { it.style.color })
+        assertEquals(listOf("red", "green", "white"), late.frameAt(140).content.runs().map { it.style.color })
+        assertEquals(null, gradient(label, 10, arrayOf("red", "red")).frameAt(0).remainingMillis)
+        assertFailsWith<IllegalArgumentException> { gradient(label, 10, emptyArray()) }
+    }
+
+    @Test
+    fun staticWindowsStayIdleWhileMovingOnesResumeOnceOnTheOriginalTimeline() {
+        val clock = ManualAnimationScheduler()
+        val engine = AnimationEngine(clock)
+        engine.owner().effect("game:ticker", AnimationEffect { content, step -> marquee(content, step, 2) })
+        val rows = mutableListOf<String>()
+        engine.play("game:ticker", RichText("...."), 50, 0) { rows.add(it.plainText()) }
+        assertEquals(0, clock.pendingCount)
+        engine.play("game:ticker", RichText("ABCDE"), 50, 0) { rows.add(it.plainText()) }
+        clock.advanceTo(249)
+        assertEquals(listOf("..", "AB", "EA"), rows)
+        clock.advanceTo(250)
+        assertEquals(listOf("..", "AB", "EA", "AB"), rows)
+        engine.close()
+        assertEquals(0, clock.pendingCount)
+    }
+
+    @Test
+    fun identicalAdjacentFramesShareOneDeadlineEvenAcrossTheLoopBoundary() {
+        val window = marquee(RichText("AAABA"), 10, 2)
+        assertEquals(27L, window.frameAt(43).remainingMillis)
+        val same = gradient(RichText("AB"), 10, arrayOf("red", "red", "red", "blue", "red"))
+        assertEquals(27L, same.frameAt(43).remainingMillis)
+        val blue = RichStyle().withColor("blue")
+        val bright = RichStyle().withColor("gold")
+        val locked = shine(RichText("Go", RichStyle().withColor("green")), 10, blue, bright)
+        assertEquals(null, locked.frameAt(0).remainingMillis)
+    }
 }

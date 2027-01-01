@@ -17,7 +17,7 @@ class DisplayReloadTest {
             "welcome-actionbar.yml" to "enabled: false",
             "welcome-title.yml" to "enabled: false",
         )
-        val trace = withViewerFiles(files) { folder ->
+        val trace = withScenarioFiles(files) { folder ->
             scenario("1.20.4", folder) {
                 join("Alice", returning = true)
                 advanceTo(5)

@@ -4,7 +4,9 @@ A Sidebar built in code and the same Sidebar loaded from a file should behave id
 
 ## Authoring
 
-Keep YAML as the Minecraft plugin default. Provide JSON through a separate adapter and allow third parties to supply other formats. The presentation engine requires neither parser. Preserve the difference between an omitted setting and an explicit default until inheritance is resolved, as in [world-specific Sidebar rows](0010-preserve-sidebar-order-when-introducing-structured-rows.md).
+Support YAML and programmatic Definitions in 3.0.0. Defer the separate JSON configuration adapter until a consumer needs it. The pre-release adapter demonstrated equivalent Sidebar behaviour, but supporting another authoring format adds a parser, validation cases and published APIs to maintain. Keep JSON output for Diagnostics, schemas and automation. The presentation engine requires no configuration parser.
+
+Preserve the difference between an omitted setting and an explicit default until inheritance is resolved, as in [world-specific Sidebar rows](0010-preserve-sidebar-order-when-introducing-structured-rows.md).
 
 Separate animation and expression syntax from evaluation. Supply the existing Minecraft syntax as a first-party implementation. Applications can use another parser or construct expressions directly. Two parsers can represent the same lookup even when one reads `%{name}` and the other reads `{{ name }}`.
 

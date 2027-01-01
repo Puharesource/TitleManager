@@ -21,7 +21,7 @@ A separate [Scenario](SCENARIOS.md) checks serialized output with the shared cli
 | default | Original animated Player list and Sidebar with visible scores and the recipient's name |
 | heavy | Two alternating frames on the header, footer, heading and all 15 rows |
 | placeholders | Player name, simulated PlaceholderAPI rank, online count and server time |
-| shipped | Fresh MiniMessage Player list and Sidebar with hidden scores and the recipient's name |
+| shipped | Skyhaven gradient and Status Sidebar with aligned name, visible count and server time |
 
 ### Fixed inputs and shipped defaults
 
@@ -40,8 +40,10 @@ After those measurements, the same JVM records a separate `shipped` result
 with its own input digest and raw samples. The production configuration loader
 populates an empty directory before the simulator starts. This avoids selecting
 legacy formatting by creating `advanced.yml` too early. The benchmark disables
-automatic displays for joins, then restores the entire shipped `advanced.yml`
-and activates all generated files including the shipped animations.
+automatic displays for joins in API-only mode, then restores the shipped `config.yml`
+and activates all generated files including the shipped animations. In the shipped
+workload even-numbered viewers cannot see Player1. Validation checks each
+viewer's count in both displays before measurement.
 
 Every warmup and sample starts a fresh Scenario. Players join with automatic displays disabled. After five ticks, a configuration reload activates the HUD for existing players, excluding join messages. The first 20 ticks after activation allow initial delivery. The next 60 ticks supply one CPU and allocation sample. At least one warmup is discarded and at least two samples are required.
 

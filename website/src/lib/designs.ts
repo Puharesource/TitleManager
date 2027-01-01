@@ -1,7 +1,9 @@
 import { frames } from "./engine"
 import raw from "../generated/designs.json"
+import shipped from "../generated/shipped.json"
+import { shippedName } from "./shipped"
 import directional from "../generated/directional.json"
-import { designs } from "./content"
+import { designs, shippedIndex } from "./content"
 import { parse, stringify } from "yaml"
 
 const themes = [
@@ -42,9 +44,22 @@ function transfer(item: string, payment: boolean) {
     .join("\n")
 }
 
-export function designFiles(index: number, name: string) {
+export function designFiles(index: number, name: string): Record<string, string> {
   if (!name.trim() || name.length > 32 || /[&§\n{}$%<>]/.test(name))
     throw Error("Use 1–32 plain characters for the server name in this preview.")
+  if (index === shippedIndex) {
+    if (name === shippedName) return shipped
+    // Replace scalar values before serialising to keep quotes and YAML syntax literal.
+    return Object.fromEntries(
+      Object.entries(shipped).map(([file, source]) => {
+        if (!file.endsWith(".yml") || !source.includes(shippedName)) return [file, source]
+        const config = parse(source, (_key, value) =>
+          typeof value === "string" ? value.replaceAll(shippedName, name) : value,
+        )
+        return [file, stringify(config, { lineWidth: 0 })]
+      }),
+    )
+  }
   const files: Record<string, string> = Object.fromEntries(Object.entries(raw[index]))
   const get = (file: string) => parse(files[file + ".yml"])
   const put = (file: string, config: object) => {
@@ -55,7 +70,7 @@ export function designFiles(index: number, name: string) {
   const shadow = (text: string) => (classic ? text : "<shadow:#040613ff>" + text + "</shadow>")
   const common = {
     enabled: true,
-    updateIntervalMilliseconds: 100,
+    updateInterval: "100ms",
     textFormat: classic ? "legacy" : "mixed",
   }
   function track(id: string, lines: string) {
@@ -327,12 +342,12 @@ export function designFiles(index: number, name: string) {
 
   welcome.firstJoin = {
     enabled: true,
-    delayMilliseconds: welcome.firstJoin.delayMilliseconds ?? 500,
+    delay: welcome.firstJoin.delay ?? "500ms",
     title: shadow(title),
     subtitle: shadow(subtitle),
-    fadeIn: 5,
-    stay: 100,
-    fadeOut: 10,
+    fadeIn: "5t",
+    stay: "100t",
+    fadeOut: "10t",
   }
   if (welcome.enabled) {
     welcome.title = shadow(title)

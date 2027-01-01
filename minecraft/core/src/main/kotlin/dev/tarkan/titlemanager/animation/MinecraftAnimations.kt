@@ -9,6 +9,8 @@ import dev.tarkan.titlemanager.engine.animation.AnimationEngine
 import dev.tarkan.titlemanager.engine.animation.AnimationFrame
 import dev.tarkan.titlemanager.engine.animation.FrameTimes
 import dev.tarkan.titlemanager.engine.animation.PreparedAnimation
+import dev.tarkan.titlemanager.engine.animation.internal.EffectFrames
+import dev.tarkan.titlemanager.engine.animation.shine
 import dev.tarkan.titlemanager.engine.placeholder.AnimationCall
 import dev.tarkan.titlemanager.engine.placeholder.Evaluation
 import dev.tarkan.titlemanager.engine.placeholder.Literal
@@ -168,7 +170,7 @@ class MinecraftAnimations(private val mode: TextMode, private val engine: Animat
                 val data = MarqueeAnimation.DataSerializer.deserialize(node.data) { 0 }
                 val units = content(data.text).graphemes()
                 StaticAnimation<Unit, IntRange>(CharacterFrames.marquee(units.size, data)).mapFrames { range ->
-                    RichText(children = range.map { units[it % units.size] })
+                    EffectFrames.window(units, range)
                 }
             }
 
@@ -192,26 +194,16 @@ class MinecraftAnimations(private val mode: TextMode, private val engine: Animat
             .map { RichStyle().withColor("#" + it.toString(16).padStart(6, '0')) }
         val timing = data.timing ?: Timing.createStatic(50u)
         return StaticAnimation<Unit, Int>(colors.indices.map { TimedItem(timing, it) }).mapFrames { index ->
-            RichText(
-                children = units.mapIndexed { offset, unit ->
-                    RichText(style = colors[(index + offset) % colors.size], children = listOf(unit))
-                },
-            )
+            EffectFrames.gradient(units, colors, index)
         }
     }
 
     private fun shineFrames(data: ShineAnimation.Data, text: RichText): TimelineAnimation<Unit, RichText> {
         val units = text.graphemes()
         fun style(prefix: String) = MinecraftText.parse(TitleManagerCoreApi.translateLegacyColorCodes(prefix) + "x", mode).runs().last().style
-        val primary = style(data.primaryColor)
-        val secondary = style(data.secondaryColor)
-        return StaticAnimation<Unit, IntRange>(CharacterFrames.shine(units.size, data)).mapFrames { highlight ->
-            RichText(
-                children = units.mapIndexed { index, unit ->
-                    RichText(style = if (index in highlight) secondary else primary, children = listOf(unit))
-                },
-            )
-        }
+        val sweep = shine(text, 1, style(data.primaryColor), style(data.secondaryColor)).prepare()
+        val steps = CharacterFrames.shine(units.size, data) { it }
+        return StaticAnimation<Unit, Int>(steps).mapFrames { sweep.frameAt(it.toLong()).content }
     }
 
     private fun countdown(data: String?): TimelineAnimation<Unit, RichText> {

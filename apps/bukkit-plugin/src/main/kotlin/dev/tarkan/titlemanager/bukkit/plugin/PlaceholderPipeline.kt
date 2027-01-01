@@ -1,13 +1,15 @@
 package dev.tarkan.titlemanager.bukkit.plugin
 
 import dev.tarkan.titlemanager.animation.StaticAnimation
+import dev.tarkan.titlemanager.animation.VariableAnimation
 import dev.tarkan.titlemanager.animation.VariablePlaceholderAnimation
 import dev.tarkan.titlemanager.bukkit.animation.HudFrame
 import dev.tarkan.titlemanager.bukkit.configuration.PlaceholderConfiguration
 import dev.tarkan.titlemanager.bukkit.configuration.TextFormat
 import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
-import dev.tarkan.titlemanager.bukkit.integration.LITERAL_PERCENT
+import dev.tarkan.titlemanager.bukkit.integration.legacyInsertion
+import dev.tarkan.titlemanager.bukkit.integration.legacySource
 import dev.tarkan.titlemanager.engine.placeholder.Variable
 import dev.tarkan.titlemanager.parser.animation.AnimationParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
@@ -20,25 +22,46 @@ internal fun playerAnimationParser(
     variables: VariablePlaceholderRegistry<PlayerContext>,
     animations: AnimationPlaceholderRegistry<PlayerContext>,
     placeholders: PlaceholderConfiguration,
+    persistent: Boolean = false,
 ) = AnimationParser(animations) { node, timing ->
-    val pipeline = try {
-        variables.compilePipeline(node, placeholders, recoverInvalidSteps = true)
-    } catch (_: IllegalArgumentException) {
-        // Commands may bypass configuration validation. Recover just this one expression.
-        val variable = variables[node.id.substringBefore('|')] ?: return@AnimationParser null
-        val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
-        PlaceholderPipeline(variable, data, emptyList(), invalid = true)
-    } ?: return@AnimationParser null
+    val pipeline = variables.commandPipeline(node, placeholders) ?: return@AnimationParser null
+    // A legacy alias with only raw requests can still use the field's own refresh policy.
+    if (pipeline.direct && !persistent) {
+        (pipeline.variable as? ComputedAlias)?.legacyTemplate?.let {
+            return@AnimationParser StaticAnimation(TimedItem(timing, it.legacySource()))
+        }
+    }
     // Defer plain Vault requests, including those in animation files, to the display's refresh policy.
-    if (node.data == null && '|' !in node.id && pipeline.variable.id in setOf("balance", "group")) {
+    if (node.data == null && '|' !in node.id && pipeline.variable.id in setOf("balance", "group") && !(persistent && placeholders.usesTickRefresh)) {
         return@AnimationParser StaticAnimation(TimedItem(timing, "%{${pipeline.variable.id}}"))
+    }
+    if (persistent && pipeline.external) {
+        return@AnimationParser object : VariableAnimation<PlayerContext, String>(pipeline.variable, timing, {
+            pipeline.resolve(it, TextFormat.LEGACY).legacyFrame()
+        }) {
+            override val refreshWhileVisible = true
+        }
     }
     // Live shared values are already formatted. A transformed occurrence must run its own pipeline.
     VariablePlaceholderAnimation(pipeline.variable, timing, node.data, useSharedValue = pipeline.direct) { context ->
-        context.plugin.hudObserver?.lookup()
-        pipeline.resolve(context, TextFormat.LEGACY).display
+        if (!pipeline.external) context.plugin.hudObserver?.lookup()
+        pipeline.resolve(context, TextFormat.LEGACY).legacyFrame()
     }
 }
+
+private fun VariablePlaceholderRegistry<PlayerContext>.commandPipeline(node: Variable, placeholders: PlaceholderConfiguration): PlaceholderPipeline? {
+    return try {
+        compilePipeline(node, placeholders, recoverInvalidSteps = true)
+    } catch (_: IllegalArgumentException) {
+        // Commands may bypass configuration validation. Recover just this one expression.
+        val variable = this[node.id.substringBefore('|')] ?: return null
+        val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
+        PlaceholderPipeline(variable, data, emptyList(), invalid = true)
+    }
+}
+
+// Escape only the final insertion. Nested aliases and transformations need the original characters.
+internal fun PlaceholderValue.legacyFrame() = if (configuredText) display.legacySource() else display.legacyInsertion()
 
 internal class Transformation(
     val name: String,
@@ -56,6 +79,13 @@ internal class PlaceholderPipeline(
 ) {
     val direct get() = operations.isEmpty() && !invalid
     val externalRequest = data?.takeIf { variable === externalPlaceholder }
+    private val providerKey = when {
+        externalRequest != null -> "%$externalRequest%"
+        variable is PlayerVariable && (variable.id == "balance" || variable.id == "group") -> "%{${variable.id}}"
+        else -> null
+    }
+    val refreshKey: String? get() = providerKey ?: (variable as? ComputedAlias)?.singleExpression?.refreshKey
+    val external: Boolean get() = providerKey != null || (variable as? ComputedAlias)?.external == true
     private val provider = if (externalRequest != null) "papi:$externalRequest" else variable.id
     val fallback = operations.firstNotNullOfOrNull { it.fallback }
 
@@ -67,27 +97,30 @@ internal class PlaceholderPipeline(
         HudFrame(value.asComponent(), value.available)
     }
 
-    fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
-        val value = evaluate(context, format, hasOuterDefault)
-        if (format != TextFormat.LEGACY || value.configuredText || '%' !in value.display) return value
-        // Only configured text may introduce ordinary %requests%, even inside a composite alias.
-        return value.copy(display = value.display.replace('%', LITERAL_PERCENT), component = null)
+    private fun lookup(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean): PlaceholderValue {
+        var original = providerKey?.let(context::requestValue) ?: when (variable) {
+            is PlayerVariable -> variable.value(data, context)
+            is CountdownPlaceholder -> variable.value(context)
+            is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)
+            else -> PlaceholderValue(variable.processReplace(data, context))
+        }
+        if (format == TextFormat.LEGACY) {
+            // Both the alias source and the inline gradient body are authored text.
+            if ((original.configuredText || variable.id == "gradient") && '&' in original.display) {
+                original = original.copy(display = original.display.color())
+            }
+        } else if (original.configuredText) {
+            original = PlaceholderValue.authored(HudFrame(original.display).render(format, context))
+        }
+        return original
     }
 
-    private fun evaluate(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean): PlaceholderValue {
+    fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
         if (invalid) context.plugin.hudFormatting.transformation(provider, "syntax")
         var original = emptyValue
         var step = "lookup"
         try {
-            original = when (variable) {
-                is PlayerVariable -> variable.value(data, context)
-                is CountdownPlaceholder -> variable.value(context)
-                is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)
-                else -> PlaceholderValue(variable.processReplace(data, context))
-            }
-            if (original.configuredText && format != TextFormat.LEGACY) {
-                original = PlaceholderValue.authored(HudFrame(original.display).render(format, context))
-            }
+            original = lookup(context, format, hasOuterDefault)
             if (operations.isEmpty() && externalRequest == null) return original
             // A transformation may produce arbitrary data. Never retain markup privileges.
             var value = if (original.configuredText) original.copy(configuredText = false) else original
@@ -99,8 +132,6 @@ internal class PlaceholderPipeline(
                 }
                 first = operations.indexOfFirst { it.fallback != null } + 1
                 value = PlaceholderValue(fallback)
-            } else if (format == TextFormat.LEGACY && '&' in original.display) {
-                value = value.copy(display = original.display.color())
             }
             for (index in first until operations.size) {
                 val operation = operations[index]
@@ -178,7 +209,7 @@ internal fun VariablePlaceholderRegistry<PlayerContext>.compilePipeline(
 }
 
 // Consume only the current separator's escape so a later argument split still sees escaped colons.
-private fun String.splitLiteral(separator: Char): List<String> {
+internal fun String.splitLiteral(separator: Char): List<String> {
     if (separator !in this) return listOf(this)
     val result = mutableListOf<String>()
     val part = StringBuilder()

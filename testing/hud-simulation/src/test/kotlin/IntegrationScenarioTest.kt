@@ -42,7 +42,7 @@ class IntegrationScenarioTest {
     @Test
     fun `a shared player name preserves independent transformations`() {
         scenario("1.20.4") {
-            api.setPlayerListHeaderAndFooter(join("Alice"), "%{name} %{name|upper}", "%{name|lower}")
+            api.playerLists.show(join("Alice"), "%{name} %{name|upper}", "%{name|lower}")
             advanceTo(5)
             val list = client("Alice").apply { playerListOpen = true }.playerList!!
             assertEquals("Alice ALICE", list.header)
@@ -864,13 +864,14 @@ class IntegrationScenarioTest {
 
     @Test
     fun `health shorthand and the qualified provider round the same raw points`() {
-        scenario("1.20.4") {
+        val trace = scenario("1.20.4") {
             join("Alice")
             updatePlayer("Alice", health = 15.75)
             command("tm msg Alice %{health:1} %{builtin:health|round:1} %{health}")
             advanceTo(2)
             assertEquals("15.8 15.8 15.75", client("Alice").title)
         }
+        assertEquals(1, trace.operations.count { it.kind == HudOperation.Kind.PLAYER_SNAPSHOT })
     }
 
     @Test
@@ -1105,7 +1106,7 @@ class IntegrationScenarioTest {
         scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 1234)) {
             join("Alice", returning = true)
             advanceTo(5)
-            assertEquals("1,234 / 0", client("Alice").title)
+            assertEquals("1,234 / unavailable", client("Alice").title)
         }
     }
 
@@ -1437,9 +1438,10 @@ class IntegrationScenarioTest {
                 advanceTo(2)
                 assertEquals("Guest 10", client("Alice").title)
                 assertEquals("21", client("Alice").subtitle)
-                at(9, IntegrationResponses(mapOf("Alice" to 20.0), mapOf("Alice" to "Guide"), 14))
+                at(199, IntegrationResponses(mapOf("Alice" to 20.0), mapOf("Alice" to "Guide"), 14))
+                advanceTo(201)
                 command(line)
-                advanceTo(10)
+                advanceTo(203)
                 assertEquals("Guide 20", client("Alice").title)
                 assertEquals("14", client("Alice").subtitle)
             }
@@ -1449,7 +1451,7 @@ class IntegrationScenarioTest {
                 command("tm msg Alice %hud_rank% %{balance}<nl>%{online:lobby}")
                 advanceTo(1)
                 assertEquals("%hud_rank% no-econ", client("Alice").title)
-                assertEquals("0", client("Alice").subtitle)
+                assertEquals("unavailable", client("Alice").subtitle)
             }
         } finally {
             folder.deleteRecursively()
@@ -1457,7 +1459,122 @@ class IntegrationScenarioTest {
     }
 
     @Test
-    fun `BungeeCord supplies a network count while missing servers have zero players`() {
+    fun `BungeeCord distinguishes a delayed zero from an unanswered request`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
+        scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = null)) {
+            join("Alice")
+            val message = "tm msg Alice %{online} %{online:lobby|default:?} %{bungeecord-online|default:?}<nl>%{server|default:Unknown}"
+            command(message)
+            advanceTo(2)
+            assertEquals("1 ? ?", client("Alice").title)
+            assertEquals("Unknown", client("Alice").subtitle)
+            assertContains(commandWithFeedback("tm diagnostics", null).message.orEmpty(), "BungeeCord=waiting")
+
+            at(9, IntegrationResponses(lobbyCount = 0))
+            command(message)
+            advanceTo(10)
+            assertEquals("1 0 0", client("Alice").title)
+            assertEquals("lobby", client("Alice").subtitle)
+            assertContains(commandWithFeedback("tm diagnostics", null).message.orEmpty(), "BungeeCord=active (online=0)")
+        }
+    }
+
+    @Test
+    fun `BungeeCord needs a count reply even for the current server`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
+        scenario("1.20.4", folder) {
+            val alice = join("Alice")
+            val proxy = simulation.integrations
+            proxy.reply(alice, "GetServer", 0)
+            proxy.reply(alice, "GetServers", 0)
+            proxy.reply(alice, "PlayerCount", -1)
+            val message = "tm msg Alice %{online:lobby|default:?} %{bungeecord-online|default:?} %{server}"
+            command(message)
+            advanceTo(2)
+            assertEquals("? ? lobby", client("Alice").title)
+            assertContains(commandWithFeedback("tm diagnostics", null).message.orEmpty(), "BungeeCord=partial")
+            proxy.reply(alice, "PlayerCount", 3)
+            proxy.reply(alice, "PlayerCount", 99)
+            command(message)
+            advanceTo(4)
+            assertEquals("3 3 lobby", client("Alice").title)
+            assertEquals(3, proxyRequests)
+        }
+    }
+
+    @Test
+    fun `BungeeCord polls once per server and discards results across reloads and connections`(@TempDir folder: File) {
+        fun settings(enabled: Boolean) = "usingConfig: false\nusingBungeeCord: $enabled"
+        folder.resolve("advanced.yml").writeText(settings(false))
+        scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 37)) {
+            fun checkMessage(expected: String) {
+                command("tm msg Alice %{online} %{online:lobby|default:?} %{bungeecord-online|default:?} %{server|default:?}")
+                advanceTo(environment().tick + 2)
+                assertEquals(expected, client("Alice").title)
+            }
+            join("Alice")
+            join("Bob")
+            checkMessage("2 2 ? ?")
+            assertEquals(0, proxyRequests)
+            reload(mapOf("advanced.yml" to settings(true)))
+            checkMessage("2 37 37 lobby")
+            assertEquals(3, proxyRequests)
+            integrations(IntegrationResponses(lobbyCount = null))
+            reload(mapOf("advanced.yml" to settings(false)))
+            checkMessage("2 2 ? ?")
+            reload(mapOf("advanced.yml" to settings(true)))
+            simulation.integrations.reply(player("Alice"), "PlayerCount", 37)
+            checkMessage("2 ? ? ?")
+            assertEquals(5, proxyRequests)
+            integrations(IntegrationResponses(lobbyCount = 4))
+            checkMessage("2 4 4 lobby")
+            disconnect("Bob")
+            disconnect("Alice")
+            advanceTo(500)
+            val idleTasks = pendingPluginTasks()
+            assertEquals(6, proxyRequests)
+            assertContains(commandWithFeedback("tm diagnostics", null).message.orEmpty(), "BungeeCord=idle")
+            integrations(IntegrationResponses(lobbyCount = null))
+            join("Alice")
+            checkMessage("1 ? ? ?")
+            assertEquals(8, proxyRequests)
+            assertEquals(idleTasks + 1, pendingPluginTasks())
+        }
+    }
+
+    @Test
+    fun `BungeeCord expires counts after a missed poll and rejects late replies`(@TempDir folder: File) {
+        folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
+        scenario("1.20.4", folder, integrations = IntegrationResponses(lobbyCount = 12)) {
+            val alice = join("Alice")
+            val message = "tm msg Alice %{online:lobby|default:?} %{bungeecord-online|default:?} %{server|default:?}"
+            integrations(IntegrationResponses(lobbyCount = null))
+            advanceTo(201)
+            command(message)
+            advanceTo(203)
+            assertEquals("12 12 lobby", client("Alice").title)
+            assertEquals(5, proxyRequests)
+            advanceTo(401)
+            command(message)
+            advanceTo(403)
+            assertEquals("? ? ?", client("Alice").title)
+            assertEquals(7, proxyRequests)
+            assertContains(commandWithFeedback("tm diagnostics", null).message.orEmpty(), "BungeeCord=stale")
+            disconnect("Alice")
+            join("Alice")
+            val replacement = player("Alice")
+            simulation.integrations.reply(replacement, "GetServer", 0)
+            simulation.integrations.reply(replacement, "GetServers", 0)
+            simulation.integrations.reply(alice, "PlayerCount", 88)
+            simulation.integrations.reply(replacement, "PlayerCount", 0)
+            command(message)
+            advanceTo(406)
+            assertEquals("0 0 lobby", client("Alice").title)
+        }
+    }
+
+    @Test
+    fun `BungeeCord supplies a network count without inventing counts for missing servers`() {
         val folder = kotlin.io.path.createTempDirectory().toFile()
         try {
             folder.resolve("advanced.yml").writeText("usingConfig: false\nusingBungeeCord: true")
@@ -1466,12 +1583,12 @@ class IntegrationScenarioTest {
                 join("Bob")
                 advanceTo(2)
                 for (name in listOf("Alice", "Bob")) {
-                    command("tm msg $name %{online:lobby} %{online:missing}<nl>%{bungeecord-online}")
+                    command("tm msg $name %{online:lobby} %{online:missing|default:?} %{online:lobby,missing|default:?}<nl>%{bungeecord-online}")
                 }
                 advanceTo(3)
                 for (name in listOf("Alice", "Bob")) {
-                    assertEquals(TitlePacket.Title("37 0"), decoded(name).filterIsInstance<TitlePacket.Title>().single())
-                    assertEquals("37 0", client(name).title)
+                    assertEquals(TitlePacket.Title("37 ? ?"), decoded(name).filterIsInstance<TitlePacket.Title>().single())
+                    assertEquals("37 ? ?", client(name).title)
                     assertEquals("37", client(name).subtitle)
                 }
             }
@@ -1522,7 +1639,7 @@ class IntegrationScenarioTest {
 
     @Test
     fun `PlaceholderAPI results remain data even alongside ordinary requests`(@TempDir folder: File) {
-        val rank = "%hud_balance% %{name} <red>G</red>|upper"
+        val rank = "&c%hud_balance% %{name} <red>G</red>|upper"
         val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
         folder.resolve("player-list.yml").writeText(
             """
@@ -1539,6 +1656,59 @@ class IntegrationScenarioTest {
                 assertEquals("$rank 10.0", list.header, format)
                 assertEquals("$rank 10.00", list.footer, format)
             }
+        }
+    }
+
+    @Test
+    fun `legacy alias requests resolve before authored transformations without evaluating the result`(@TempDir folder: File) {
+        val rank = "&aAce|lower %hud_balance% %{name} <red>"
+        val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
+        folder.resolve("placeholder.yml").writeText(
+            """
+            aliases:
+              rank: '%hud_rank%'
+              badge: '[%hud_rank%] %{name}'
+              missing: '%hud_missing%'
+            """.trimIndent(),
+        )
+        folder.resolve("player-list.yml").writeText("header: '%{badge}'\nfooter: '%{rank|replace:&a:ok|upper} %{missing|default:Guest}'")
+        for (format in listOf("legacy", "minimessage", "mixed")) {
+            folder.resolve("advanced.yml").writeText("usingConfig: true\ntextFormat: $format")
+            scenario("1.20.4", folder, integrations = responses) {
+                join("Alice")
+                advanceTo(5)
+                val list = client("Alice").apply { playerListOpen = true }.playerList!!
+                assertEquals("[$rank] Alice", list.header, format)
+                assertEquals("OKACE|LOWER %HUD_BALANCE% %{NAME} <RED> Guest", list.footer, format)
+                assertEquals(2, placeholderRequests, format)
+            }
+        }
+    }
+
+    @Test
+    fun `a value cannot complete a request across expression boundaries`() {
+        val responses = IntegrationResponses(ranks = mapOf("Alice" to "Guide"))
+        scenario("1.20.4", integrations = responses) {
+            val alice = join("Alice")
+            updatePlayer("Alice", displayName = "rank")
+            api.playerLists.show(alice, "%hud_%{nick}%", "%hud_%{stripped-nick}%")
+            advanceTo(5)
+            val list = client("Alice").apply { playerListOpen = true }.playerList!!
+            assertEquals("%hud_rank%", list.header)
+            assertEquals("%hud_rank%", list.footer)
+            assertEquals(0, placeholderRequests)
+        }
+    }
+
+    @Test
+    fun `transient API messages keep a provider value literal even beside a colour delimiter`() {
+        val rank = "ace &c %hud_balance% %{name} \uFDD0\uFDD1"
+        val responses = IntegrationResponses(mapOf("Alice" to 10.0), mapOf("Alice" to rank))
+        scenario("1.20.4", integrations = responses) {
+            api.titles.show(join("Alice"), "&%hud_rank%", "%{papi:hud_rank|trim}")
+            advanceTo(2)
+            assertEquals("&$rank", client("Alice").title)
+            assertEquals(rank, client("Alice").subtitle)
         }
     }
 

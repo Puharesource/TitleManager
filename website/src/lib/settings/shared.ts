@@ -21,6 +21,8 @@ export function example(
 }
 export const textFormat =
   "Choose `minimessage` for tags, `legacy` for ampersand codes or `mixed` for both. Omit this key to use the server default."
+export const updateInterval =
+  "Use 50ms for elapsed time or 1t for a server tick. A bare whole number counts ticks. Omit updateIntervalMilliseconds in this layout."
 export const updateIntervalMilliseconds =
   "Set the time between updates in milliseconds. Use 50 for one update per tick at 20 TPS, or 1000 for one per second."
 export const selection =
@@ -39,7 +41,6 @@ export const messageFields = {
   delay: "Wait this long before delivering the message.",
   actionbar:
     "Show text above the hotbar. Use a map with text and duration to control how long it stays.",
-  bossBar:
-    "Use a name from boss-bars.yml or define the bar here. Enable Boss bars in boss-bars.yml for this part to appear.",
+  bossBar: "Name a timed or controlled bar from boss-bars.yml or define the bar here.",
 }
 export const cleanName = (file: string) => file.replace(/\.yml$/, "")
