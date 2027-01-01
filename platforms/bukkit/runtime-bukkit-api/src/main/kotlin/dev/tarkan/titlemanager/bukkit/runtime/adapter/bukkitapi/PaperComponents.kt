@@ -108,7 +108,10 @@ class PaperComponents private constructor(private val player: Class<*>) {
 
     companion object {
         fun detect(loader: ClassLoader = Player::class.java.classLoader): PaperComponents? = try {
-            PaperComponents(loader.loadClass("org.bukkit.entity.Player"))
+            // Exercise both class loaders at enable. Resolving methods alone leaves serializer
+            // linkage failures and the cost of loading private Gson to the first joining player.
+            val paper = PaperComponents(loader.loadClass("org.bukkit.entity.Player"))
+            paper.takeIf { it.type.isInstance(it.component(Component.text("probe"))) }
         } catch (_: ReflectiveOperationException) {
             null
         } catch (_: LinkageError) {

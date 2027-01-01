@@ -1,6 +1,14 @@
 # Server compatibility performance
 
-**PR blocked by 100-player join allocations.** The comparator commands completed. The [evaluation rule](../agents/performance.md#evaluate-measurements) blocks a repeatable regression over 10%. Main-thread bytes attributed to the plugin during the join burst increased by **28.42%**. The slowest measurement window was early in the initial connections. The cause has not been isolated. Profile the first joins before accepting the change, then repeat both comparisons with the corrected JAR.
+**Original result for a36c4068 — blocked by 100-player join allocations.** The comparator commands completed. The [evaluation rule](../agents/performance.md#evaluate-measurements) blocks a repeatable regression over 10%. Main-thread bytes attributed to the plugin during the join burst increased by **28.42%**. The slowest measurement window was early in the initial connections. Subsequent profiling traced the increase to the first conversion of a Sidebar score. Repeat both comparisons for the final candidate and use its PR Evidence for the release decision.
+
+## Follow-up investigation
+
+A diagnostic 100-player Quick run on each build recorded class loads and unthrottled JFR allocation samples. Main-thread class loading under the first Paper score conversion accounted for about 10 MB of samples on the pre-compatibility build and 48 MB on a36c4068’s packaged JAR. The new private Gson protects old servers from incompatible library versions. Paper processes its classes on first use.
+
+Paper capability detection now converts one sample through both serializers at enable, before accepting the adapter. A packaged test with a missing private Gson class rejects that path before a player joins. The check runs once per adapter detection, retains no player state and sends no packets. It leaves Spigot’s API selection unchanged.
+
+The diagnostic join totals were 133.2 MB before compatibility work, 174.5 MB with lazy conversion and 126.4 MB with the probe. Whole-server setup allocations rose from 7.879 GB to 7.932 GB between the last two runs. The probe moves initialization into startup. These single runs locate the cost and do not establish a total memory saving. Use repeated [Standard comparisons](../../scripts/doctor/README.md#skyhaven-in-300) with JFR off for the gate.
 
 [Issue #885](https://github.com/Puharesource/TitleManager/issues/885) compares candidate `a36c406878c7e760e54d9b1f815b63ce59e5af06` (C) with `f9612d121e8c83bc90319e91dcb33e13f8be23ef` (T), the same branch immediately before the compatibility work. Main `f1930c97a77bc9f75ba6dd22cb9e68f98bcd4a52` (M) predates the shipped design and Standard workload. Use T to isolate the compatibility changes. The [live packet checks](../compatibility-885.md) cover the same JAR.
 

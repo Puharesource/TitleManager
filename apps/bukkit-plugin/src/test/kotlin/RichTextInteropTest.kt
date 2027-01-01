@@ -19,6 +19,7 @@ import java.util.function.Supplier
 import java.util.function.UnaryOperator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 // Compiled against the API, then run with TitleManager.jar as a dependent plugin would.
 class AdventureConsumer : UnaryOperator<Component> {
@@ -83,11 +84,22 @@ class RichTextInteropTest {
         }
     }
 
-    private fun loadPlugin(consumer: Class<*>): URLClassLoader {
+    @Test
+    fun `Paper detection rejects an unusable packaged serializer before the first player joins`() {
+        loadPlugin(AdventureConsumer::class.java, missing = "dev.tarkan.titlemanager.shaded.com.google.gson.Gson").use { loader ->
+            val type = loader.loadClass("dev.tarkan.titlemanager.bukkit.runtime.adapter.bukkitapi.PaperComponents")
+            val detector = type.getField("Companion").get(null)
+            val detect = detector.javaClass.getMethod("detect", ClassLoader::class.java)
+            assertNull(detect.invoke(detector, Player::class.java.classLoader))
+        }
+    }
+
+    private fun loadPlugin(consumer: Class<*>, missing: String? = null): URLClassLoader {
         val jar = File(System.getProperty("validator.jar")).toURI().toURL()
         val classes = consumer.protectionDomain.codeSource.location
         return object : URLClassLoader(arrayOf(jar, classes), javaClass.classLoader) {
             override fun loadClass(name: String, resolve: Boolean): Class<*> {
+                if (name == missing) throw ClassNotFoundException(name)
                 if (name == consumer.name || name.startsWith("dev.tarkan.titlemanager.")) {
                     return findLoadedClass(name) ?: findClass(name)
                 }
