@@ -104,12 +104,7 @@ internal fun Path.hasGlobalSettings(): Boolean {
     } catch (failure: Exception) {
         throw ConfigurationLoadException(name, failure)
     }
-    if ("schemaVersion" !in root) return false
-    val version = root["schemaVersion"]
-    if (version != GLOBAL_SCHEMA_VERSION) {
-        throw ConfigurationException("$name: Unsupported schemaVersion '$version'. Use schemaVersion: $GLOBAL_SCHEMA_VERSION.")
-    }
-    return true
+    return "schemaVersion" in root
 }
 
 // Ignore whitespace and comment-only documents in a renamed pair. Stop at the

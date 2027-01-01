@@ -1,3 +1,4 @@
+import kotlinx.serialization.json.JsonObject
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationLoadException
 import dev.tarkan.titlemanager.bukkit.configuration.ConfigurationManager
@@ -1747,6 +1748,28 @@ class ValidatorCliTest {
         check("platform.degraded", "rgb", "WARNING")
         check("provider.unavailable", "vault-economy", "ERROR")
         check("provider.unknown", "vault-groups", "UNCHECKED")
+    }
+
+    @Test
+    fun `global conflicts and unsupported versions identify the authored value`() {
+        val candidate = workspace.resolve("candidate").createDirectory()
+        val file = candidate.resolve("config.yml")
+        fun diagnostic(path: String): JsonObject {
+            val finding = report(candidate, 1).getValue("diagnostics").jsonArray.single().jsonObject
+            assertEquals("STRUCTURAL", finding.getValue("stage").jsonPrimitive.content)
+            val location = finding.getValue("location").jsonObject
+            assertEquals("config.yml", location.getValue("name").jsonPrimitive.content)
+            assertEquals(path, location.getValue("path").jsonPrimitive.content)
+            assertEquals("2", location.getValue("line").jsonPrimitive.content)
+            return finding
+        }
+        file.writeText("mode: standard\nschemaVersion: 2")
+        diagnostic("schemaVersion")
+        file.writeText("schemaVersion: 1\ngeneral: {debug: true}")
+        candidate.resolve("advanced.yml").writeText("debug: false")
+        val conflict = diagnostic("general.debug")
+        assertEquals("settings.conflict", conflict.getValue("code").jsonPrimitive.content)
+        for (name in listOf("config.yml", "advanced.yml")) assertContains(conflict.getValue("message").jsonPrimitive.content, name)
     }
 
     @Test

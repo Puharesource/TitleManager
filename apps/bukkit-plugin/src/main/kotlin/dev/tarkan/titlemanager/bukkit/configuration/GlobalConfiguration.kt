@@ -119,9 +119,13 @@ internal class GlobalSettings(private val root: SourceValue.Mapping) {
     private fun <T> choose(path: String, current: T, split: SourceValue.Mapping?, old: T, key: String = path.substringAfterLast('.')): T {
         if (split == null || key !in split.entries) return current
         val group = if ('.' in path) root.entries[path.substringBefore('.')] else root
-        if (group?.mapping()?.containsKey(path.substringAfterLast('.')) != true) return old
+        val supplied = group?.mapping()?.get(path.substringAfterLast('.')) ?: return old
         if (old != current) {
-            throw ConfigurationException("config.yml: $path conflicts with ${split.location.name}: $key. Keep the setting in one file.")
+            supplied.fail(
+                "settings.conflict",
+                "config.yml: $path conflicts with ${split.location.name}: $key. Keep the setting in one file.",
+                null,
+            )
         }
         return current
     }
