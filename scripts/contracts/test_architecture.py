@@ -55,7 +55,13 @@ class ConsumerArchiveTest(unittest.TestCase):
             release.mkdir()
             for project in ("consumer", "embedded"):
                 (release / project).mkdir()
-            examples = ("engine.mts", "presentation.ts", "presentation.txt", "sidebar.ts", "sidebar.txt")
+            examples = (
+                "engine.mts",
+                "presentation.ts",
+                "presentation.txt",
+                "sidebar.ts",
+                "sidebar.txt",
+            )
             for name in examples:
                 (release / name).write_text("original " + name)
             archive = Path(directory) / "archive"
@@ -153,24 +159,46 @@ class ArchitectureTest(unittest.TestCase):
                 f"package dev.tarkan.titlemanager; public {declaration}"
             )
         subprocess.run(
-            ["javac", "-d", "classes", "ExperimentalTitleManagerApi.java", "Preview.java", "Client.java"],
-            cwd=self.root, check=True,
+            [
+                "javac",
+                "-d",
+                "classes",
+                "ExperimentalTitleManagerApi.java",
+                "Preview.java",
+                "Client.java",
+            ],
+            cwd=self.root,
+            check=True,
         )
         self.rejected(
             "Experimental type dev.tarkan.titlemanager.Preview in stable signature of dev.tarkan.titlemanager.Client",
-            "--module", ":minecraft:platform", "--public", ":minecraft:platform", "classes",
+            "--module",
+            ":minecraft:platform",
+            "--public",
+            ":minecraft:platform",
+            "classes",
         )
 
     def test_type_missing_from_publications(self):
-        (self.root / "Missing.java").write_text("package dev.tarkan.titlemanager; public interface Missing {}")
+        (self.root / "Missing.java").write_text(
+            "package dev.tarkan.titlemanager; public interface Missing {}"
+        )
         (self.root / "Client.java").write_text(
             "package dev.tarkan.titlemanager; public interface Client { Missing[] read(); }"
         )
-        subprocess.run(["javac", "-d", "classes", "Missing.java", "Client.java"], cwd=self.root, check=True)
+        subprocess.run(
+            ["javac", "-d", "classes", "Missing.java", "Client.java"],
+            cwd=self.root,
+            check=True,
+        )
         (self.root / "classes/dev/tarkan/titlemanager/Missing.class").unlink()
         self.rejected(
             "Unpublished type dev.tarkan.titlemanager.Missing in stable signature of dev.tarkan.titlemanager.Client",
-            "--module", ":minecraft:platform", "--public", ":minecraft:platform", "classes",
+            "--module",
+            ":minecraft:platform",
+            "--public",
+            ":minecraft:platform",
+            "classes",
         )
 
     def test_public_library_must_not_depend_on_private_project(self):

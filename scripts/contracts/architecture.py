@@ -81,7 +81,11 @@ def main():
                     sys.exit(f"Aggregate must not contain JVM classes in {artifact}")
     libraries = [artifact for module, artifact in public.items() if module != ":engine"]
     if libraries:
-        sys.exit(subprocess.call(["java", Path(__file__).with_name("CheckSignatures.java"), *libraries]))
+        sys.exit(
+            subprocess.call(
+                ["java", Path(__file__).with_name("CheckSignatures.java"), *libraries]
+            )
+        )
 
 
 if __name__ == "__main__":

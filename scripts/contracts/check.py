@@ -17,7 +17,9 @@ GROUP = Path("dev/tarkan/titlemanager")
 
 
 def reject(command, *messages, cwd=ROOT):
-    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        command, cwd=cwd, capture_output=True, text=True, check=False
+    )
     log = result.stdout + result.stderr
     if not result.returncode or not all(message in log for message in messages):
         sys.exit(f"Expected failure containing {messages}, got:\n{log}")
@@ -49,7 +51,9 @@ def check_bom(repository, version):
     group = repository / GROUP
     coordinates = set()
     for artifact in group.iterdir():
-        if artifact.name == "minecraft-json" or artifact.name.startswith("minecraft-json-"):
+        if artifact.name == "minecraft-json" or artifact.name.startswith(
+            "minecraft-json-"
+        ):
             sys.exit(f"Retired configuration adapter published: {artifact.name}")
         poms = list(artifact.glob("*/*.pom"))
         if len(poms) != 1 or poms[0].parent.name != version:
@@ -111,8 +115,16 @@ def check_consumer(gradle, work):
     # Stable clients above compile without a blanket opt-in. The external host must opt in.
     host = consumer / "platform/src/commonMain/kotlin/TitlesDemo.kt"
     original = host.read_text()
-    host.write_text(original.removeprefix("@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)"))
-    reject([*command, f"-Prepository={repository}", ":platform:compileKotlinJvm"], "ExperimentalTitleManagerApi", "TitlesDemo.kt")
+    host.write_text(
+        original.removeprefix(
+            "@file:OptIn(dev.tarkan.titlemanager.ExperimentalTitleManagerApi::class)"
+        )
+    )
+    reject(
+        [*command, f"-Prepository={repository}", ":platform:compileKotlinJvm"],
+        "ExperimentalTitleManagerApi",
+        "TitlesDemo.kt",
+    )
     host.write_text(original)
     # Resolve BOM-managed JVM coordinates using only Maven POM metadata.
     subprocess.run([*command, f"-Prepository={repository}", "-PmavenOnly", ":bom:run"], cwd=ROOT, check=True)

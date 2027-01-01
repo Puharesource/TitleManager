@@ -69,9 +69,13 @@ def compatibility(properties, guide):
         cells = row.strip("| ").split(" | ")
         level = cells[-1] if classified else None
         if classified:
-            require(level in ("Full", "Partial", "Unsupported"), "Unknown support level.")
+            require(
+                level in ("Full", "Partial", "Unsupported"), "Unknown support level."
+            )
         for version in cells[0].split(", "):
-            require(version not in versions, f"Duplicate selector result for {version}.")
+            require(
+                version not in versions, f"Duplicate selector result for {version}."
+            )
             versions[version] = level
     require(
         {lower, upper} <= versions.keys(),

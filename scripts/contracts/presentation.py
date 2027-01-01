@@ -49,8 +49,14 @@ def verify(work, native):
         gradle.append("-PverifyMacosArm64")
     repository = work / "repository"
     modules = ["animation", "color", "text", "placeholder", "playback"]
-    tasks = [f":engine:{module}:publishAllPublicationsToPresentationRepository" for module in modules]
-    tasks.extend(f":minecraft:{module}:publishAllPublicationsToPresentationRepository" for module in ["annotations", "platform", "sidebar"])
+    tasks = [
+        f":engine:{module}:publishAllPublicationsToPresentationRepository"
+        for module in modules
+    ]
+    tasks.extend(
+        f":minecraft:{module}:publishAllPublicationsToPresentationRepository"
+        for module in ["annotations", "platform", "sidebar"]
+    )
     tasks.append(":minecraft:sidebar:jsNodeProductionLibraryDistribution")
     tasks.extend(f":engine:{module}:jsNodeProductionLibraryDistribution" for module in ["animation", "color"])
     if native:

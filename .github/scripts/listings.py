@@ -51,7 +51,9 @@ def description(read=local):
         levels = list(compatibility(properties, guide).values())
         require(None not in levels, "Missing support levels.")
         require(f"on Java {java[1]} or later" in guide, "Stale Java requirement.")
-        values["support"] = f"{levels.count('Full')} full and {levels.count('Partial')} partial"
+        values["support"] = (
+            f"{levels.count('Full')} full and {levels.count('Partial')} partial"
+        )
     for key, value in values.items():
         marker = "{{" + key + "}}"
         require(marker in text, f"Missing listing field {key}.")

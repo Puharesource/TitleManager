@@ -36,9 +36,18 @@ class Release:
         # Only the two deliberately modified builds diverge from the reviewed API.
         abi = ["checkKotlinAbi"] if self.root == ROOT else []
         print("Staging", self.version, flush=True)
-        subprocess.run([
-            *self.gradle, "-p", self.root, *abi, "syncPublicMavenRepository", "preparePluginReleaseJar", "bundleBrowserPackages",
-        ], check=True)
+        subprocess.run(
+            [
+                *self.gradle,
+                "-p",
+                self.root,
+                *abi,
+                "syncPublicMavenRepository",
+                "preparePluginReleaseJar",
+                "bundleBrowserPackages",
+            ],
+            check=True,
+        )
 
     def compile_examples(self, source, work):
         copy_jvm_sources(source, work)
@@ -77,7 +86,13 @@ def fingerprints(directory):
 
 
 def copy_browser_sources(source, destination):
-    for name in ("engine.mts", "presentation.ts", "presentation.txt", "sidebar.ts", "sidebar.txt"):
+    for name in (
+        "engine.mts",
+        "presentation.ts",
+        "presentation.txt",
+        "sidebar.ts",
+        "sidebar.txt",
+    ):
         shutil.copy(source / name, destination)
 
 
@@ -127,30 +142,59 @@ def record(fixture, work, version):
 
 
 def typescript():
-    return [ROOT / "build/js/node_modules/.bin/tsc", "--strict", "--target", "es2022", "--module", "nodenext"]
+    return [
+        ROOT / "build/js/node_modules/.bin/tsc",
+        "--strict",
+        "--target",
+        "es2022",
+        "--module",
+        "nodenext",
+    ]
 
 
 def check_browser_packages(root, version, source, work):
     archive = root / f"build/distributions/titlemanager-browser-{version}.zip"
     shutil.unpack_archive(archive, work / "node_modules")
     packages = work / "node_modules/@titlemanager"
-    required = {"engine", "animation", "color", "text", "placeholder", "playback", "formatting", "sidebar", "core"}
+    required = {
+        "engine",
+        "animation",
+        "color",
+        "text",
+        "placeholder",
+        "playback",
+        "formatting",
+        "sidebar",
+        "core",
+    }
     missing = required - {package.name for package in packages.iterdir()}
     if missing:
         raise SystemExit(f"Missing browser packages: {sorted(missing)}")
     for package in packages.iterdir():
         metadata = json.loads((package / "package.json").read_text())
-        if metadata["name"] != f"@titlemanager/{package.name}" or metadata["version"] != version:
+        if (
+            metadata["name"] != f"@titlemanager/{package.name}"
+            or metadata["version"] != version
+        ):
             raise SystemExit(f"Unexpected browser package identity: {metadata}")
         for key in ("main", "types"):
             if not (package / metadata[key]).is_file():
                 raise SystemExit(f"Missing {key} in {package}")
-        for key in ("dependencies", "peerDependencies", "optionalDependencies", "bundledDependencies"):
+        for key in (
+            "dependencies",
+            "peerDependencies",
+            "optionalDependencies",
+            "bundledDependencies",
+        ):
             if metadata.get(key):
                 raise SystemExit(f"Unexpected {package.name} {key}: {metadata[key]}")
     copy_browser_sources(source, work)
     (work / "package.json").write_text('{"type":"module"}')
-    subprocess.run([*typescript(), "engine.mts", "presentation.ts", "sidebar.ts"], cwd=work, check=True)
+    subprocess.run(
+        [*typescript(), "engine.mts", "presentation.ts", "sidebar.ts"],
+        cwd=work,
+        check=True,
+    )
     subprocess.run(["node", "engine.mjs"], cwd=work, check=True)
     for name in ("presentation", "sidebar"):
         check_frames("Node", ["node", f"{name}.js"], work, name, references=work)
@@ -162,12 +206,20 @@ def reject_browser_breaks(work, reject):
     color = packages / "color"
     types = color / json.loads((color / "package.json").read_text())["types"]
     types.write_text("export {}\n")
-    reject([*typescript(), "--noEmit", "presentation.ts"], "TS2305", "@titlemanager/color", "Gradient", cwd=work)
+    reject(
+        [*typescript(), "--noEmit", "presentation.ts"],
+        "TS2305",
+        "@titlemanager/color",
+        "Gradient",
+        cwd=work,
+    )
 
     engine = packages / "engine"
     module = engine / json.loads((engine / "package.json").read_text())["main"]
     module.rename(engine / "original.mjs")
-    module.write_text('export * from "./original.mjs"\nexport class Gradient { sampleRgb() { return 0 } }\n')
+    module.write_text(
+        'export * from "./original.mjs"\nexport class Gradient { sampleRgb() { return 0 } }\n'
+    )
     reject(["node", "engine.mjs"], "Error: Unexpected frame", cwd=work)
 
 

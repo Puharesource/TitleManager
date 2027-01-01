@@ -140,7 +140,9 @@ class LiveTest(unittest.TestCase):
             shutil.copyfile(defaults / "config.yml", Path(config, "config.yml"))
             welcome = (defaults / "welcome.yml").read_text()
             Path(config, "welcome.yml").write_text(
-                "\n".join(line for line in welcome.splitlines() if "actionbar:" not in line)
+                "\n".join(
+                    line for line in welcome.splitlines() if "actionbar:" not in line
+                )
             )
             status, log = self.launch(options=[f"-PloadTestConfig={config}"])
         self.assertNotEqual(status, 0)
