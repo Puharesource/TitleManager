@@ -135,7 +135,7 @@ export const configuration: Record<string, Settings> = {
       "general.debug": advanced.descriptions.debug,
       "general.checkForUpdates": advanced.descriptions.checkForUpdates,
       "general.updateTrack":
-        "Choose the least stable releases to include. Use stable, beta, alpha or snapshot.",
+        "Choose stable (default), beta, alpha or snapshot. Each includes more stable releases, whatever version you run.",
       formatting: "Choose the defaults for text, dates and numbers.",
       "formatting.textFormat": advanced.descriptions.textFormat,
       "formatting.locale": placeholders.descriptions.locale,

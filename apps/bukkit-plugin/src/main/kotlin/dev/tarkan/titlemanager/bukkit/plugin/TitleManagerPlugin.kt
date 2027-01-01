@@ -69,7 +69,7 @@ import dev.tarkan.titlemanager.bukkit.storage.SaveDiagnostics
 import dev.tarkan.titlemanager.bukkit.storage.SqlitePlayerStore
 import dev.tarkan.titlemanager.bukkit.storage.schema.PlayerInfo
 import dev.tarkan.titlemanager.bukkit.text.HudFormatting
-import dev.tarkan.titlemanager.bukkit.update.GitHubReleaseUpdateClient
+import dev.tarkan.titlemanager.bukkit.update.ReleaseIndexClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import dev.tarkan.titlemanager.bukkit.update.UpdateService
 import dev.tarkan.titlemanager.minecraft.storage.PlayerPersistence
@@ -119,7 +119,7 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     internal var versionModuleSelectorFactory: () -> VersionModuleSelector = { VersionModuleSelector.fromServiceLoader() }
     internal var metricsFactory = { MetricsService(this, sharedMetricsConfiguration()) }
-    internal var updateClientFactory: () -> UpdateClient = { GitHubReleaseUpdateClient() }
+    internal var updateClientFactory: () -> UpdateClient = { ReleaseIndexClient() }
 
     private val ownedTimers = lazy { OwnedCountdowns(this, serverClock()) }
     internal val ownedCountdowns by ownedTimers
@@ -145,7 +145,7 @@ open class TitleManagerPlugin : JavaPlugin() {
         }
         val scope = lazy { CoroutineScopeManager(this@TitleManagerPlugin, createAsyncDispatcher(), coroutineExceptionHandler()) }
         val workers by scope
-        val updates by lazy { UpdateService(this@TitleManagerPlugin, settings.advancedConfiguration, workers, lazy(::createUpdateClient)) }
+        val updates = UpdateService(this@TitleManagerPlugin, scope, lazy(::createUpdateClient))
         val reporting = lazy(metricsFactory)
         val metrics by reporting
         val external = lazy { createExternalPlaceholderIntegration() }
@@ -386,7 +386,7 @@ open class TitleManagerPlugin : JavaPlugin() {
             }
         }
         if (changes.updates) {
-            runtime.updates.configure(advancedConfiguration)
+            runtime.updates.configure(configurationManager.updateTrack)
             runtime.notifications?.close()
             runtime.notifications = if (advancedConfiguration.checkForUpdates) UpdateNotificationListener(this, runtime.workers, runtime.updates) else null
         }
@@ -643,6 +643,7 @@ open class TitleManagerPlugin : JavaPlugin() {
     private fun pluginDescriptionVersion(): String = description.version
 
     private fun closeRuntimeResources() {
+        runtime.updates.configure(null)
         activeAnnouncer?.close()
         activeAnnouncer = null
         runtime.connections?.close()

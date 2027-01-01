@@ -336,7 +336,7 @@ const families: Command[] = [
     notes: [
       "When an update is available, the command also reports the available version. Automatic update notices have a separate permission, `titlemanager.update.notify`.",
     ],
-    related: ["Update checks in advanced.yml", "/docs/configuration/#example-advanced-runtime"],
+    related: ["Update checks in config.yml", "/docs/configuration/#example-config-runtime"],
     actions: [action("", "", "Read the version of the plugin currently running on the server.")],
   },
   {

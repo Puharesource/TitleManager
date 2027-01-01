@@ -5,7 +5,6 @@ import dev.tarkan.titlemanager.bukkit.diagnostics.RuntimeVersionModuleFactory
 import dev.tarkan.titlemanager.bukkit.integration.ExternalPlaceholderIntegration
 import dev.tarkan.titlemanager.bukkit.plugin.TitleManagerPlugin
 import dev.tarkan.titlemanager.bukkit.plugin.diagnostics.VersionModuleSelector
-import dev.tarkan.titlemanager.bukkit.update.UpdateClient
 import org.bukkit.craftbukkit.v1_20_R3.directPaper
 import java.io.File
 import java.util.ServiceLoader
@@ -70,7 +69,7 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         writeText("enabled: false")
     }.toPath()
 
-    override fun createUpdateClient() = UpdateClient { "" }
+    override fun createUpdateClient() = simulation.integrations.updateClient
 
     override fun createExternalPlaceholderIntegration() = ExternalPlaceholderIntegration(this, simulation.integrations::expand)
 

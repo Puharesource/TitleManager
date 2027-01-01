@@ -130,7 +130,7 @@ class HudWorkerTest : TitleManagerPluginMockBukkitTestSupport() {
                     } catch (_: InterruptedException) {
                         stopped.countDown()
                     }
-                    ""
+                    "[]"
                 }
             }
             plugin.dataFolder.resolve("advanced.yml").writeText("usingConfig: false\ncheckForUpdates: true")

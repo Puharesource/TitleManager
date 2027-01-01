@@ -480,7 +480,7 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
 
         try {
             val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
-            plugin.updateClientFactory = { UpdateClient { "3.0.0" } }
+            plugin.updateClientFactory = { UpdateClient { """[{"version":"4.0.0","track":"stable"}]""" } }
             plugin.dataFolder.toPath().resolve("advanced.yml").writeText(
                 """
                     threadPoolSize: 4
@@ -490,12 +490,12 @@ class TitleManagerPluginDiagnosticsTest : TitleManagerPluginMockBukkitTestSuppor
                 """.trimIndent(),
             )
             server.pluginManager.enablePlugin(plugin)
-            plugin.runtime.updates.refresh()
+            assertEventually { assertTrue(plugin.runtime.updates.isUpdateAvailable) }
 
             server.executeConsole("titlemanager", "diagnostics").apply {
                 assertTrue(hasSucceeded())
                 val messages = generateSequence { sender.nextMessage() }.toList()
-                assertTrue(messages.any { it.contains("Updates=update-available (latest=3.0.0)") }, "messages=$messages")
+                assertTrue(messages.any { it.contains("Updates=update-available (latest=4.0.0)") }, "messages=$messages")
             }
         } finally {
             MockBukkit.unmock()
