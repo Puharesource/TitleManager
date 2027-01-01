@@ -21,35 +21,40 @@ data class Snapshot(
 ) {
     fun matches(phase: String, count: Int): Boolean {
         val workload = phase.removePrefix("reload-")
-        val title = sidebar?.title?.plain() ?: return false
-        // The Sidebar displays descending scores. Fixture line one has score zero.
-        val rows = sidebar.rows.asReversed().map { it.text.plain() }
-        val header = list.header.plain()
-        val footer = list.footer.plain()
-        val changedWorld = workload.startsWith("world-")
-        val nether = changedWorld && (name.drop(2).toInt() - 1) % count < count / 2
-        val world = if (nether) "world_nether" else "world"
+        val board = sidebar ?: return false
         return when (workload) {
-            "steady" -> {
-                val values = sidebar.rows.map { it.value.plain() }
-                title == "Status" && header == "Skyhaven" && "§l" in list.header && "§l" in sidebar.title &&
-                    sidebar.rows.map { it.text.plain() } == listOf("Player", "Online", "Time") &&
-                    values[0] == name && values[1] == "$count" && clock.matches(values[2]) &&
-                    footer.startsWith("Online  $count   •   Time  ") && clock.matches(footer.substringAfter("Time  "))
-            }
+            "steady" -> steady(board, count)
 
             "static" ->
-                title == "Static" && header == "Static header" && footer == "Static footer" &&
-                    rows == listOf("First", "Second", "Third")
+                board.title.plain() == "Static" && list.header.plain() == "Static header" && list.footer.plain() == "Static footer" &&
+                    board.fixtureRows() == listOf("First", "Second", "Third")
 
             "animated", "broadcast", "world-change", "world-broadcast" ->
-                title == "Animated" && header == "Animated $name" && footer == "Playing $world" &&
-                    rows == listOf("Player $name", "World $world", "Online $count") + animatedRows &&
-                    list.header.shines() && ("§4" in list.footer || "§c" in list.footer) &&
-                    sidebar.title.shines() && sidebar.rows.all { it.text.shines() }
+                animated(board, count, workload.startsWith("world-"))
 
             else -> error("Unknown workload $workload")
         }
+    }
+
+    // The Sidebar displays descending scores. Fixture line one has score zero.
+    private fun Sidebar.fixtureRows() = rows.asReversed().map { it.text.plain() }
+
+    private fun steady(board: Sidebar, count: Int): Boolean {
+        val values = board.rows.map { it.value.plain() }
+        val footer = list.footer.plain()
+        return board.title.plain() == "Status" && list.header.plain() == "Skyhaven" && "§l" in list.header && "§l" in board.title &&
+            board.rows.map { it.text.plain() } == listOf("Player", "Online", "Time") &&
+            values[0] == name && values[1] == "$count" && clock.matches(values[2]) &&
+            footer.startsWith("Online  $count   •   Time  ") && clock.matches(footer.substringAfter("Time  "))
+    }
+
+    private fun animated(board: Sidebar, count: Int, changedWorld: Boolean): Boolean {
+        val nether = changedWorld && (name.drop(2).toInt() - 1) % count < count / 2
+        val world = if (nether) "world_nether" else "world"
+        return board.title.plain() == "Animated" && list.header.plain() == "Animated $name" && list.footer.plain() == "Playing $world" &&
+            board.fixtureRows() == listOf("Player $name", "World $world", "Online $count") + animatedRows &&
+            list.header.shines() && ("§4" in list.footer || "§c" in list.footer) &&
+            board.title.shines() && board.rows.all { it.text.shines() }
     }
 }
 

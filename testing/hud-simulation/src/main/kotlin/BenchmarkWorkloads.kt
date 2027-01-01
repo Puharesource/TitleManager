@@ -2,6 +2,7 @@ package dev.tarkan.titlemanager.simulation
 
 import dev.tarkan.titlemanager.hud.Client
 import dev.tarkan.titlemanager.hud.PlayerListPacket
+import dev.tarkan.titlemanager.hud.Sidebar
 import kotlinx.serialization.json.Json
 
 internal const val BENCHMARK_VERSION = "1.20.4"
@@ -103,41 +104,47 @@ internal class BenchmarkWorkload(
             val frames = packets.map(client::receive).filterIsInstance<PlayerListPacket.HeaderFooter>().distinct()
             val (header, footer) = client.playerList!!
             val sidebar = checkNotNull(client.sidebar) { "$name: missing Sidebar for $player" }
-            val rows = sidebar.rows.map { it.text }
-            val valid = when (name) {
-                "static" ->
-                    header == "Welcome" && footer == "Lobby" &&
-                        sidebar.title == header && rows == listOf("Rules", "News")
-
-                "default" -> frames.size > 1 && "My Server" in header.plain() &&
-                    "Online Players" in footer.plain() && "My Server" in sidebar.title.plain() &&
-                    rows.any { it.plain() == player } && sidebar.rows.all { it.score != null }
-
-                "shipped" -> {
-                    val visible = players - (player.removePrefix("Player").toInt() + 1) % 2
-                    frames.map { it.header }.distinct().size > 1 && header.plain() == "Skyhaven" &&
-                        footer.plain() == "Online  $visible   •   Time  00:00" && sidebar.title.plain() == "Status" &&
-                        rows.map { it.plain() } == listOf("Player", "Online", "Time") &&
-                        sidebar.rows.map { it.value.plain() } == listOf(player, "$visible", "00:00")
-                }
-
-                "heavy" -> frames.map { it.header }.toSet() == setOf("Blue", "Gold") &&
-                    frames.map { it.footer }.toSet() == setOf("Blue", "Gold") &&
-                    sidebar.title in setOf("Blue", "Gold") && rows.size == 15 &&
-                    rows.reversed().withIndex().all { (i, row) -> row == "Row $i Blue" || row == "Row $i Gold" }
-
-                "visibility" -> {
-                    val visible = players - (player.removePrefix("Player").toInt() + 1) % 2
-                    header == player && footer == "$visible/$players" && rows == listOf("$visible")
-                }
-
-                "placeholders" -> header == "$player Rank$player" && footer.startsWith("$players online ") &&
-                    player in rows && "Rank$player" in rows && "%{" !in footer
-
-                else -> false
-            }
+            val valid = ExpectedHud(player, header, footer, sidebar, frames).matches()
             check(valid) { "$name: unexpected HUD for $player: $header / $footer / $sidebar, ${frames.size} frames" }
         }
+    }
+
+    private inner class ExpectedHud(
+        val player: String,
+        val header: String,
+        val footer: String,
+        val sidebar: Sidebar,
+        val frames: List<PlayerListPacket.HeaderFooter>,
+    ) {
+        private val rows = sidebar.rows.map { it.text }
+        private val visible = players - (player.removePrefix("Player").toInt() + 1) % 2
+
+        fun matches(): Boolean = when (name) {
+            "static" -> header == "Welcome" && footer == "Lobby" && sidebar.title == header && rows == listOf("Rules", "News")
+            "default" -> historical()
+            "shipped" -> shipped()
+            "heavy" -> heavy()
+            "visibility" -> header == player && footer == "$visible/$players" && rows == listOf("$visible")
+            "placeholders" -> placeholders()
+            else -> false
+        }
+
+        private fun historical() = frames.size > 1 && "My Server" in header.plain() &&
+            "Online Players" in footer.plain() && "My Server" in sidebar.title.plain() &&
+            rows.any { it.plain() == player } && sidebar.rows.all { it.score != null }
+
+        private fun shipped() = frames.map { it.header }.distinct().size > 1 && header.plain() == "Skyhaven" &&
+            footer.plain() == "Online  $visible   •   Time  00:00" && sidebar.title.plain() == "Status" &&
+            rows.map { it.plain() } == listOf("Player", "Online", "Time") &&
+            sidebar.rows.map { it.value.plain() } == listOf(player, "$visible", "00:00")
+
+        private fun heavy() = frames.map { it.header }.toSet() == setOf("Blue", "Gold") &&
+            frames.map { it.footer }.toSet() == setOf("Blue", "Gold") &&
+            sidebar.title in setOf("Blue", "Gold") && rows.size == 15 &&
+            rows.reversed().withIndex().all { (i, row) -> row == "Row $i Blue" || row == "Row $i Gold" }
+
+        private fun placeholders() = header == "$player Rank$player" && footer.startsWith("$players online ") &&
+            player in rows && "Rank$player" in rows && "%{" !in footer
     }
 
     private fun String.plain() = replace(Regex("§."), "")

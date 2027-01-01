@@ -93,24 +93,32 @@ private fun cipherGlyph(glyph: String, index: Int): String {
     return alphabet[(index * 3 + letter.code) % alphabet.length].toString()
 }
 
-/** Emit the actual animation file, so downloads and browser timelines use identical input. */
-@JsExport
-fun previewAnimation(
-    text: String,
+private fun previewSteps(motion: String, size: Int) = when (motion) {
+        "Still" -> 1
+        "Type" -> size * 2 + 8
+        "Wave" -> 32
+        "Aurora" -> 40
+        "Shine" -> SWEEP_FRAMES + 2
+        "Flare" -> 36
+        "Decode" -> size + 14
+        "Pulse" -> 32
+        else -> error("Unknown motion")
+    }
+
+private class GlyphPreview(
+    private val text: String,
     colors: Array<String>,
     space: String,
-    motion: String,
-    ticks: Int,
-    format: String,
-    splitAt: Int = 0,
-): String {
-    require(text.length in 1..48 && colors.size in 2..6 && ticks in 1..100)
-    val ends = graphemeEnds(text)
-    val glyphs = ends.mapIndexed { i, end -> text.substring(if (i == 0) 0 else ends[i - 1], end) }
-    val sampler = Gradient(colors, space)
+    private val motion: String,
+    private val format: String,
+    private val splitAt: Int,
+) {
+    private val ends = graphemeEnds(text)
+    private val glyphs = ends.mapIndexed { i, end -> text.substring(if (i == 0) 0 else ends[i - 1], end) }
+    private val sampler = Gradient(colors, space)
     // Two pairs of stops can colour adjacent words independently under one highlight.
-    val split = splitAt in 1..glyphs.lastIndex && colors.size == 4
-    val rgb = IntArray(glyphs.size) { i ->
+    private val split = splitAt in 1..glyphs.lastIndex && colors.size == 4
+    private val rgb = IntArray(glyphs.size) { i ->
         val position = when {
             !split -> i.toDouble() / maxOf(1, glyphs.lastIndex)
             i < splitAt -> i.toDouble() / maxOf(1, splitAt - 1) / 3
@@ -118,32 +126,19 @@ fun previewAnimation(
         }
         sampler.sampleRgb(position)
     }
-    val stops = rgb.map(TitleManagerCoreApi::legacyRgbIntColorCode)
-    val steps = when (motion) {
-        "Still" -> 1
-        "Type" -> ends.size * 2 + 8
-        "Wave" -> 32
-        "Aurora" -> 40
-        "Shine" -> SWEEP_FRAMES + 2
-        "Flare" -> 36
-        "Decode" -> ends.size + 14
-        "Pulse" -> 32
-        else -> error("Unknown motion")
-    }
+    private val stops = rgb.map(TitleManagerCoreApi::legacyRgbIntColorCode)
+    val steps = previewSteps(motion, glyphs.size)
 
     // Budget one RGB code and formatting per grapheme plus timing and newline. For longer
     // names sample fewer positions across the whole loop, keeping its duration and endpoints.
-    val perLine = text.length + (14 + format.length) * if (motion == "Pulse") 1 else glyphs.size
+    private val perLine = text.length + (14 + format.length) * if (motion == "Pulse") 1 else glyphs.size
     val count = minOf(steps, FILE_CHARACTERS / (perLine + 12))
     // On a sparsely sampled long name, keep adjacent highlights overlapping.
-    val radius = maxOf(if (motion == "Decode") 4.0 else LIGHT_RADIUS, glyphs.size * 2.0 / count)
-    fun boundary(i: Int) = (i.toDouble() * steps / count).roundToInt()
-    fun sample(t: Double) = TitleManagerCoreApi.legacyRgbIntColorCode(sampler.sampleRgb(t))
-    return (0 until count).joinToString("\n") { frame ->
-        val phase = frame.toDouble() / count
-        val progress = frame.toDouble() / maxOf(1, count - 1)
-        val step = progress * (steps - 1)
-        val line = if (motion == "Pulse") {
+    private val radius = maxOf(if (motion == "Decode") 4.0 else LIGHT_RADIUS, glyphs.size * 2.0 / count)
+    private fun sample(t: Double) = TitleManagerCoreApi.legacyRgbIntColorCode(sampler.sampleRgb(t))
+
+    fun line(phase: Double, progress: Double, step: Double): String {
+        return if (motion == "Pulse") {
             sample((1 - cos(2 * PI * phase)) / 2) + format + text
         } else {
             buildString {
@@ -195,6 +190,30 @@ fun previewAnimation(
                 }
             }
         }
+    }
+}
+
+/** Emit the actual animation file, so downloads and browser timelines use identical input. */
+@JsExport
+fun previewAnimation(
+    text: String,
+    colors: Array<String>,
+    space: String,
+    motion: String,
+    ticks: Int,
+    format: String,
+    splitAt: Int = 0,
+): String {
+    require(text.length in 1..48 && colors.size in 2..6 && ticks in 1..100)
+    val preview = GlyphPreview(text, colors, space, motion, format, splitAt)
+    val steps = preview.steps
+    val count = preview.count
+    fun boundary(i: Int) = (i.toDouble() * steps / count).roundToInt()
+    return (0 until count).joinToString("\n") { frame ->
+        val phase = frame.toDouble() / count
+        val progress = frame.toDouble() / maxOf(1, count - 1)
+        val step = progress * (steps - 1)
+        val line = preview.line(phase, progress, step)
         // Split the rest around the sweep so the three compass messages have equal time.
         val stay = if (motion == "Shine") {
             when (frame) {
