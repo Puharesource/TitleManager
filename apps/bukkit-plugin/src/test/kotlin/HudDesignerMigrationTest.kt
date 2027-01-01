@@ -261,6 +261,22 @@ class HudDesignerMigrationTest {
     }
 
     @Test
+    fun `bulk conversion preserves all 200 Announcement titles and the original file`(@TempDir folder: Path) {
+        val titles = (1..200).associate { "item$it" to "Offer $it" }
+        val original = buildString {
+            appendLine("announcements:")
+            for ((id, title) in titles) appendLine("  $id: {titles: [$title]}")
+        }
+        folder.resolve("announcer.yml").writeText(original)
+
+        val conversion = convertAnnouncementsOffline(folder, apply = true)
+        assertEquals(0, conversion.exitCode, conversion.errors.joinToString())
+        assertEquals(original, folder.resolve("announcer.yml.backup").readText())
+        val schedules = ConfigurationManager(resources, folder).announcerConfiguration.schedules
+        assertEquals(titles, schedules.mapValues { (_, schedule) -> schedule.messages.single().message.fields.getValue("title").text() })
+    }
+
+    @Test
     fun `conversion keeps duplicate pairs and distinguishes blank and absent elements`(@TempDir folder: Path) {
         val file = folder.resolve("announcer.yml")
         file.writeText(

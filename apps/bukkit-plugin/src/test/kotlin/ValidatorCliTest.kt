@@ -1339,6 +1339,21 @@ class ValidatorCliTest {
     }
 
     @Test
+    fun `the plugin bundles i18n4k and only the shared YAML engine`() {
+        JarFile(System.getProperty("validator.jar")).use { jar ->
+            val shaded = "dev/tarkan/titlemanager/shaded"
+            assertTrue(jar.getJarEntry("$shaded/it/krzeminski/snakeyaml/engine/kmp/api/Load.class") != null)
+            assertTrue(jar.getJarEntry("$shaded/de/comahe/i18n4k/messages/MessageBundle.class") != null)
+            val obsolete = listOf("org/snakeyaml/", "org/yaml/snakeyaml/", "com/charleskorn/kaml/")
+            val entries = jar.entries().asSequence().map { it.name }
+            val unexpected = entries.firstOrNull { name ->
+                name.endsWith(".class") && obsolete.any(name::contains)
+            }
+            assertEquals(null, unexpected)
+        }
+    }
+
+    @Test
     fun `the matching validator can be identified before execution`() {
         val version = System.getProperty("titleManagerVersion")
         JarFile(System.getProperty("validator.jar")).use { jar ->
@@ -1542,6 +1557,21 @@ class ValidatorCliTest {
         val output = validate(candidate, 1)
         assertContains(output, "player-list header")
         assertContains(output, "No gradient with name 'absent' found")
+    }
+
+    @Test
+    fun `YAML errors identify invalid fields syntax and duplicate keys without writing to the installation`() {
+        fun rejects(file: String, source: String, expected: String) {
+            val candidate = Files.createTempDirectory(workspace, "candidate")
+            candidate.resolve(file).writeText(source)
+            val error = report(candidate, 1).getValue("errors").jsonArray.single().jsonPrimitive.content
+            assertContains(error, file)
+            assertContains(error, expected)
+        }
+
+        rejects("scoreboard.yml", "title: Hi\nunknown: true", "Unknown setting 'unknown'")
+        rejects("config.yml", "scoreboard: [bad\n", "line 1, column 13")
+        rejects("config.yml", "scoreboard: true\nscoreboard: false\n", "duplicate key scoreboard")
     }
 
     @Test

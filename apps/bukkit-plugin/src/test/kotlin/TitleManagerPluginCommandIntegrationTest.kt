@@ -49,6 +49,7 @@ import java.net.InetAddress
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.io.path.createDirectories
@@ -249,9 +250,50 @@ class TitleManagerPluginCommandIntegrationTest : TitleManagerPluginMockBukkitTes
             plugin.dataFolder.resolve("config.yml").writeText("locale: da-DK\nmessages: {command-abroadcast: {sent: Custom}}")
             server.pluginManager.enablePlugin(plugin)
             server.consoleSender.addAttachment(plugin, "titlemanager.command.actionbar.broadcast", true)
-            server.executeConsole("titlemanager", "actionbar", "bc", "Hej").apply {
+            server.executeConsole("titlemanager", "actionbar", "bc", "Hej", "{0}").apply {
                 assertTrue(hasSucceeded())
-                assertTrue(sender.nextMessage().orEmpty().contains("Du har udsendt actionbar titlen"))
+                assertEquals("""Du har udsendt actionbar titlen "Hej {0}".""", sender.nextMessage()?.replace(Regex("§."), ""))
+            }
+            server.executeConsole("titlemanager", "actionbar", "bc").apply {
+                assertTrue(hasSucceeded())
+                assertEquals(
+                    "Invalid parameters. Correct usage: [-persistent | -duration=20t [-expiration=clear|fade]] <titel>",
+                    sender.nextMessage()?.replace(Regex("§."), ""),
+                )
+            }
+        } finally {
+            MockBukkit.unmock()
+        }
+    }
+
+    @Test
+    fun `untranslated player commands fall back to English while the HUD uses server formatting`() {
+        val server = MockBukkit.mock()
+        try {
+            val plugin = server.pluginManager.loadPlugin(TitleManagerPlugin::class.java, emptyArray()) as TitleManagerPlugin
+            plugin.dataFolder.resolve("config.yml").writeText("schemaVersion: 1\nformatting: {locale: da-DK, dateFormat: EEEE}")
+            plugin.dataFolder.resolve("placeholders.yml").writeText("formats: {points: {pattern: '0.00'}}")
+            plugin.dataFolder.resolve("player-list.yml").writeText("header: '%{health|format:points}'\nfooter: '%{server-time}'")
+            server.pluginManager.enablePlugin(plugin)
+            val player = CapturingPlayerMock(server, "Alice")
+            player.setLocale(Locale.CANADA_FRENCH)
+            server.addPlayer(player)
+            player.addAttachment(plugin, "titlemanager.command.actionbar.broadcast", true)
+            server.execute("titlemanager", player, "actionbar", "bc", "Hej").apply {
+                assertTrue(hasSucceeded())
+                assertEquals("""You have broadcast the actionbar title "Hej".""", sender.nextMessage()?.replace(Regex("§."), ""))
+            }
+            server.execute("titlemanager", player, "actionbar", "bc").apply {
+                assertTrue(hasSucceeded())
+                assertEquals(
+                    "Invalid parameters. Correct usage: [-persistent | -duration=20t [-expiration=clear|fade]]" +
+                        " [-animationMode=loop|hold] [-message=<id>] [text]",
+                    sender.nextMessage()?.replace(Regex("§."), ""),
+                )
+            }
+            awaitNextPlayerList(player).apply {
+                assertEquals("20,00", header)
+                assertTrue(footer in setOf("mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag"), footer)
             }
         } finally {
             MockBukkit.unmock()
