@@ -189,6 +189,27 @@ end_of_line = crlf
 | Website and schemas | Keep the website TypeScript and Vite checks. The website tests use the YAML language server to check packaged schemas and editor completions offline. |
 | Automation | Consider actionlint for workflow edits, ShellCheck for shell changes and Ruff for Python helpers. Keep these out of the plugin. Run the existing comparison-rule tests for benchmark tooling. |
 
+### Retired probes
+
+The [command translation](localization.md) and [YAML](yaml-evaluation.md) reports preserve results and link to the original comparisons. Current checks exercise the installed commands, shared reader and packaged validator. Keep [consumer contracts](contracts.md) and [runtime measurements](agents/performance.md) separate.
+
+The [eleven HUD Designer cases](https://github.com/Puharesource/TitleManager/blob/0afc1cbad868dd6f25bd747bef1645e0720d995a/evals/hud-designer/run.mjs) once required a reviewer to score a conversation. Automated checks cover the observable outcomes below. They cannot judge an assistant's interpretation of a logo, writing quality or conduct in a private chat.
+
+| Former cases | Maintained checks |
+| --- | --- |
+| Design, visual, language | [DesignPackageTest](../testing/hud-simulation/src/test/kotlin/DesignPackageTest.kt) loads example packages and checks colours, animation and both visits. [ReplaySessionTest](../testing/hud-simulation/src/test/kotlin/ReplaySessionTest.kt) checks personalised Danish Welcomes. |
+| Diagnosis, improvement | [ValidatorCliTest](../apps/bukkit-plugin/src/test/kotlin/ValidatorCliTest.kt) rechecks the Ravenhold Sidebar without Vault economy and compares the busy and calmer designs without changing rows. |
+| Migration, edit | [HudDesignerMigrationTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerMigrationTest.kt) protects existing files and checks rollback. [HudDesignerEditTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerEditTest.kt) changes only the returning Title and restores the original. |
+| Impossible | [HudDesignerSidebarTest](../apps/bukkit-plugin/src/test/kotlin/HudDesignerSidebarTest.kt) counts blank rows toward the 15-row limit. The packaged validator reports RGB fallback on older clients. |
+| Privacy, fallback, mismatch | [Release archive tests](../website/scripts/hud-chat.test.mjs) check redaction, matching builds and unverified drafts. DesignPackageTest rejects private state files in design archives. |
+
+```sh
+./gradlew :apps:bukkit-plugin:test --tests 'HudDesigner*Test' --tests ValidatorCliTest \
+    :testing:hud-simulation:test --tests DesignPackageTest --tests 'ReplaySessionTest.Ravnborg*'
+```
+
+[CI](../.github/workflows/ci.yml) also runs the release archive tests against the generated HUD Designer files.
+
 ## TitleManager Doctor
 
 Give developers and agents one repository-owned command backed by pinned tools. A thin skill should describe when to use it. CI and local use should run the same checks. Keep policy and executable logic in the repository so the checks also work without an agent.
