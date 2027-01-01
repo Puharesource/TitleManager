@@ -404,6 +404,12 @@ kotlin {
     compilerOptions.optIn.add("dev.tarkan.titlemanager.ExperimentalTitleManagerApi")
 }
 
+// Only the installed plugin can register the API provider. External Kotlin callers cannot access internal declarations.
+val bukkitApi = project(":platforms:bukkit:api")
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    friendPaths.from(bukkitApi.layout.buildDirectory.dir("classes/kotlin/main"))
+}
+
 // Share the simulation release matrix without pulling simulated servers into the plugin.
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
     source(rootProject.file("testing/hud-simulation/src/main/kotlin/Releases.kt"))

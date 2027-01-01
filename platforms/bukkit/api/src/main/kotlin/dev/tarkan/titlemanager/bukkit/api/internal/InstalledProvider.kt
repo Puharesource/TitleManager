@@ -75,4 +75,4 @@ private class InstalledProvider(private val host: Plugin, val runtime: DisplayRu
 
 /** @suppress */
 @JvmSynthetic
-fun install(host: Plugin, runtime: DisplayRuntime): AutoCloseable = InstalledProvider(host, runtime).install()
+internal fun install(host: Plugin, runtime: DisplayRuntime): AutoCloseable = InstalledProvider(host, runtime).install()

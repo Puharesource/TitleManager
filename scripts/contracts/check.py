@@ -122,6 +122,16 @@ def check_consumer(gradle, work):
     ]
     subprocess.run([*bukkit, f"-Prepository={repository}", ":bukkit:runPackaged"], cwd=ROOT, check=True)
 
+    probe = consumer / "bukkit/src/main/kotlin/ForbiddenRegistration.kt"
+    shutil.copy(HERE / probe.name, probe)
+    reject(
+        [*bukkit, f"-Prepository={repository}", ":bukkit:compileKotlin"],
+        "ForbiddenRegistration.kt",
+        "install",
+        "internal",
+    )
+    probe.unlink()
+
     embedded = work / "embedded"
     shutil.copytree(
         HERE / "embedded", embedded,
