@@ -72,10 +72,10 @@ class SpigotTest(unittest.TestCase):
                 + "gradle.properties": b"titleManagerSupportedMinecraftVersions=1.8-1.20.4\n",
                 base + "apps/bukkit-plugin/build.gradle.kts": b"jvmToolchain(21)",
                 base + str(listings.GUIDE): (
-                    "## Minecraft compatibility\nTarget Minecraft 1.8 through 1.20.4 on Java 21 or later.\n\n"
-                    "| Server versions | Support |\n| --- | --- |\n"
-                    "| 1.8 | Partial |\n| 1.20.4 | Full |\n"
-                ).encode(),
+                    b"## Minecraft compatibility\nTarget Minecraft 1.8 through 1.20.4 on Java 21 or later.\n\n"
+                    b"| Server versions | Support |\n| --- | --- |\n"
+                    b"| 1.8 | Partial |\n| 1.20.4 | Full |\n"
+                ),
                 base + "LICENSE.md": b"Apache License Version 2.0, January 2004",
             }
         )
