@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import { unzipSync } from "fflate"
+import { browserDeclarations } from "./browser-declarations"
 
 process.chdir(import.meta.dir)
 const version = readFileSync("../gradle.properties", "utf8").match(
@@ -10,6 +11,14 @@ assert(version)
 function check(path: string, expected: Uint8Array) {
   const actual = readFileSync("vendor/" + path)
   if (actual.equals(expected)) return
+  if (path.endsWith(".d.mts")) {
+    assert.deepEqual(
+      browserDeclarations(actual.toString("utf8")),
+      browserDeclarations(new TextDecoder().decode(expected)),
+      "Stale Kotlin browser declarations: vendor/" + path,
+    )
+    return
+  }
 
   // Show the first difference even for minified modules, without dumping the entire bundle.
   let offset = 0

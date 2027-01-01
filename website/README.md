@@ -119,7 +119,7 @@ The roster pairs all nine default Minecraft characters with their skins and incl
 
 ## Compare simulated HUD frames
 
-The Docs workflow checks the versioned Kotlin/JS HUD, core declarations and Sidebar package against the current build. Use **Bun 1.5.0** for both verification and [refreshes](#versioned-inputs), since the minifier affects the bundle bytes. With Java 25 and Node 26, run these commands from the root of a clean checkout.
+The Docs workflow checks the versioned Kotlin/JS HUD, core declarations and Sidebar package against the current build. Kotlin/JS can emit independent TypeScript exports in different orders, so the check compares declarations by name and preserves overload order. It compares all other files byte for byte. Use **Bun 1.5.0** for both verification and [refreshes](#versioned-inputs), since the minifier affects the bundle bytes. With Java 25 and Node 26, run these commands from the root of a clean checkout.
 
 ```sh
 (cd website && bun install --frozen-lockfile && bunx playwright install chromium)
