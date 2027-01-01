@@ -21,6 +21,26 @@ class LegacyImportTest {
     private val resources = ConfigurationResourceProvider { javaClass.classLoader.getResourceAsStream(it) }
 
     @Test
+    fun `ignored nested legacy settings warn by path without disclosing their values`(@TempDir folder: Path) {
+        val original = """
+            bandwidth: {prevent-duplicate-packets: false, player-list-ms-per-tick: 100}
+            scoreboard: {custom: PRIVATE, lines: [Hi]}
+            announcer: {announcements: {news: {titles: [World], timings: {typo: PRIVATE}}}}
+        """.trimIndent()
+        folder.resolve("config.yml").writeText(original)
+        val offline = validateOffline(folder)
+        val config = ConfigurationManager(resources, folder)
+        for (warnings in listOf(offline.warnings, config.warnings)) {
+            for (key in listOf("bandwidth.prevent-duplicate-packets", "scoreboard.custom", "announcer.announcements.news.timings.typo")) {
+                assertTrue(warnings.any { key in it }, key)
+            }
+            assertFalse(warnings.any { "PRIVATE" in it || "player-list-ms-per-tick" in it })
+        }
+        assertFalse("prevent-duplicate-packets" in folder.resolve("config.yml").readText())
+        assertEquals(original, folder.resolve("config.yml.legacy-backup").readText())
+    }
+
+    @Test
     fun `the released 2_3_6 config becomes a versioned legacy text installation exactly once`(@TempDir folder: Path) {
         // git show 2.3.6:src/main/resources/config.yml
         val original = checkNotNull(javaClass.getResource("/config-2.3.6.yml")).readText()

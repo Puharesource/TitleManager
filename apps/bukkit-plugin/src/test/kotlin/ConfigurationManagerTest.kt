@@ -735,7 +735,7 @@ class ConfigurationManagerTest {
             assertTrue(tempDirectory.resolve("config.yml.legacy-backup").exists())
             assertTrue(configurationManager.announcerConfiguration.enabled)
             val schedule = configurationManager.announcements.schedules.getValue("legacy")
-            assertEquals("5000ms", schedule.interval.configString())
+            assertEquals("100t", schedule.interval.configString())
             assertEquals("legacy-1", schedule.messages.single().id)
             val message = configurationManager.announcements.messages.getValue("legacy-1").message
             assertEquals("1t", message.timings.fadeIn.configString())

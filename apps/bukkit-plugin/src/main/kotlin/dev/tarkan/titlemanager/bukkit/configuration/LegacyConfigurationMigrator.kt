@@ -68,8 +68,22 @@ internal class LegacyConfigurationMigrator(
             warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x hook 'hooks.$hook' was skipped. The original remains in the backup."
         }
         if ("messages" in legacyRoot) reportCommandMessages(legacyRoot["messages"], warnings)
-        for (key in legacyRoot.keys - knownSettings) {
-            warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x setting '$key' was skipped. The original remains in the backup."
+        fun inspect(path: String, data: Map<String, Any?>, keys: Set<String>) {
+            for (key in data.keys - keys) {
+                val name = if (path.isEmpty()) key else "$path.$key"
+                warnings += "$LEGACY_CONFIGURATION_FILE_NAME: Unsupported 2.x setting '$name' was skipped. The original remains in the backup."
+            }
+        }
+        inspect("", legacyRoot, knownSettings)
+        for ((path, keys) in knownSections) {
+            val value = path.split('.').fold(legacyRoot) { parent, key -> parent[key].asStringMap() }
+            inspect(path, value, keys)
+        }
+        for ((name, value) in legacyRoot["announcer"].asStringMap()["announcements"].asStringMap()) {
+            val path = "announcer.announcements.$name"
+            val entry = value.asStringMap()
+            inspect(path, entry, setOf("interval", "titles", "actionbar", "timings"))
+            inspect("$path.timings", entry["timings"].asStringMap(), phases)
         }
         return warnings
     }
@@ -352,34 +366,12 @@ internal class LegacyConfigurationMigrator(
             val count = maxOf(titles.size, bars.size)
             if (count == 0) continue
             schedules.appendLine("  ${quoted(name)}:")
-            schedules.appendLine("    interval: ${announcement.int("interval", 60)}s")
+            // Automatic migration preserves the old Bukkit scheduler's twenty ticks per second.
+            schedules.appendLine("    interval: ${announcement.int("interval", 60) * 20L}t")
             schedules.appendLine("    messages:")
             // 2.3.6 advances one shared index, even for empty or unmatched slots.
             for (index in 0 until count) {
-                val parts = titles.getOrNull(index)?.replace("\\n", "\n")?.split('\n', limit = 2)
-                val title = parts?.first()
-                val subtitle = parts?.getOrNull(1)
-                val bar = bars.getOrNull(index)
-                // Only rotation entries allow empty content. Keep those slots inline.
-                val inline = (title.isNullOrBlank() && subtitle.isNullOrBlank() && bar.isNullOrBlank()) || bar?.isBlank() == true
-                val output = if (inline) schedules else messages
-                val indent = if (inline) "        " else "    "
-                if (inline) {
-                    schedules.appendLine("      - title: ${quoted(title.orEmpty())}")
-                } else {
-                    val id = quoted("$name-${index + 1}")
-                    schedules.appendLine("      - $id")
-                    messages.appendLine("  $id:")
-                    if (!title.isNullOrEmpty()) messages.appendLine("    title: ${quoted(title)}")
-                }
-                if (!subtitle.isNullOrEmpty()) output.appendLine("${indent}subtitle: ${quoted(subtitle)}")
-                if (bar != null) output.appendLine("${indent}actionbar: ${quoted(bar)}")
-                if (!title.isNullOrEmpty() || !subtitle.isNullOrEmpty()) {
-                    output.appendLine("${indent}timings:")
-                    output.appendLine("$indent  fadeIn: ${timings.intAny(listOf("fade-in", "fadeIn"), 20)}t")
-                    output.appendLine("$indent  stay: ${timings.int("stay", 40)}t")
-                    output.appendLine("$indent  fadeOut: ${timings.intAny(listOf("fade-out", "fadeOut"), 20)}t")
-                }
+                writeSlot(name, index, titles.getOrNull(index), bars.getOrNull(index), timings, messages, schedules)
             }
         }
         return buildString {
@@ -389,6 +381,40 @@ internal class LegacyConfigurationMigrator(
             append(messages)
             appendLine("schedules:${if (schedules.isEmpty()) " {}" else ""}")
             append(schedules)
+        }
+    }
+
+    private fun writeSlot(
+        name: String,
+        index: Int,
+        lines: String?,
+        bar: String?,
+        timings: Map<String, Any?>,
+        messages: StringBuilder,
+        schedules: StringBuilder,
+    ) {
+        val parts = lines?.replace("\\n", "\n")?.split('\n', limit = 2)
+        val title = parts?.first()
+        val subtitle = parts?.getOrNull(1)
+        // Only rotation entries allow empty content. Keep those slots inline.
+        val inline = (title.isNullOrBlank() && subtitle.isNullOrBlank() && bar.isNullOrBlank()) || bar?.isBlank() == true
+        val output = if (inline) schedules else messages
+        val indent = if (inline) "        " else "    "
+        if (inline) {
+            schedules.appendLine("      - title: ${quoted(title.orEmpty())}")
+        } else {
+            val id = quoted("$name-${index + 1}")
+            schedules.appendLine("      - $id")
+            messages.appendLine("  $id:")
+            if (!title.isNullOrEmpty()) messages.appendLine("    title: ${quoted(title)}")
+        }
+        if (!subtitle.isNullOrEmpty()) output.appendLine("${indent}subtitle: ${quoted(subtitle)}")
+        if (bar != null) output.appendLine("${indent}actionbar: ${quoted(bar)}")
+        if (!title.isNullOrEmpty() || !subtitle.isNullOrEmpty()) {
+            output.appendLine("${indent}timings:")
+            output.appendLine("$indent  fadeIn: ${timings.intAny(listOf("fade-in", "fadeIn"), 20)}t")
+            output.appendLine("$indent  stay: ${timings.int("stay", 40)}t")
+            output.appendLine("$indent  fadeOut: ${timings.intAny(listOf("fade-out", "fadeOut"), 20)}t")
         }
     }
 
@@ -532,6 +558,25 @@ internal class LegacyConfigurationMigrator(
     private companion object {
         const val LEGACY_CONFIGURATION_FILE_NAME = ConfigurationFiles.LEGACY_CONFIGURATION_FILE_NAME
         const val MAX_SCOREBOARD_LINES = ConfigurationFiles.MAX_LEGACY_SCOREBOARD_LINES
+        val phases = setOf("fade-in", "fadeIn", "stay", "fade-out", "fadeOut")
+        val knownSections = buildMap {
+            put("bandwidth", setOf("player-list-ms-per-tick", "scoreboard-ms-per-tick"))
+            put("scoreboard", setOf("enabled", "title", "lines", "disabled-worlds"))
+            put("updater", setOf("check-automatically"))
+            put("placeholders", setOf("locale", "number-format", "date-format"))
+            put("date-format", setOf("format"))
+            put("announcer", setOf("enabled", "announcements"))
+            for (key in listOf("number-format", "placeholders.number-format")) put(key, setOf("enabled", "format"))
+            for (key in listOf("player-list", "tabmenu")) put(key, setOf("enabled", "header", "footer"))
+            for (key in listOf("welcome-title", "welcome_message")) {
+                put(key, phases + setOf("enabled", "title", "subtitle", "delay", "first-join"))
+                put("$key.first-join", setOf("title", "subtitle"))
+            }
+            for (key in listOf("welcome-actionbar", "actionbar-welcome")) {
+                put(key, setOf("enabled", "title", "message", "delay", "first-join"))
+                put("$key.first-join", setOf("message"))
+            }
+        }
         val knownSettings = setOf(
             "config-version", "debug", "using-config", "usingConfig", "using-bungeecord", "legacy-client-support",
             "check-for-updates", "updater", "locale", "placeholders", "number-format", "date-format", "bandwidth",
