@@ -1411,12 +1411,13 @@ class TitleManagerPluginLifecycleTest : TitleManagerPluginMockBukkitTestSupport(
             server.pluginManager.enablePlugin(plugin)
             val player = CapturingPlayerMock(server, "Alice")
             server.addPlayer(player)
-            val bungeeCordService = plugin.runtime.network.value
 
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("GetServers", "hub, lobby"))
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("GetServer", "lobby"))
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("PlayerCount", "hub", 3))
-            bungeeCordService.onPluginMessageReceived("BungeeCord", player, pluginMessage("PlayerCount", "lobby", 2))
+            @Suppress("DEPRECATION")
+            fun reply(vararg values: Any) = server.messenger.dispatchIncomingMessage(player, "bungeecord:main", pluginMessage(*values))
+            reply("GetServers", "hub, lobby")
+            reply("GetServer", "lobby")
+            reply("PlayerCount", "hub", 3)
+            reply("PlayerCount", "lobby", 2)
             plugin.runtime.contexts.getContext(player).setConfigPlayerList()
 
             assertTrue(plugin.isEnabled)

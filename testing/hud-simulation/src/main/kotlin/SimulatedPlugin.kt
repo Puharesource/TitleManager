@@ -21,7 +21,6 @@ open class SimulatedPlugin : TitleManagerPlugin() {
         observeWork()
         super.onEnable()
         configurationFailure?.let { throw it }
-        simulation.integrations.sendLobbyCount()
         if (inputs != null) dataFolder.copyInputsTo(inputs)
     }
 

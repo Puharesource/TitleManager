@@ -44,3 +44,28 @@ test("breakdowns rank the reporting groups without manufacturing missing counts"
   ).toThrow()
   expect(() => readGroups([])).toThrow()
 })
+
+test("Java compatibility counts each server once at its major version", () => {
+  expect(
+    readGroups({
+      seriesData: [
+        { name: "Java 17", y: 1, drilldown: "Java 17" },
+        { name: "Java 21", y: 3, drilldown: "Java 21" },
+      ],
+      drilldownData: [
+        { id: "Java 17", name: "Java 17", data: [["17.0.2", 1]] },
+        {
+          id: "Java 21",
+          name: "Java 21",
+          data: [
+            ["21.0.3", 2],
+            ["21.0.4", 1],
+          ],
+        },
+      ],
+    }),
+  ).toEqual([
+    { name: "Java 21", count: 3 },
+    { name: "Java 17", count: 1 },
+  ])
+})

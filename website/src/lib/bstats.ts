@@ -4,18 +4,50 @@ export const halfHour = 30 * 60 * 1000
 export type Metric = "servers" | "players"
 export type Sample = { time: number; count: number }
 export type Group = { name: string; count: number }
+
+const enabled = new Map([
+  ["true", "Enabled"],
+  ["false", "Disabled"],
+])
+const configured = new Map([
+  ["true", "Configured"],
+  ["false", "Not configured"],
+])
+const present = new Map([
+  ["true", "Present"],
+  ["false", "Absent"],
+])
+const formats = new Map([
+  ["legacy", "Legacy"],
+  ["minimessage", "MiniMessage"],
+  ["mixed", "Mixed"],
+])
+
 export const breakdowns = {
-  minecraftVersion: "Minecraft version",
-  serverSoftware: "Server software",
-  pluginVersion: "TitleManager version",
-  location: "Server location",
-  servers_using_player_list: "Player list usage",
-  servers_using_scoreboard: "Sidebar usage",
-  servers_using_announcer: "Announcer usage",
-  servers_using_bungeecord_features: "BungeeCord feature usage",
-}
+  minecraftVersion: ["Minecraft version"],
+  javaVersion: ["Java version"],
+  serverSoftware: ["Server software"],
+  pluginVersion: ["TitleManager version"],
+  location: ["Server location"],
+  servers_using_config: ["Automatic displays", enabled],
+  servers_using_player_list: ["Player list", enabled],
+  servers_using_scoreboard: ["Sidebar", enabled],
+  servers_using_announcer: ["Announcements", enabled],
+  servers_using_bungeecord_features: ["BungeeCord", enabled],
+  servers_using_welcomes: ["Welcomes", enabled],
+  servers_using_background_actionbar: ["Background Actionbar", enabled],
+  servers_using_boss_bars: ["Boss bars", enabled],
+  servers_using_countdowns: ["Countdowns", configured],
+  servers_using_placeholderapi: ["PlaceholderAPI requests", configured],
+  servers_using_vault: ["Vault placeholders", configured],
+  servers_using_legacy_config: ["Legacy configuration", present],
+  servers_using_custom_animations: ["Custom animations", configured],
+  text_format: ["Text format", formats],
+} satisfies Record<string, [label: string, names?: Map<string, string>]>
 
 export const formatCount = (value: number) => value.toLocaleString("en-US")
+
+export class NoReports extends Error {}
 
 async function chart(name: string, query = ""): Promise<unknown> {
   const response = await fetch(api + name + "/data" + query, {
@@ -23,6 +55,7 @@ async function chart(name: string, query = ""): Promise<unknown> {
     referrerPolicy: "no-referrer",
     signal: AbortSignal.timeout(8000),
   })
+  if (response.status === 404) throw new NoReports()
   if (!response.ok) throw Error("bStats unavailable")
   return response.json()
 }
@@ -48,6 +81,7 @@ export async function historyFor(metric: Metric, limit: number) {
 }
 
 export function readGroups(data: unknown): Group[] {
+  if (data && typeof data === "object" && "seriesData" in data) data = data.seriesData
   if (!Array.isArray(data)) throw Error("Expected a bStats breakdown")
   const groups: Group[] = []
   for (const row of data) {
@@ -55,15 +89,13 @@ export function readGroups(data: unknown): Group[] {
       throw Error("Incomplete bStats breakdown")
     if (row.y) groups.push({ name: row.name, count: row.y })
   }
-  if (!groups.length) throw Error("No reporting servers")
+  if (!groups.length) throw new NoReports()
   return groups.sort((a, b) => b.count - a.count)
 }
 
 export async function groupsFor(name: keyof typeof breakdowns) {
   const groups = readGroups(await chart(name))
-  if (!name.startsWith("servers_using_")) return groups
-  return groups.map((group) => ({
-    ...group,
-    name: group.name === "true" ? "In use" : group.name === "false" ? "Not in use" : group.name,
-  }))
+  const [, names] = breakdowns[name]
+  if (!names) return groups
+  return groups.map((group) => ({ ...group, name: names.get(group.name) ?? group.name }))
 }
