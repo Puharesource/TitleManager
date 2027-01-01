@@ -170,15 +170,7 @@ class RuntimeConfigurationValidator(
     ): List<Diagnostic> = buildList {
         if (values.isEmpty()) return@buildList
         val variables = variablePlaceholders(configurationManager)
-        val labels = buildMap {
-            for (field in configurationManager.loadedSidebar?.text.orEmpty()) put(field.location, field.setting)
-            for (field in configurationManager.playerListConfiguration.design.activeFields) put(field.location, "player-list ${field.location.path}")
-            val bars = configurationManager.actionbarConfiguration.design
-            if (!bars.main.enabled) {
-                val worlds = bars.worlds.filterValues { it.enabled && it.text == bars.main.text }
-                if (worlds.isNotEmpty()) put(bars.main.text.location, "text inherited by ${worlds.keys.joinToString()}")
-            }
-        }
+        val labels = labels(configurationManager)
         for (value in values) {
             val file = value.location.name
             val label = labels[value.location] ?: value.location.path
@@ -196,6 +188,16 @@ class RuntimeConfigurationValidator(
                 }
             }
             for (name in usage.names) usage.checkProvider(name)
+        }
+    }
+
+    private fun labels(configurationManager: ConfigurationManager) = buildMap {
+        for (field in configurationManager.loadedSidebar?.text.orEmpty()) put(field.location, field.setting)
+        for (field in configurationManager.playerListConfiguration.design.activeFields) put(field.location, "player-list ${field.location.path}")
+        val bars = configurationManager.actionbarConfiguration.design
+        if (!bars.main.enabled) {
+            val worlds = bars.worlds.filterValues { it.enabled && it.text == bars.main.text }
+            if (worlds.isNotEmpty()) put(bars.main.text.location, "text inherited by ${worlds.keys.joinToString()}")
         }
     }
 

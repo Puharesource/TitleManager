@@ -18,12 +18,7 @@ internal fun convertPlaceholders(sources: Map<String, String>, placeholderFile: 
             val root = parseMapping(source)
             var changed = name == placeholderFile && root.convertIntervals()
             root.editFields { path, key, value ->
-                val authored = when (name) {
-                    placeholderFile -> path.startsWith("aliases.")
-                    ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME -> key in setOf("sprite", "head", "fallback")
-                    else -> key in displayFields || key == "value"
-                }
-                if (!authored) return@editFields value
+                if (!authoredField(name, placeholderFile, path, key)) return@editFields value
                 requests(value).also { if (it != value) changed = true }
             }
             if (changed) put(name, root.renderYaml())
@@ -32,6 +27,13 @@ internal fun convertPlaceholders(sources: Map<String, String>, placeholderFile: 
         }
     }
 }
+
+private fun authoredField(name: String, placeholderFile: String, path: String, key: String) =
+    when (name) {
+        placeholderFile -> path.startsWith("aliases.")
+        ConfigurationFiles.ICONS_CONFIGURATION_FILE_NAME -> key in setOf("sprite", "head", "fallback")
+        else -> key in displayFields || key == "value"
+    }
 
 private fun MappingNode.convertIntervals(): Boolean {
     var changed = false

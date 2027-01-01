@@ -24,14 +24,7 @@ internal fun playerAnimationParser(
     placeholders: PlaceholderConfiguration,
     persistent: Boolean = false,
 ) = AnimationParser(animations) { node, timing ->
-    val pipeline = try {
-        variables.compilePipeline(node, placeholders, recoverInvalidSteps = true)
-    } catch (_: IllegalArgumentException) {
-        // Commands may bypass configuration validation. Recover just this one expression.
-        val variable = variables[node.id.substringBefore('|')] ?: return@AnimationParser null
-        val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
-        PlaceholderPipeline(variable, data, emptyList(), invalid = true)
-    } ?: return@AnimationParser null
+    val pipeline = variables.commandPipeline(node, placeholders) ?: return@AnimationParser null
     // A legacy alias with only raw requests can still use the field's own refresh policy.
     if (pipeline.direct && !persistent) {
         (pipeline.variable as? ComputedAlias)?.legacyTemplate?.let {
@@ -53,6 +46,17 @@ internal fun playerAnimationParser(
     VariablePlaceholderAnimation(pipeline.variable, timing, node.data, useSharedValue = pipeline.direct) { context ->
         if (!pipeline.external) context.plugin.hudObserver?.lookup()
         pipeline.resolve(context, TextFormat.LEGACY).legacyFrame()
+    }
+}
+
+private fun VariablePlaceholderRegistry<PlayerContext>.commandPipeline(node: Variable, placeholders: PlaceholderConfiguration): PlaceholderPipeline? {
+    return try {
+        compilePipeline(node, placeholders, recoverInvalidSteps = true)
+    } catch (_: IllegalArgumentException) {
+        // Commands may bypass configuration validation. Recover just this one expression.
+        val variable = this[node.id.substringBefore('|')] ?: return null
+        val data = node.data?.takeUnless { '|' in node.id }?.splitLiteral('|')?.first()
+        PlaceholderPipeline(variable, data, emptyList(), invalid = true)
     }
 }
 
@@ -93,25 +97,30 @@ internal class PlaceholderPipeline(
         HudFrame(value.asComponent(), value.available)
     }
 
+    private fun lookup(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean): PlaceholderValue {
+        var original = providerKey?.let(context::requestValue) ?: when (variable) {
+            is PlayerVariable -> variable.value(data, context)
+            is CountdownPlaceholder -> variable.value(context)
+            is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)
+            else -> PlaceholderValue(variable.processReplace(data, context))
+        }
+        if (format == TextFormat.LEGACY) {
+            // Both the alias source and the inline gradient body are authored text.
+            if ((original.configuredText || variable.id == "gradient") && '&' in original.display) {
+                original = original.copy(display = original.display.color())
+            }
+        } else if (original.configuredText) {
+            original = PlaceholderValue.authored(HudFrame(original.display).render(format, context))
+        }
+        return original
+    }
+
     fun resolve(context: PlayerContext, format: TextFormat, hasOuterDefault: Boolean = false): PlaceholderValue {
         if (invalid) context.plugin.hudFormatting.transformation(provider, "syntax")
         var original = emptyValue
         var step = "lookup"
         try {
-            original = providerKey?.let(context::requestValue) ?: when (variable) {
-                is PlayerVariable -> variable.value(data, context)
-                is CountdownPlaceholder -> variable.value(context)
-                is ComputedAlias -> variable.value(context, format, hasOuterDefault || fallback != null)
-                else -> PlaceholderValue(variable.processReplace(data, context))
-            }
-            if (format == TextFormat.LEGACY) {
-                // Both the alias source and the inline gradient body are authored text.
-                if ((original.configuredText || variable.id == "gradient") && '&' in original.display) {
-                    original = original.copy(display = original.display.color())
-                }
-            } else if (original.configuredText) {
-                original = PlaceholderValue.authored(HudFrame(original.display).render(format, context))
-            }
+            original = lookup(context, format, hasOuterDefault)
             if (operations.isEmpty() && externalRequest == null) return original
             // A transformation may produce arbitrary data. Never retain markup privileges.
             var value = if (original.configuredText) original.copy(configuredText = false) else original

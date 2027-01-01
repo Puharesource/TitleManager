@@ -1089,6 +1089,12 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
         null
     }
 
+    private fun providerFallback(token: String) = when (token) {
+        "%{balance}" -> "no-econ"
+        "%{group}" -> "no-perms"
+        else -> token
+    }
+
     private fun sampleProvider(token: String, provider: String = ExternalLookupCosts.providerName(token)) = playerSnapshot().external(token) {
         val start = System.nanoTime()
         var outcome = Outcome.SUCCESS
@@ -1112,12 +1118,7 @@ data class PlayerContext(val player: Player, val plugin: TitleManagerPlugin) :
             }
         } ?: run {
             outcome = Outcome.FAILED
-            val fallback = when (token) {
-                "%{balance}" -> "no-econ"
-                "%{group}" -> "no-perms"
-                else -> token
-            }
-            PlaceholderValue(fallback, available = false)
+            PlaceholderValue(providerFallback(token), available = false)
         }
         diagnostics.externalCosts.record(provider, System.nanoTime() - start, outcome)
         value

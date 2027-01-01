@@ -267,24 +267,26 @@ private class StagedConfiguration(
     fun finish(candidate: Path, apply: Boolean) {
         // Stages can touch the same file. Only install its final, validated contents.
         val changes = structural + text
-        if (apply) {
-            for ((name, value) in changes) {
-                if (name == welcomeFile && split != null) {
-                    writeWelcome(candidate, split, value)
-                } else {
-                    try {
-                        candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = Conversion.PLACEHOLDERS in conversions || name == boardFile || name == newsFile || name == welcomeFile)
-                    } catch (failure: Exception) {
-                        throw ConfigurationLoadException(name, failure)
-                    }
-                }
-            }
-        }
+        if (apply) install(candidate, changes)
         if (split != null) report.welcomeConversion = WelcomeConversion(changes.getValue(welcomeFile), apply)
         if (sidebar != null) report.sidebarConversion = sidebar.copy(proposed = changes.getValue(boardFile), applied = apply)
         if (Conversion.PLACEHOLDERS in conversions && changes.isNotEmpty()) report.placeholderConversion = TextConversion(changes, apply)
         if (Conversion.ANNOUNCEMENTS in conversions && newsFile in structural) report.announcementConversion = AnnouncementConversion(changes.getValue(newsFile), apply, newsFile)
         if (text.isNotEmpty()) report.textConversion = TextConversion(text, apply)
+    }
+
+    private fun install(candidate: Path, changes: Map<String, String>) {
+        for ((name, value) in changes) {
+            if (name == welcomeFile && split != null) {
+                writeWelcome(candidate, split, value)
+            } else {
+                try {
+                    candidate.resolve(name).replaceValidated(originals.getValue(name), value, backup = Conversion.PLACEHOLDERS in conversions || name == boardFile || name == newsFile || name == welcomeFile)
+                } catch (failure: Exception) {
+                    throw ConfigurationLoadException(name, failure)
+                }
+            }
+        }
     }
 }
 

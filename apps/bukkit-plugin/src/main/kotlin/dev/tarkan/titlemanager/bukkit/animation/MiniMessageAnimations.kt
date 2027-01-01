@@ -28,6 +28,7 @@ import dev.tarkan.titlemanager.bukkit.context.PlayerContext
 import dev.tarkan.titlemanager.bukkit.extensions.color
 import dev.tarkan.titlemanager.bukkit.integration.ExternalRefresh
 import dev.tarkan.titlemanager.bukkit.integration.restoreInsertions
+import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderPipeline
 import dev.tarkan.titlemanager.bukkit.plugin.PlaceholderValue
 import dev.tarkan.titlemanager.bukkit.plugin.compilePipeline
 import dev.tarkan.titlemanager.bukkit.text.compose
@@ -108,65 +109,11 @@ internal class MiniMessageAnimations(
         nodes: List<Expression> = line.parse(),
         persistent: Boolean = false,
     ): TimelineAnimation<PlayerContext, HudFrame> {
-        fun literal(text: String): TimelineAnimation<PlayerContext, HudFrame> {
-            // A named icon can be the only source of live values on an otherwise static line.
-            val live = hasLiveIcon(text)
-            val frame = StaticAnimation<PlayerContext, HudFrame>(TimedItem(line.timing, HudFrame(text, live)))
-            if (!live && !(persistent && ExternalRefresh.token.containsMatchIn(text))) return frame
-            return object : TimelineAnimation<PlayerContext, HudFrame> by frame {
-                override val refreshWhileVisible = true
-            }
-        }
         val parts: List<TimelineAnimation<PlayerContext, HudFrame>> = nodes.map { node ->
             when (node) {
-                is Literal -> literal(node.text)
+                is Literal -> literal(node.text, line.timing, persistent)
 
-                is Variable -> {
-                    val pipeline = variables.compilePipeline(node, placeholders, recoverInvalidSteps = !requireAvailable)
-                    if (pipeline == null) {
-                        if (!requireAvailable) {
-                            val unknown = HudFrame(Component.text("Unknown-Variable-Placeholder"), available = false)
-                            return@map StaticAnimation(TimedItem(line.timing, unknown))
-                        }
-                        return@map literal("").mapFrames { error("Unknown placeholder '${node.id}'") }
-                    }
-                    if (persistent && pipeline.direct && node.data == null &&
-                        (pipeline.variable.id == "balance" || pipeline.variable.id == "group")
-                    ) {
-                        return@map literal("%{${pipeline.variable.id}}")
-                    }
-                    fun resolve(context: PlayerContext): HudFrame {
-                        if (persistent && !requireAvailable && pipeline.direct) {
-                            context.currentInput(pipeline.variable.id, node.data)?.let {
-                                return pipeline.frame(PlaceholderValue(it))
-                            }
-                        }
-                        if (!pipeline.external) context.plugin.hudObserver?.lookup()
-                        val value = pipeline.resolve(context, format, hasOuterDefault = requireAvailable)
-                        if (requireAvailable) require(value.available)
-                        return pipeline.frame(value)
-                    }
-                    object : VariableAnimation<PlayerContext, HudFrame>(pipeline.variable, line.timing, ::resolve) {
-                        override val refreshWhileVisible = super.refreshWhileVisible || (persistent && pipeline.external)
-
-                        override fun flowWithTimings(context: PlayerContext, isInfinite: Boolean) = flow {
-                            val inputs = if (isInfinite) currentCoroutineContext()[VariableUpdates] else null
-                            if (inputs != null && !pipeline.variable.usesContext) {
-                                emit(TimedItem(Timing.never, resolve(context)))
-                                awaitCancellation()
-                            }
-                            val bound = if (pipeline.direct) inputs?.updates(pipeline.variable.id, node.data) else null
-                            if (bound == null) {
-                                emitAll(super.flowWithTimings(context, isInfinite))
-                            } else {
-                                bound.collect {
-                                    val value = PlaceholderValue(it.restoreInsertions())
-                                    emit(TimedItem(Timing.never, pipeline.frame(value)))
-                                }
-                            }
-                        }
-                    }
-                }
+                is Variable -> variable(node, format, line.timing, requireAvailable, persistent)
 
                 is AnimationCall -> {
                     val source = sources[node.id.lowercase()]
@@ -176,7 +123,7 @@ internal class MiniMessageAnimations(
                     } else {
                         characterAnimation(node, format, requireAvailable, persistent, line.timing) ?: animations[node.id]?.compile(node.data)?.mapFrames {
                             if (node.id.equals("cycle", true)) HudFrame(it) else HudFrame(format.parseComponent(it, namedStyles))
-                        } ?: literal("Unknown-Animation-Placeholder")
+                        } ?: literal("Unknown-Animation-Placeholder", line.timing, persistent)
                     }
                 }
 
@@ -184,6 +131,80 @@ internal class MiniMessageAnimations(
             }
         }
         return ParallelAnimation(parts, HudFrame::plus)
+    }
+
+    private fun literal(text: String, timing: Timing, persistent: Boolean): TimelineAnimation<PlayerContext, HudFrame> {
+        // A named icon can be the only source of live values on an otherwise static line.
+        val live = hasLiveIcon(text)
+        val frame = StaticAnimation<PlayerContext, HudFrame>(TimedItem(timing, HudFrame(text, live)))
+        if (!live && !(persistent && ExternalRefresh.token.containsMatchIn(text))) return frame
+        return object : TimelineAnimation<PlayerContext, HudFrame> by frame {
+            override val refreshWhileVisible = true
+        }
+    }
+
+    private fun variable(
+        node: Variable,
+        format: TextFormat,
+        timing: Timing,
+        requireAvailable: Boolean,
+        persistent: Boolean,
+    ): TimelineAnimation<PlayerContext, HudFrame> {
+        val pipeline = variables.compilePipeline(node, placeholders, recoverInvalidSteps = !requireAvailable)
+        if (pipeline == null) {
+            if (!requireAvailable) {
+                val unknown = HudFrame(Component.text("Unknown-Variable-Placeholder"), available = false)
+                return StaticAnimation(TimedItem(timing, unknown))
+            }
+            return literal("", timing, persistent).mapFrames { error("Unknown placeholder '${node.id}'") }
+        }
+        if (persistent && pipeline.direct && node.data == null &&
+            (pipeline.variable.id == "balance" || pipeline.variable.id == "group")
+        ) {
+            return literal("%{${pipeline.variable.id}}", timing, persistent)
+        }
+        return variableAnimation(pipeline, node, format, timing, requireAvailable, persistent)
+    }
+
+    private fun variableAnimation(
+        pipeline: PlaceholderPipeline,
+        node: Variable,
+        format: TextFormat,
+        timing: Timing,
+        requireAvailable: Boolean,
+        persistent: Boolean,
+    ): TimelineAnimation<PlayerContext, HudFrame> {
+        fun resolve(context: PlayerContext): HudFrame {
+            if (persistent && !requireAvailable && pipeline.direct) {
+                context.currentInput(pipeline.variable.id, node.data)?.let {
+                    return pipeline.frame(PlaceholderValue(it))
+                }
+            }
+            if (!pipeline.external) context.plugin.hudObserver?.lookup()
+            val value = pipeline.resolve(context, format, hasOuterDefault = requireAvailable)
+            if (requireAvailable) require(value.available)
+            return pipeline.frame(value)
+        }
+        return object : VariableAnimation<PlayerContext, HudFrame>(pipeline.variable, timing, ::resolve) {
+            override val refreshWhileVisible = super.refreshWhileVisible || (persistent && pipeline.external)
+
+            override fun flowWithTimings(context: PlayerContext, isInfinite: Boolean) = flow {
+                val inputs = if (isInfinite) currentCoroutineContext()[VariableUpdates] else null
+                if (inputs != null && !pipeline.variable.usesContext) {
+                    emit(TimedItem(Timing.never, resolve(context)))
+                    awaitCancellation()
+                }
+                val bound = if (pipeline.direct) inputs?.updates(pipeline.variable.id, node.data) else null
+                if (bound == null) {
+                    emitAll(super.flowWithTimings(context, isInfinite))
+                } else {
+                    bound.collect {
+                        val value = PlaceholderValue(it.restoreInsertions())
+                        emit(TimedItem(Timing.never, pipeline.frame(value)))
+                    }
+                }
+            }
+        }
     }
 
     private fun characterAnimation(

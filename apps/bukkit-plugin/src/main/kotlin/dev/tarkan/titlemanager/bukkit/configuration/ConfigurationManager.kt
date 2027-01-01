@@ -381,6 +381,21 @@ class ConfigurationManager private constructor(
         return SourceValue.Mapping(root.location, root.entries - "extensions")
     }
 
+    private fun stageDefault(path: String, file: Path, legacy: Boolean) {
+        if (path !in staged && path !in inputs.supplied && (!file.exists() || file.isEmptyConfiguration())) {
+            val original = if (file.exists()) file.readText() else ""
+            val source = resourceProvider.readDefaultConfiguration(path, legacy)
+            val text = when {
+                !legacy -> defaults.adapt(path, source)
+                path == SCOREBOARD_CONFIGURATION_FILE_NAME && gradientsConfiguration.findGradient("sunset") == null ->
+                    source.replace("\${cycle:sunset}", "&7")
+                else -> source
+            }
+            staged[path] = if (original.isEmpty()) text else "$original\n$text"
+        }
+
+    }
+
     private inline fun <T> readConfiguration(path: String, legacy: Boolean, decode: (Document) -> T): T {
         try {
             ensureDataFolderExists()
@@ -393,18 +408,7 @@ class ConfigurationManager private constructor(
                 return decode(absentDocument(path))
             }
 
-            if (path !in staged && path !in inputs.supplied && (!configurationFile.exists() || configurationFile.isEmptyConfiguration())) {
-                val original = if (configurationFile.exists()) configurationFile.readText() else ""
-                val source = resourceProvider.readDefaultConfiguration(path, legacy)
-                val text = when {
-                    !legacy -> defaults.adapt(path, source)
-                    path == SCOREBOARD_CONFIGURATION_FILE_NAME && gradientsConfiguration.findGradient("sunset") == null ->
-                        source.replace("\${cycle:sunset}", "&7")
-                    else -> source
-                }
-                staged[path] = if (original.isEmpty()) text else "$original\n$text"
-            }
-
+            stageDefault(path, configurationFile, legacy)
             return decode(document(configurationFile))
         } catch (exception: ConfigurationException) {
             throw exception

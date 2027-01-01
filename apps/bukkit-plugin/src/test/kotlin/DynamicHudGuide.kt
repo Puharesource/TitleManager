@@ -30,6 +30,68 @@ fun StringBuilder.dynamicHudGuide() {
     }
 }
 
+private val descriptions = mapOf(
+    "name" to "Player username",
+    "displayname" to "Formatted display name",
+    "strippeddisplayname" to "Plain display name",
+    "world" to "Current world name",
+    "world-time" to "World time in ticks",
+    "12h-world-time" to "World clock in the indicated format",
+    "24h-world-time" to "World clock in the indicated format",
+    "world-online" to "Players in this world",
+    "server-time" to "Server clock formatted by `formatting.dateFormat` in `config.yml`",
+    "server-label" to "Example alias from `placeholders.yml`. Change it to your server name.",
+    "max-players" to "Local capacity",
+    "online-players" to "Local count. With BungeeCord, append a server name as in `%{online:lobby}`. Without it this still counts local players.",
+    "safe-online" to "Local players visible to this player",
+    "bungeecord-online" to "Network count via BungeeCord",
+    "server" to "Local server name via BungeeCord",
+    "balance" to "Vault economy service, formatted by `placeholder.yml`",
+    "group" to "Vault permissions service with group support",
+    "papi" to "PlaceholderAPI value for this player. Check the expansion on the server. Use `%{papi:vault_eco_balance\\|compact\\|default:N/A}` for an optional decimal balance.",
+    "health" to "Current health in points, excluding absorption. Displays up to two decimal places.",
+    "max-health" to "Effective maximum points, including modifiers. Client health scaling leaves this unchanged.",
+    "health-percentage" to "Current points as a percentage of maximum, from 0 to 100. Write `%{health-percentage}%` to include the sign.",
+    "hearts" to "Current points divided by two, including fractional hearts.",
+    "max-hearts" to "Effective maximum points divided by two.",
+    "absorption" to "Extra absorption points. Older servers use the player handle and report this in diagnostics.",
+    "level" to "Current experience level.",
+    "xp" to "Points earned in the current level. At level 30 with 25% progress this is 28.",
+    "xp-required" to "Full cost of advancing one level, such as 112 at level 30.",
+    "xp-remaining" to "Points still needed for the next level. At level 30 with 25% progress this is 84.",
+    "xp-percentage" to "Level progress from 0 to 100. Write `%{xp-percentage}%` to include the sign.",
+    "total-xp" to "Server's accumulated XP counter. A direct level change can leave this unchanged.",
+    "food" to "Current food points.",
+    "food-percentage" to "Percentage of a full 20-point food bar. At 16 points this is 80.",
+    "saturation" to "Current saturation.",
+    "exhaustion" to "Current exhaustion.",
+    "air" to "Remaining air in ticks, with a minimum of zero.",
+    "max-air" to "Player's maximum air in ticks, including changes made by plugins.",
+    "air-percentage" to "Remaining air as a percentage of maximum air, from 0 to 100. A zero or negative maximum gives 0.",
+    "air-seconds" to "Remaining air in nominal seconds (20 ticks per second). At 240 ticks this is 12.",
+    "gamemode" to "Current game mode, such as Survival. Use `%{gamemode:upper}` for SURVIVAL. The `lower` and `title` shorthands also work.",
+    "uuid" to "Player UUID with hyphens.",
+    "locale" to "Current client locale, such as en_us. Older servers use the legacy Spigot API and report this in diagnostics.",
+    "is-flying" to "`true` while flying. Permission to fly alone gives `false`.",
+    "is-sneaking" to "Whether the player is sneaking, as `true` or `false`.",
+    "is-sprinting" to "Whether the player is sprinting, as `true` or `false`.",
+    "is-swimming" to "Swimming state, as `true` or `false`. Standing in water gives `false`. Servers without a swimming API report `unavailable`.",
+    "is-op" to "Whether the player is a server operator, as `true` or `false`.",
+    "x" to "Block position rounded down. At -0.2 this shows -1. Use `%{x:1}` for -0.2. Calculations use the precise position.",
+    "y" to "Block position rounded down. At -0.2 this shows -1. Use `%{y:1}` for -0.2. Calculations use the precise position.",
+    "z" to "Block position rounded down. At -0.2 this shows -1. Use `%{z:1}` for -0.2. Calculations use the precise position.",
+    "coordinates" to "X, Y and Z block positions rounded down, such as -1, 64, -3.",
+    "yaw" to "Horizontal rotation in degrees. South is 0 and West is 90.",
+    "pitch" to "Vertical rotation in degrees. Positive values point down.",
+    "direction" to "Nearest of eight compass directions, such as Southwest.",
+    "biome" to "Biome at the player's feet, such as Dark Forest. Servers with one biome per column ignore height and report this in diagnostics.",
+    "dimension" to "Overworld, Nether, The End or Custom. Use `%{world}` for the world's name.",
+    "ping" to "Player latency in milliseconds",
+    "tps" to "Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three.",
+    "color" to "Colour the following text with hex or OKLCH, e.g. `%{color:oklch(70% 0.2 150)}`",
+    "gradient" to "Blend hex or OKLCH stops in RGB by default. Add `oklch` or `oklch long` to choose the hue path.",
+)
+
 private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<PlayerContext>) {
     appendLine()
     appendLine("## Registered values")
@@ -53,65 +115,7 @@ private fun StringBuilder.variables(registry: VariablePlaceholderRegistry<Player
             "gradient" -> ":[#ffaa00,#ffff55]Ravenhold"
             else -> ""
         }
-        val value = when (id) {
-            "name" -> "Player username"
-            "displayname" -> "Formatted display name"
-            "strippeddisplayname" -> "Plain display name"
-            "world" -> "Current world name"
-            "world-time" -> "World time in ticks"
-            "12h-world-time", "24h-world-time" -> "World clock in the indicated format"
-            "world-online" -> "Players in this world"
-            "server-time" -> "Server clock formatted by `formatting.dateFormat` in `config.yml`"
-            "server-label" -> "Example alias from `placeholders.yml`. Change it to your server name."
-            "max-players" -> "Local capacity"
-            "online-players" -> "Local count. With BungeeCord, append a server name as in `%{online:lobby}`. Without it this still counts local players."
-            "safe-online" -> "Local players visible to this player"
-            "bungeecord-online" -> "Network count via BungeeCord"
-            "server" -> "Local server name via BungeeCord"
-            "balance" -> "Vault economy service, formatted by `placeholder.yml`"
-            "group" -> "Vault permissions service with group support"
-            "papi" -> "PlaceholderAPI value for this player. Check the expansion on the server. Use `%{papi:vault_eco_balance\\|compact\\|default:N/A}` for an optional decimal balance."
-            "health" -> "Current health in points, excluding absorption. Displays up to two decimal places."
-            "max-health" -> "Effective maximum points, including modifiers. Client health scaling leaves this unchanged."
-            "health-percentage" -> "Current points as a percentage of maximum, from 0 to 100. Write `%{health-percentage}%` to include the sign."
-            "hearts" -> "Current points divided by two, including fractional hearts."
-            "max-hearts" -> "Effective maximum points divided by two."
-            "absorption" -> "Extra absorption points. Older servers use the player handle and report this in diagnostics."
-            "level" -> "Current experience level."
-            "xp" -> "Points earned in the current level. At level 30 with 25% progress this is 28."
-            "xp-required" -> "Full cost of advancing one level, such as 112 at level 30."
-            "xp-remaining" -> "Points still needed for the next level. At level 30 with 25% progress this is 84."
-            "xp-percentage" -> "Level progress from 0 to 100. Write `%{xp-percentage}%` to include the sign."
-            "total-xp" -> "Server's accumulated XP counter. A direct level change can leave this unchanged."
-            "food" -> "Current food points."
-            "food-percentage" -> "Percentage of a full 20-point food bar. At 16 points this is 80."
-            "saturation" -> "Current saturation."
-            "exhaustion" -> "Current exhaustion."
-            "air" -> "Remaining air in ticks, with a minimum of zero."
-            "max-air" -> "Player's maximum air in ticks, including changes made by plugins."
-            "air-percentage" -> "Remaining air as a percentage of maximum air, from 0 to 100. A zero or negative maximum gives 0."
-            "air-seconds" -> "Remaining air in nominal seconds (20 ticks per second). At 240 ticks this is 12."
-            "gamemode" -> "Current game mode, such as Survival. Use `%{gamemode:upper}` for SURVIVAL. The `lower` and `title` shorthands also work."
-            "uuid" -> "Player UUID with hyphens."
-            "locale" -> "Current client locale, such as en_us. Older servers use the legacy Spigot API and report this in diagnostics."
-            "is-flying" -> "`true` while flying. Permission to fly alone gives `false`."
-            "is-sneaking" -> "Whether the player is sneaking, as `true` or `false`."
-            "is-sprinting" -> "Whether the player is sprinting, as `true` or `false`."
-            "is-swimming" -> "Swimming state, as `true` or `false`. Standing in water gives `false`. Servers without a swimming API report `unavailable`."
-            "is-op" -> "Whether the player is a server operator, as `true` or `false`."
-            "x", "y", "z" -> "Block position rounded down. At -0.2 this shows -1. Use `%{$id:1}` for -0.2. Calculations use the precise position."
-            "coordinates" -> "X, Y and Z block positions rounded down, such as -1, 64, -3."
-            "yaw" -> "Horizontal rotation in degrees. South is 0 and West is 90."
-            "pitch" -> "Vertical rotation in degrees. Positive values point down."
-            "direction" -> "Nearest of eight compass directions, such as Southwest."
-            "biome" -> "Biome at the player's feet, such as Dark Forest. Servers with one biome per column ignore height and report this in diagnostics."
-            "dimension" -> "Overworld, Nether, The End or Custom. Use `%{world}` for the world's name."
-            "ping" -> "Player latency in milliseconds"
-            "tps" -> "Paper TPS. Use `%{tps:1}`, `%{tps:5}` or `%{tps:15}` for minutes and `%{tps:short}` for all three."
-            "color" -> "Colour the following text with hex or OKLCH, e.g. `%{color:oklch(70% 0.2 150)}`"
-            "gradient" -> "Blend hex or OKLCH stops in RGB by default. Add `oklch` or `oklch long` to choose the hue path."
-            else -> error("Describe the registered value $id")
-        }
+        val value = descriptions[id] ?: error("Describe the registered value $id")
         val syntax = keys.joinToString(", ") { "`%{$it$data}`" }
         appendLine("| $syntax | $value |")
     }

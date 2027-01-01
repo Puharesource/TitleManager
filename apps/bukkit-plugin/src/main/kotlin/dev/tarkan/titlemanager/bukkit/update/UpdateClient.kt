@@ -28,10 +28,10 @@ internal class ReleaseIndexClient(
             val response = client.sendAsync(request, body).get(timeout.toMillis(), TimeUnit.MILLISECONDS)
             if (response.statusCode() != 200) throw IOException("Release index returned HTTP ${response.statusCode()}")
             return response.body()
-        } catch (_: TimeoutException) {
-            throw HttpTimeoutException("Release index timed out")
+        } catch (failure: TimeoutException) {
+            throw HttpTimeoutException("Release index timed out").apply { initCause(failure) }
         } catch (failure: ExecutionException) {
-            throw IOException("Cannot read the release index", failure.cause)
+            throw IOException("Cannot read the release index", failure)
         } finally {
             client.shutdownNow()
         }

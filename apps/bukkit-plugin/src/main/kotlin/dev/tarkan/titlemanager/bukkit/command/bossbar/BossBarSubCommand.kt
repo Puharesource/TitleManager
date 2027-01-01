@@ -94,7 +94,7 @@ private class SendBar(
     private fun candidates(prefix: String, sender: CommandSender, flags: CommandParameters) = when (prefix.substringBefore('=').lowercase()) {
             "-bar" if !operation.show && '=' in prefix -> names.map { "-bar=$it" }
 
-            "-world" if operation.broadcast && '=' in prefix -> plugin.server.worlds.map { "-world=${it.name}" }
+            "-world" if operation.broadcast && '=' in prefix && "radius" !in flags -> plugin.server.worlds.map { "-world=${it.name}" }
 
             "-color" if '=' in prefix -> BossBarColor.entries.map { "-color=${it.name.lowercase()}" }
 
@@ -151,7 +151,7 @@ private class SendBar(
         val duration = flags.duration
         val color = flags.getValue("color")
         val mandatory = "mandatory" in flags
-        val progress = flags.getValue("progress")?.let { BossBarProgress(value = it) }
+        val progress = flags.progress()
         var reference: Reference? = null
         val definition = when {
             named == null -> BossBarDefinition(
@@ -182,6 +182,8 @@ private class SendBar(
         }
         plugin.bossBars.activate(key, definition, reference)
     }
+
+    private fun CommandParameters.progress() = getValue("progress")?.let { BossBarProgress(value = it) }
 
     private fun CommandParameters.hasOverrides() = "duration" in this || "color" in this || "progress" in this || "mandatory" in this
 }

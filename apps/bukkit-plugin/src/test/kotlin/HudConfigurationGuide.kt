@@ -418,16 +418,20 @@ private fun StringBuilder.fields(model: SerialDescriptor, prefix: String) {
             continue
         }
         appendLine("| `$key` | ${field.typeName()} | $unit | $required |")
-        when (field.kind) {
-            StructureKind.CLASS -> fields(field, "$key.")
+        nestedFields(key, field)
+    }
+}
 
-            StructureKind.MAP -> {
-                val value = field.getElementDescriptor(1)
-                if (value.kind == StructureKind.CLASS) fields(value, "$key.*.")
-            }
+private fun StringBuilder.nestedFields(key: String, field: SerialDescriptor) {
+    when (field.kind) {
+        StructureKind.CLASS -> fields(field, "$key.")
 
-            else -> Unit
+        StructureKind.MAP -> {
+            val value = field.getElementDescriptor(1)
+            if (value.kind == StructureKind.CLASS) fields(value, "$key.*.")
         }
+
+        else -> Unit
     }
 }
 

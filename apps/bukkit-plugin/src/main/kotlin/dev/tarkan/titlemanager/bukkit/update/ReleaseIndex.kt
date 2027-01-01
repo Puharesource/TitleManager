@@ -28,12 +28,14 @@ internal fun latestRelease(json: String, track: ReleaseTrack, installed: String,
         if (release.track != ReleaseTrack.SNAPSHOT) return UpdateResult(release.version, version > current)
 
         val build = release.sequence?.takeIf { it > 0 } ?: continue
-        val comparison = version.compareTo(current)
-        val newer = comparison > 0 || (comparison == 0 && sequence != null && sequence > 0 && build > sequence)
+        val newer = isNewerBuild(version.compareTo(current), sequence, build)
         return UpdateResult("${release.version}+$build", newer)
     }
     return null
 }
+
+private fun isNewerBuild(comparison: Int, installed: Long?, build: Long) =
+    comparison > 0 || (comparison == 0 && installed != null && installed > 0 && build > installed)
 
 internal class SemanticVersion private constructor(
     private val major: Long,

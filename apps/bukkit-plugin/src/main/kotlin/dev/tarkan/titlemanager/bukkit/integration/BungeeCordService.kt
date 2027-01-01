@@ -141,16 +141,17 @@ class BungeeCordService(private val plugin: TitleManagerPlugin) : Listener {
                         name = input.readUTF().takeIf { it.isNotBlank() }
                         awaitingName = false
                     }
-                    PLAYER_COUNT -> {
-                        val server = input.readUTF()
-                        val count = input.readInt()
-                        if (count < 0 || !pending.remove(server)) return
-                        counts[server] = count
-                        if (pending.isEmpty()) total = counts.values.sumOf { it.toLong() }
-                    }
+                    PLAYER_COUNT -> if (!recordCount(input.readUTF(), input.readInt())) return
                 }
             }
             if (total != null && name != null) stale = false
+        }
+
+        private fun recordCount(server: String, count: Int): Boolean {
+            if (count < 0 || !pending.remove(server)) return false
+            counts[server] = count
+            if (pending.isEmpty()) total = counts.values.sumOf { it.toLong() }
+            return true
         }
 
         private fun onGetServers(serverNames: String) {
