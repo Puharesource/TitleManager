@@ -26,12 +26,20 @@ class ReleaseIndexClientTest {
             }
         }
         server.createContext("/unavailable") { request -> request.use { it.sendResponseHeaders(503, -1) } }
+        server.createContext("/large") { request ->
+            request.use {
+                it.sendResponseHeaders(200, 0)
+                it.responseBody.write(ByteArray(4 * 1024 * 1024 + 1))
+            }
+        }
         server.start()
         try {
             val root = URI("http://127.0.0.1:${server.address.port}/")
             val slow = ReleaseIndexClient(root.resolve("stall"), Duration.ofMillis(300))
             assertFailsWith<HttpTimeoutException> { slow.releases() }
             release.countDown()
+            val oversized = ReleaseIndexClient(root.resolve("large"))
+            assertFailsWith<IOException> { oversized.releases() }
             val unavailable = ReleaseIndexClient(root.resolve("unavailable"))
             assertContains(assertFailsWith<IOException> { unavailable.releases() }.message.orEmpty(), "503")
         } finally {

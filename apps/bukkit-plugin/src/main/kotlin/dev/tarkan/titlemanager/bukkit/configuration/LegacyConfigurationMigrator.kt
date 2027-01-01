@@ -1,5 +1,6 @@
 package dev.tarkan.titlemanager.bukkit.configuration
 
+import dev.tarkan.titlemanager.bukkit.storage.sameContents
 import dev.tarkan.titlemanager.minecraft.authoring.SplitWelcomeSource
 import dev.tarkan.titlemanager.minecraft.yaml.YamlReader
 import java.nio.file.Files
@@ -143,7 +144,7 @@ internal class LegacyConfigurationMigrator(
         var index = 1
 
         while (backupFile.exists()) {
-            if (!backupFile.isSymbolicLink() && backupFile.isRegularFile() && Files.mismatch(legacyConfigFile, backupFile) == -1L) return backupFile
+            if (!backupFile.isSymbolicLink() && backupFile.isRegularFile() && sameContents(legacyConfigFile, backupFile)) return backupFile
             backupFile = dataFolder.resolve(ConfigurationFiles.legacyBackupFileName(index))
             index++
         }

@@ -28,7 +28,7 @@ internal fun Component.characters(): List<Component> {
                 character.append(Component.text(text.substring(start, next), style))
                 start = next
             }
-            result.add(character.build().compact())
+            result.add(character.asComponent().compact())
         }
         text.clear()
         styles.clear()
@@ -56,7 +56,7 @@ internal fun List<Component>.window(start: Int, width: Int): Component {
     EffectFrames.marqueeSpans(start, width, size) { from, count ->
         repeat(count) { result.append(this[from + it]) }
     }
-    return result.build().compact()
+    return result.asComponent().compact()
 }
 
 /**

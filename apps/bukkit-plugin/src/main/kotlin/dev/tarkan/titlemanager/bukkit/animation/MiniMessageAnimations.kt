@@ -247,7 +247,7 @@ internal class MiniMessageAnimations(
                                 val base = if (offset in highlight) secondary else primary
                                 result.append(character.style(base.merge(character.style())))
                             }
-                            HudFrame(result.build().compact())
+                            HudFrame(result.asComponent().compact())
                         }
                     }
                 }
@@ -329,7 +329,7 @@ internal class MiniMessageAnimations(
                 values.forEachIndexed { offset, character ->
                     result.append(character.colorIfAbsent(colors[EffectFrames.gradient(index, offset, colors.size)]))
                 }
-                HudFrame(result.build().compact())
+                HudFrame(result.asComponent().compact())
             }
         }
     }
@@ -350,7 +350,7 @@ internal class MiniMessageAnimations(
                 if ('n' in spec.style) styled = styled.decorate(TextDecoration.UNDERLINED)
                 result.append(styled)
             }
-            return HudFrame(result.build().compact())
+            return HudFrame(result.asComponent().compact())
         }
 
         fun render(text: List<Component>, previous: Int? = null): List<TimedItem<() -> HudFrame>> {

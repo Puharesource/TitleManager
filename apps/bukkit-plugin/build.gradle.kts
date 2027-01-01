@@ -367,7 +367,15 @@ repositories {
     }
 }
 
+// Adventure 5 needs Java 21. Use the compatible 4.x line inside the isolated plugin namespace.
+val bundledAdventure by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = false
+}
+configurations.runtimeClasspath { extendsFrom(bundledAdventure) }
+
 dependencies {
+    bundledAdventure(enforcedPlatform("net.kyori:adventure-bom:4.26.1"))
     implementation("io.papermc.paper:paper-api:$minecraftVersion")
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:storage"))
@@ -417,8 +425,10 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin"
     source(rootProject.file("testing/hud-simulation/src/main/kotlin/Releases.kt"))
 }
 
+val serverEvidence = rootProject.file(providers.gradleProperty("titleManagerServerEvidence").get())
 val compatibilityProperties = mapOf(
-    "titleManagerJava" to java.toolchain.languageVersion.get().asInt(),
+    "titleManagerServerEvidence" to serverEvidence.absolutePath,
+    "titleManagerJava" to providers.gradleProperty("titleManagerPluginJava").get(),
     "titleManagerSupportedMinecraftVersions" to supportedMinecraftVersions.get(),
 )
 val hudSkill = rootProject.layout.projectDirectory.dir("skills/titlemanager-minecraft-config")
@@ -426,6 +436,7 @@ tasks.register<JavaExec>("generateHudConfigurationGuide") {
     group = "documentation"
     description = "Refresh the HUD Designer reference from the plugin models and defaults."
     classpath = sourceSets.test.get().runtimeClasspath
+    inputs.file(serverEvidence)
     systemProperties(compatibilityProperties)
     mainClass.set("HudConfigurationGuideKt")
     args(project.version.toString(), hudSkill.file("references/configuration.md").asFile)
@@ -468,6 +479,7 @@ tasks.test {
     inputs.dir(hudSkill)
     inputs.file(rootProject.file("website/manual/title-messages.mdx"))
     inputs.file(rootProject.file("website/vendor/commands.json"))
+    inputs.file(serverEvidence)
     systemProperties(compatibilityProperties)
     systemProperty("titleManagerVersion", project.version.toString())
 }

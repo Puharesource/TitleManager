@@ -168,6 +168,8 @@ class Client(private val version: String) {
 
                 0x10 -> TitlePacket.Clear(input.reset())
 
+                0x41 -> ActionbarPacket(input.message(), null)
+
                 0x59 -> TitlePacket.Title(input.message())
 
                 0x57 -> TitlePacket.Subtitle(input.message())
@@ -181,10 +183,24 @@ class Client(private val version: String) {
                 val wire = requireNotNull(paperProtocols[version]) { "Unsupported client version $version" }
                 when (packet.id) {
                     wire.actionbar -> ActionbarPacket(input.message(wire.nbt), null)
+
                     wire.clear -> TitlePacket.Clear(input.reset())
+
                     wire.title -> TitlePacket.Title(input.message(wire.nbt))
+
                     wire.subtitle -> TitlePacket.Subtitle(input.message(wire.nbt))
+
                     wire.times -> input.timings()
+
+                    0x69 -> {
+                        // Protocol 765 Spigot sends system chat with the overlay bit instead.
+                        require(version == "1.20.4")
+                        val text = input.readText(nbt = true)
+                        require(input.byte() == 1)
+                        input.requireEnd()
+                        ActionbarPacket(text, null)
+                    }
+
                     else -> throw IllegalArgumentException("Expected a $version title packet")
                 }
             }

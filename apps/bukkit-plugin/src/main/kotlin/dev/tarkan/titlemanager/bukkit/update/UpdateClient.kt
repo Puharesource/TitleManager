@@ -4,10 +4,13 @@ import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
-import java.net.http.HttpResponse.BodyHandlers
+import java.net.http.HttpResponse.BodySubscriber
+import java.net.http.HttpResponse.BodySubscribers
 import java.net.http.HttpTimeoutException
+import java.nio.ByteBuffer
 import java.time.Duration
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.Flow
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -22,10 +25,10 @@ internal class ReleaseIndexClient(
     override fun releases(): String {
         val request = HttpRequest.newBuilder(endpoint).build()
         val client = HttpClient.newBuilder().connectTimeout(timeout).build()
+        val pending = client.sendAsync(request) { IndexBody() }
         try {
-            // HttpRequest.timeout on Java 25 stops at the headers. Bound the entire body too.
-            val body = BodyHandlers.limiting(BodyHandlers.ofString(), 4L * 1024 * 1024)
-            val response = client.sendAsync(request, body).get(timeout.toMillis(), TimeUnit.MILLISECONDS)
+            // The timeout covers the body even if the server sent headers immediately.
+            val response = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
             if (response.statusCode() != 200) throw IOException("Release index returned HTTP ${response.statusCode()}")
             return response.body()
         } catch (failure: TimeoutException) {
@@ -33,7 +36,32 @@ internal class ReleaseIndexClient(
         } catch (failure: ExecutionException) {
             throw IOException("Cannot read the release index", failure)
         } finally {
-            client.shutdownNow()
+            pending.cancel(true)
+            (client as? AutoCloseable)?.close()
+        }
+    }
+}
+
+// BodyHandlers.limiting is unavailable on older Java versions. Enforce the same limit
+// on actual bytes, including chunked responses with no Content-Length.
+private class IndexBody(
+    private val delegate: BodySubscriber<String> = BodySubscribers.ofString(Charsets.UTF_8),
+) : BodySubscriber<String> by delegate {
+    private lateinit var subscription: Flow.Subscription
+    private var remaining = 4L * 1024 * 1024
+
+    override fun onSubscribe(subscription: Flow.Subscription) {
+        this.subscription = subscription
+        delegate.onSubscribe(subscription)
+    }
+
+    override fun onNext(item: List<ByteBuffer>) {
+        remaining -= item.sumOf { it.remaining().toLong() }
+        if (remaining < 0) {
+            subscription.cancel()
+            delegate.onError(IOException("Release index exceeds 4 MiB"))
+        } else {
+            delegate.onNext(item)
         }
     }
 }

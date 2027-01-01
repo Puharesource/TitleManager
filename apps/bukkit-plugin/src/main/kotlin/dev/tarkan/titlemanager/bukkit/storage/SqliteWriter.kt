@@ -18,7 +18,7 @@ internal class SqliteWriter<K, V>(
     private val database = try {
         CompletableFuture.supplyAsync({ openDatabase(folder, initialize) }, io).join()
     } catch (failure: CompletionException) {
-        io.close()
+        io.shutdown()
         throw failure.cause ?: failure
     }
 
@@ -53,10 +53,7 @@ internal class SqliteWriter<K, V>(
             if (io.isShutdown) return
             CompletableFuture.runAsync(database::close, io).also { io.shutdown() }
         }
-        try {
-            closed.join()
-        } finally {
-            io.close()
-        }
+        // The last task closes the database after all queued writes. shutdown prevents new ones.
+        closed.join()
     }
 }

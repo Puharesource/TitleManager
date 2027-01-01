@@ -60,16 +60,22 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
     }
 
     // Keep per-recipient evidence independent of the global, deduplicated diagnostics log.
-    private val request = ScopedValue.newInstance<MutableMap<String, String>>()
+    private val request = ThreadLocal<MutableMap<String, String>>()
 
     fun deliveryReport(deliver: () -> Support): Support {
         val changes = linkedMapOf<String, String>()
-        val route = ScopedValue.where(request, changes).call<Support, RuntimeException> { deliver() }
+        val previous = request.get()
+        request.set(changes)
+        val route = try {
+            deliver()
+        } finally {
+            if (previous == null) request.remove() else request.set(previous)
+        }
         return if (changes.isEmpty()) route else Support(SupportLevel.DEGRADED, route.reason + ". " + changes.values.joinToString(" "))
     }
 
     private fun report(field: String, message: String) {
-        if (request.isBound) request.get().putIfAbsent(field, message)
+        request.get()?.putIfAbsent(field, message)
         synchronized(placeholderWarnings) {
             if (warnings.putIfAbsent(field, message) != null) return
             if (warnings.size > MAX_PLACEHOLDER_WARNINGS) warnings.remove(warnings.keys.first())
@@ -274,7 +280,7 @@ internal class HudFormatting(private val version: RuntimeServerVersion, private 
 
     private fun legacyColor(hex: String): NamedTextColor {
         val closest = NamedTextColor.nearestTo(TextColor.color(hex.toInt(16)))
-        if (request.isBound || synchronized(placeholderWarnings) { "RGB" !in warnings }) {
+        if (request.get() != null || synchronized(placeholderWarnings) { "RGB" !in warnings }) {
             val message = "Minecraft ${version.minecraftVersion} lacks RGB colors. Using the nearest legacy colors, e.g. #$hex → $closest."
             report("RGB", message)
         }

@@ -40,16 +40,22 @@ val publicModules = setOf(
     ":testing:platform-conformance",
 )
 
+val pluginJava = providers.gradleProperty("titleManagerPluginJava").get()
+
 subprojects {
     // Paper scans the entire shaded JAR with its own ASM before the Java 25 VM loads it.
-    // Keep the class format readable by Paper 1.20.2 without changing the toolchain.
+    // Spigot 1.13 caps the JVM at 11. Keep Java 25 for builds and the modern Paper API.
     if (!path.startsWith(":testing:")) {
         tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
             if (name !in setOf("compileKotlin", "compileKotlinJvm")) return@configureEach
             // Production sources are Kotlin only. Java's target governs Paper API resolution
             // and published JVM requirements. Check the actual class versions in the JAR.
             jvmTargetValidationMode.set(org.jetbrains.kotlin.gradle.dsl.jvm.JvmTargetValidationMode.IGNORE)
-            compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+            compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(pluginJava))
+            // The two direct 1.20 adapters link to records from the server's Java 17 API.
+            if (!project.path.startsWith(":platforms:bukkit:nms:direct:")) {
+                compilerOptions.freeCompilerArgs.add("-Xjdk-release=$pluginJava")
+            }
         }
     }
 

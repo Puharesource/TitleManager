@@ -1,6 +1,7 @@
 package dev.tarkan.titlemanager.bukkit.storage
 
 import java.io.File
+import java.lang.reflect.InvocationTargetException
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -9,12 +10,12 @@ import java.sql.DriverManager
 import java.sql.PreparedStatement
 import java.util.Properties
 
-// Spigot 1.11 and 1.12 delegate to an obsolete SQLite bundled with the server.
+// A server-provided SQLite may lack native support or the VACUUM INTO used for backups.
 // Keep the JNI package intact and avoid registering a second global JDBC driver.
 private val isolatedConnection by lazy {
     val plugin = SqlitePlayerStore::class.java
     val jdbc = Class.forName("org.sqlite.JDBC", false, plugin.classLoader)
-    if (jdbc.classLoader === plugin.classLoader || !java.lang.reflect.Modifier.isAbstract(org.sqlite.jdbc4.JDBC4Connection::class.java.modifiers)) {
+    if (jdbc.classLoader === plugin.classLoader) {
         null
     } else {
         val loader = URLClassLoader(arrayOf(plugin.protectionDomain.codeSource.location), ClassLoader.getPlatformClassLoader())
@@ -26,7 +27,13 @@ private val isolatedConnection by lazy {
 internal fun connectSqlite(file: File): Connection {
     val url = "jdbc:sqlite:${file.absolutePath}"
     val constructor = isolatedConnection
-    if (constructor != null) return constructor.newInstance(url, file.absolutePath, Properties())
+    if (constructor != null) {
+        try {
+            return constructor.newInstance(url, file.absolutePath, Properties())
+        } catch (failure: InvocationTargetException) {
+            throw failure.targetException
+        }
+    }
     Class.forName("org.sqlite.JDBC")
     return DriverManager.getConnection(url)
 }
@@ -77,7 +84,7 @@ private fun File.backup(snapshot: (File, File) -> Unit): File {
         var target = directory.resolve(name)
         var attempt = 1
         while (Files.exists(target)) {
-            if (Files.mismatch(temp, target) == -1L) return target.toFile()
+            if (sameContents(temp, target)) return target.toFile()
             target = directory.resolve("$name.${attempt++}")
         }
         return Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE).toFile()

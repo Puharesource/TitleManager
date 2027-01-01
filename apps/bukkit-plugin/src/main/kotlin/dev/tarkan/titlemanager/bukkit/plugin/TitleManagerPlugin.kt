@@ -96,6 +96,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
@@ -665,13 +666,14 @@ open class TitleManagerPlugin : JavaPlugin() {
 
     protected open fun createAsyncDispatcher(): CoroutineDispatcher {
         val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 2)
+        val threadNumber = AtomicInteger()
         return ThreadPoolExecutor(
             workers,
             workers,
             30,
             TimeUnit.SECONDS,
             ArrayBlockingQueue(4096),
-            Thread.ofPlatform().daemon().name("TitleManager HUD ", 1).factory(),
+            { task -> Thread(task, "TitleManager HUD ${threadNumber.incrementAndGet()}").apply { isDaemon = true } },
         ) { turn, pool ->
             // Rejection cancels a coroutine. While live, run the turn without
             // waiting for capacity, including when a worker submits child work.

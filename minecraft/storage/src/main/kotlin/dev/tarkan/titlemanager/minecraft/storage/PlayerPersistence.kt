@@ -25,7 +25,7 @@ class PlayerPersistence<P : Any, H : Any> private constructor(
     private val store = try {
         CompletableFuture.supplyAsync(open, io).join()
     } catch (failure: CompletionException) {
-        io.close()
+        stopWorker()
         throw failure.cause ?: failure
     }
 
@@ -88,13 +88,25 @@ class PlayerPersistence<P : Any, H : Any> private constructor(
                 io.shutdown()
             }
         }
-        // ExecutorService.close() discards queued tasks on interruption. Join the final
-        // task first so accepted writes and store cleanup always finish before termination.
+        // Preserve the interrupt flag without discarding accepted writes.
         try {
             closed.join()
         } finally {
-            io.close()
+            stopWorker()
         }
+    }
+
+    private fun stopWorker() {
+        io.shutdown()
+        var interrupted = false
+        while (!io.isTerminated) {
+            try {
+                io.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt()
     }
 
     @ExperimentalTitleManagerApi

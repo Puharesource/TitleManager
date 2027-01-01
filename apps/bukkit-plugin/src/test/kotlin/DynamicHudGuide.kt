@@ -14,8 +14,13 @@ import dev.tarkan.titlemanager.parser.IntermediaryParser
 import dev.tarkan.titlemanager.parser.placeholder.animation.AnimationPlaceholderRegistry
 import dev.tarkan.titlemanager.parser.placeholder.variable.VariablePlaceholderRegistry
 import dev.tarkan.titlemanager.simulation.releases
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.bukkit.Server
 import org.mockbukkit.mockbukkit.MockBukkit
+import java.io.File
 
 // Boot the shipped registrations against a disposable server, including aliases and animation files.
 fun StringBuilder.dynamicHudGuide() {
@@ -209,8 +214,23 @@ private fun StringBuilder.compatibility(server: Server) {
     appendLine("Without a matching revision module, 1.8 through 1.11.2 uses default Title timing and lacks Actionbar and Player list.")
     appendLine("On 1.12 through 1.16.1 the API fallback lacks only the Player list.")
     appendLine()
-    appendLine("These are selector results for known revisions. Confirm the selected route with `/tm diagnostics` on your server.")
-    appendLine("Track live startup and delivery separately in [#839](https://github.com/Puharesource/TitleManager/issues/839).")
+    val evidence = Json.parseToJsonElement(File(System.getProperty("titleManagerServerEvidence")).readText()).jsonObject
+    val builds = evidence.getValue("servers").jsonArray.map { it.jsonObject }
+    val delivered = builds.filter { it.getValue("result").jsonPrimitive.content == "delivered" }
+    for (family in listOf("Spigot", "Paper")) {
+        val verified = delivered.filter { it.getValue("server").jsonPrimitive.content == family }
+        check(verified.isNotEmpty())
+        val byJava = verified.groupBy { it.getValue("java").jsonPrimitive.content.toInt() }
+        for ((runtime, rows) in byJava.toSortedMap()) {
+            val versions = rows.map { it.getValue("version").jsonPrimitive.content }
+            check(runtime >= java.toInt() && versions.distinct() == versions)
+            check(versions.all { version -> releases.any { it.version == version } })
+            appendLine("Verified $family builds on Java $runtime for Minecraft ${versions.joinToString()}.")
+        }
+    }
+    appendLine()
+    appendLine("Use a Java version your server accepts. Some older launchers reject newer JVMs before loading any plugin. Other builds and forks remain unverified.")
+    appendLine("Check the [live build results](https://github.com/Puharesource/TitleManager/issues/885) before installing. The table describes adapter selection. Confirm the selected route with `/tm diagnostics`.")
     appendLine()
     appendLine("| Server versions | Player list | Actionbar | Colour | Title timing | Boss bar | Support |")
     appendLine("| --- | --- | --- | --- | --- | --- | --- |")
