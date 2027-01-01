@@ -11,6 +11,7 @@ from scope import git
 SKYHAVEN_TARGET = "f1930c97a77bc9f75ba6dd22cb9e68f98bcd4a52"
 SKYHAVEN_CONTROL = "f9612d121e8c83bc90319e91dcb33e13f8be23ef"
 
+SKYHAVEN_CONFIG = "7233e74af555f742165a6d00e694725ad8da6a073bea995ffc254d90255db19c"
 NAMES = {
     "scoreboard.yml": "sidebar.yml",
     "announcer.yml": "announcements.yml",

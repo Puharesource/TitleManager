@@ -91,8 +91,11 @@ Doctor requires those exact ancestors, independent candidate runs and the same
 host, server, probes and fixtures throughout. It checks each revision's generated
 files, scripts and launcher against Git before comparing Skyhaven with the
 unchanged Standard comparator. The CPU and memory checks still compare main
-and HEAD. Also run the same HUD comparator against the Skyhaven control to
-check relative changes for the new defaults. Retain both tables and the full
+and HEAD. Add `--matched-reports "$skyhaven_reports"` with six control runs as
+`target-1.json` through `target-6.json`, the same six candidate files and
+their shuffled order in `order.txt`. Doctor checks the Skyhaven configuration
+digest, requires identical candidate reports and runs the same comparator to
+enforce relative limits on the new defaults. Retain both tables and the full
 run order in PR Evidence.
 
 ### Standard across the #800 filename migration

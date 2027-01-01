@@ -90,7 +90,9 @@ def verify(plan, selected, args):
 
     if args.mode == "runtime":
         revisions = {"target": plan["target"], "candidate": plan["head"]}
-        evidence.validate_hud(args.reports, revisions)
+        comparisons = evidence.hud_comparisons(
+            args.reports, revisions, args.matched_control, args.matched_reports
+        )
         pairs = evidence.validate_standard(
             args.standard,
             revisions,
@@ -118,14 +120,15 @@ def verify(plan, selected, args):
         check(native_checks, sorted(paths))
     check(inspect_kotlin, plan, selected)
     if args.mode == "runtime":
-        check(
-            run,
-            sys.executable,
-            HERE.parents[1] / ".github/scripts/compare-hud.py",
-            args.reports,
-            HERE.parents[1] / ".github/hud-limits.json",
-            "--require-shipped",
-        )
+        for reports in comparisons:
+            check(
+                run,
+                sys.executable,
+                HERE.parents[1] / ".github/scripts/compare-hud.py",
+                reports,
+                HERE.parents[1] / ".github/hud-limits.json",
+                "--require-shipped",
+            )
         for pair in pairs:
             check(
                 run,
@@ -155,6 +158,7 @@ def main():
         metavar=("TARGET", "CANDIDATE"),
     )
     runtime.add_argument("--matched-control", default="")
+    runtime.add_argument("--matched-reports", type=Path)
     runtime.add_argument(
         "--matched-standard",
         nargs=2,

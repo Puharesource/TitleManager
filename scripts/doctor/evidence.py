@@ -1,13 +1,14 @@
 """Check supplied reports. Doctor never runs a Minecraft server."""
 
 import json
+import math
 import sys
 from pathlib import Path
 
 import control as controls
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testing/load-test"))
-from compare_standard import checked
+from compare_standard import PHASES, checked
 
 
 def validate_hud(directory, revisions):
@@ -32,12 +33,48 @@ def validate_hud(directory, revisions):
             raise ValueError(f"{path} requires the right revision and full HUD matrix")
 
 
+def hud_comparisons(reports, revisions, control, matched):
+    validate_hud(reports, revisions)
+    if control != controls.SKYHAVEN_CONTROL:
+        if matched is not None:
+            raise ValueError("--matched-reports requires the Skyhaven control")
+        return [reports]
+    if matched is None:
+        raise ValueError("Skyhaven requires --matched-reports for relative shipped limits")
+    validate_hud(matched, dict(revisions, target=control))
+    for index in range(1, 7):
+        name = f"candidate-{index}.json"
+        if (reports / name).read_bytes() != (matched / name).read_bytes():
+            raise ValueError(f"{name} must be the same candidate run in both comparisons")
+        for path in (matched / name, matched / f"target-{index}.json"):
+            if json.loads(path.read_text())["shipped"]["configuration"] != controls.SKYHAVEN_CONFIG:
+                raise ValueError(f"{path} requires the measured Skyhaven defaults")
+    return [reports, matched]
+
+
+def require_measurements(path, report):
+    # The original observations must be usable even when only matched pairs
+    # reach the Standard comparator.
+    for phase in PHASES:
+        sample = report["phases"][phase]
+        plugin = ("mainMeanMs", "mainP99Ms", "mainCpuMs", "mainAllocatedBytes")
+        server = ("tickP99Ms", "cpuMs", "allocatedBytes")
+        if phase in ("idle", "steady", "static", "animated", "disconnect"):
+            server += ("retainedBytes",)
+        for group, keys in (("plugin", plugin), ("server", server)):
+            for key in keys:
+                value = sample.get(group, {}).get(key)
+                if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                    raise ValueError(f"{path}: invalid or missing {phase}.{group}.{key}")
+
+
 def series(pairs, revisions, conditions, seen):
     if len(pairs) < 2:
         raise ValueError("Supply at least two alternating Standard pairs")
     for pair in pairs:
         for path, (role, sha) in zip(pair, revisions.items(), strict=True):
             report = checked(path)
+            require_measurements(path, report)
             meta = report["metadata"]
             identity = (role, json.dumps(report["phases"], sort_keys=True))
             if meta["revision"] != sha or identity in seen:

@@ -246,6 +246,55 @@ class DoctorTest(unittest.TestCase):
         self.assertIn("target-3.json", self.doctor(*args, status=2))
         self.assertEqual("", self.git("status", "--porcelain"))
 
+    def test_runtime_requires_join_measurements_and_matched_skyhaven_benchmarks(self):
+        import control
+        from evidence import hud_comparisons
+
+        self.write("note.md", "candidate")
+        self.commit("Candidate")
+        args = self.runtime_reports()
+        path = self.root.parent / "standard-target-1.json"
+        report = json.loads(path.read_text())
+        del report["phases"]["join"]["plugin"]["mainAllocatedBytes"]
+        path.write_text(json.dumps(report))
+        self.assertIn("mainAllocatedBytes", self.doctor(*args, status=2))
+
+        reports = self.root.parent
+        target = self.git("rev-parse", "release/3").strip()
+        tip = self.git("rev-parse", "HEAD").strip()
+        revisions = {"target": target, "candidate": tip}
+        with self.assertRaisesRegex(ValueError, "matched-reports"):
+            hud_comparisons(reports, revisions, control.SKYHAVEN_CONTROL, None)
+        matched = reports / "matched"
+        matched.mkdir()
+        shutil.copy(reports / "order.txt", matched)
+        for i in range(1, 7):
+            for role in revisions:
+                path = reports / f"{role}-{i}.json"
+                data = json.loads(path.read_text())
+                if role == "target":
+                    data["revision"] = control.SKYHAVEN_CONTROL
+                data["shipped"]["configuration"] = control.SKYHAVEN_CONFIG
+                if role == "candidate":
+                    path.write_text(json.dumps(data))
+                (matched / path.name).write_text(json.dumps(data))
+
+        def compare():
+            return hud_comparisons(reports, revisions, control.SKYHAVEN_CONTROL, matched)
+
+        self.assertEqual([reports, matched], compare())
+        path = matched / "candidate-1.json"
+        path.write_text(path.read_text() + " ")
+        with self.assertRaisesRegex(ValueError, "candidate"):
+            compare()
+        shutil.copy(reports / path.name, path)
+        path = matched / "target-3.json"
+        data = json.loads(path.read_text())
+        data["shipped"]["configuration"] = "different"
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "Skyhaven"):
+            compare()
+
     def test_skyhaven_preserves_main_and_rejects_changed_inputs(self):
         import contextlib
         from unittest.mock import patch
