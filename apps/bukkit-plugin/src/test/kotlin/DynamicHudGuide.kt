@@ -216,6 +216,22 @@ private fun StringBuilder.compatibility(server: Server) {
     appendLine("Without a matching revision module, 1.8 through 1.11.2 uses default Title timing and lacks Actionbar and Player list.")
     appendLine("On 1.12 through 1.16.1 the API fallback lacks only the Player list.")
     appendLine()
+    verifiedBuilds(modules, java.toInt())
+    appendLine()
+    appendLine("Use a Java version your server accepts. Some older launchers reject newer JVMs before loading any plugin. Other builds and forks remain unverified.")
+    appendLine("Check the [live build results](https://github.com/Puharesource/TitleManager/issues/885) before installing. The table describes adapter selection. Confirm the selected route with `/tm diagnostics`.")
+    appendLine()
+    appendLine("| Server versions | Player list | Actionbar | Colour | Title timing | Boss bar | Support |")
+    appendLine("| --- | --- | --- | --- | --- | --- | --- |")
+    for ((limits, group) in groups) {
+        appendLine("| ${group.joinToString { it.version }} | $limits |")
+    }
+    appendLine()
+    appendLine("A legacy server maps RGB to the nearest of 16 colours. A Client version before 1.16 also needs the legacy palette.")
+    appendLine("Through 1.12.2, budget ${RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT} UTF-16 units for a Sidebar heading and two fields of ${RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT} for each row, including formatting.")
+}
+
+private fun StringBuilder.verifiedBuilds(modules: Map<String, String>, minimumJava: Int) {
     val evidence = Json.parseToJsonElement(File(System.getProperty("titleManagerServerEvidence")).readText()).jsonObject
     val builds = evidence.getValue("servers").jsonArray.map { it.jsonObject }
     val delivered = builds.filter { it.getValue("result").jsonPrimitive.content == "delivered" }
@@ -225,7 +241,7 @@ private fun StringBuilder.compatibility(server: Server) {
         val byJava = verified.groupBy { it.getValue("java").jsonPrimitive.content.toInt() }
         for ((runtime, rows) in byJava.toSortedMap()) {
             val versions = rows.map { it.getValue("version").jsonPrimitive.content }
-            check(runtime >= java.toInt() && versions.distinct() == versions)
+            check(runtime >= minimumJava && versions.distinct() == versions)
             for (row in rows) {
                 val version = row.getValue("version").jsonPrimitive.content
                 val observed = row.getValue("module").jsonPrimitive.content
@@ -241,16 +257,4 @@ private fun StringBuilder.compatibility(server: Server) {
             }
         }
     }
-    appendLine()
-    appendLine("Use a Java version your server accepts. Some older launchers reject newer JVMs before loading any plugin. Other builds and forks remain unverified.")
-    appendLine("Check the [live build results](https://github.com/Puharesource/TitleManager/issues/885) before installing. The table describes adapter selection. Confirm the selected route with `/tm diagnostics`.")
-    appendLine()
-    appendLine("| Server versions | Player list | Actionbar | Colour | Title timing | Boss bar | Support |")
-    appendLine("| --- | --- | --- | --- | --- | --- | --- |")
-    for ((limits, group) in groups) {
-        appendLine("| ${group.joinToString { it.version }} | $limits |")
-    }
-    appendLine()
-    appendLine("A legacy server maps RGB to the nearest of 16 colours. A Client version before 1.16 also needs the legacy palette.")
-    appendLine("Through 1.12.2, budget ${RuntimeTextConstants.LEGACY_SCOREBOARD_TITLE_LIMIT} UTF-16 units for a Sidebar heading and two fields of ${RuntimeTextConstants.LEGACY_SCOREBOARD_TEAM_TEXT_LIMIT} for each row, including formatting.")
 }

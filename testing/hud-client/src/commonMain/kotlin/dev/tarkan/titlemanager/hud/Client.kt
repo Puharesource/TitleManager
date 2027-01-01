@@ -156,54 +156,51 @@ class Client(private val version: String) {
         input.playerListPacket(version, packet.id)?.let { return it }
         input.sidebarPacket(version, packet.id)?.let { return it }
         legacyHud(version)?.let { return it.decode(input, packet.id) }
-        return when (version) {
-            "1.17.1" -> when (packet.id) {
-                0x0f -> {
-                    val text = input.readText()
-                    require(input.byte() == 2)
-                    repeat(16) { input.byte() } // sender UUID
-                    input.requireEnd()
-                    ActionbarPacket(text, 2)
-                }
+        if (version == "1.17.1") return decode117(input, packet.id)
+        val wire = requireNotNull(paperProtocols[version]) { "Unsupported client version $version" }
+        return when (packet.id) {
+            wire.actionbar -> ActionbarPacket(input.message(wire.nbt), null)
 
-                0x10 -> TitlePacket.Clear(input.reset())
+            wire.clear -> TitlePacket.Clear(input.reset())
 
-                0x41 -> ActionbarPacket(input.message(), null)
+            wire.title -> TitlePacket.Title(input.message(wire.nbt))
 
-                0x59 -> TitlePacket.Title(input.message())
+            wire.subtitle -> TitlePacket.Subtitle(input.message(wire.nbt))
 
-                0x57 -> TitlePacket.Subtitle(input.message())
+            wire.times -> input.timings()
 
-                0x5a -> input.timings()
-
-                else -> throw IllegalArgumentException("Expected a 1.17.1 title packet")
+            wire.systemChat -> {
+                // Spigot can deliver an Actionbar as system chat with the overlay bit.
+                val text = input.readText(nbt = true)
+                require(input.byte() == 1)
+                input.requireEnd()
+                ActionbarPacket(text, null)
             }
 
-            else -> {
-                val wire = requireNotNull(paperProtocols[version]) { "Unsupported client version $version" }
-                when (packet.id) {
-                    wire.actionbar -> ActionbarPacket(input.message(wire.nbt), null)
-
-                    wire.clear -> TitlePacket.Clear(input.reset())
-
-                    wire.title -> TitlePacket.Title(input.message(wire.nbt))
-
-                    wire.subtitle -> TitlePacket.Subtitle(input.message(wire.nbt))
-
-                    wire.times -> input.timings()
-
-                    wire.systemChat -> {
-                        // Spigot can deliver an Actionbar as system chat with the overlay bit.
-                        val text = input.readText(nbt = true)
-                        require(input.byte() == 1)
-                        input.requireEnd()
-                        ActionbarPacket(text, null)
-                    }
-
-                    else -> throw IllegalArgumentException("Expected a $version title packet")
-                }
-            }
+            else -> throw IllegalArgumentException("Expected a $version title packet")
         }
+    }
+
+    private fun decode117(input: Payload, id: Int): HudPacket = when (id) {
+        0x0f -> {
+            val text = input.readText()
+            require(input.byte() == 2)
+            repeat(16) { input.byte() } // sender UUID
+            input.requireEnd()
+            ActionbarPacket(text, 2)
+        }
+
+        0x10 -> TitlePacket.Clear(input.reset())
+
+        0x41 -> ActionbarPacket(input.message(), null)
+
+        0x59 -> TitlePacket.Title(input.message())
+
+        0x57 -> TitlePacket.Subtitle(input.message())
+
+        0x5a -> input.timings()
+
+        else -> throw IllegalArgumentException("Expected a 1.17.1 title packet")
     }
 }
 

@@ -45,9 +45,7 @@ class PackagedCompatibilityTest {
                         val exists = if (reference is FieldRefEntry) {
                             type.getField(name).type.descriptorString() == descriptor
                         } else {
-                            type.methods.any {
-                                it.name == name && MethodType.methodType(it.returnType, it.parameterTypes.toList()).descriptorString() == descriptor
-                            }
+                            type.hasMethod(name, descriptor)
                         }
                         assertTrue(exists, "${entry.name} references missing $signature")
                     }
@@ -55,5 +53,9 @@ class PackagedCompatibilityTest {
                 assertTrue(checked.isNotEmpty(), "Expected relocated Adventure references")
             }
         }
+    }
+
+    private fun Class<*>.hasMethod(name: String, descriptor: String) = methods.any {
+        it.name == name && MethodType.methodType(it.returnType, it.parameterTypes.toList()).descriptorString() == descriptor
     }
 }

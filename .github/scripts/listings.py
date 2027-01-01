@@ -6,7 +6,14 @@ import subprocess
 from pathlib import Path
 
 from marketplace_api import require
-from marketplaces import GUIDE, PLATFORMS, compatibility, minecraft_range, server_evidence, verified_builds
+from marketplaces import (
+    GUIDE,
+    PLATFORMS,
+    compatibility,
+    minecraft_range,
+    server_evidence,
+    verified_builds,
+)
 from release_notes import bbcode
 
 SOURCE = "docs/marketplace/listing.md"

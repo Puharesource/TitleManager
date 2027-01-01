@@ -33,10 +33,9 @@ internal class ReleaseIndexClient(
             if (response.statusCode() != 200) throw IOException("Release index returned HTTP ${response.statusCode()}")
             return response.body()
         } catch (failure: TimeoutException) {
-            throw HttpTimeoutException("Release index timed out").apply { initCause(failure) }
+            throw releaseTimeout(failure)
         } catch (failure: ExecutionException) {
-            val cause = failure.cause
-            if (cause is HttpTimeoutException) throw cause
+            if (failure.cause is HttpTimeoutException) throw releaseTimeout(failure)
             throw IOException("Cannot read the release index", failure)
         } finally {
             // Java 11 does not propagate future cancellation to the HTTP exchange.
@@ -45,6 +44,8 @@ internal class ReleaseIndexClient(
             (client as? AutoCloseable)?.close()
         }
     }
+
+    private fun releaseTimeout(failure: Exception) = HttpTimeoutException("Release index timed out").apply { initCause(failure) }
 }
 
 // BodyHandlers.limiting is unavailable on older Java versions. Enforce the same limit
