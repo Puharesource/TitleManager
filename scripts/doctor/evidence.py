@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from control import compare_inputs, verify_inputs, verify_tree
+import control as controls
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testing/load-test"))
 from compare_standard import checked
@@ -60,14 +60,19 @@ def validate_standard(pairs, revisions, *, control="", matched=()):
 
     target = revisions["target"]
     candidate = revisions["candidate"]
-    verify_tree(target, candidate, control)
+    skyhaven = control == controls.SKYHAVEN_CONTROL
+    if not skyhaven:
+        controls.verify_tree(target, candidate, control)
     series(matched, {"control": control, "candidate": candidate}, conditions, seen)
     if len({jfr for _, jfr in conditions.values()}) != 1:
         raise ValueError("Mismatched JFR setting")
     before = conditions["target"][0]
     after = conditions["control"][0]
-    compare_inputs(before, after)
-    verify_inputs(target, "apps/load-test/", before)
-    verify_inputs(control, "testing/load-test/", after)
+    if skyhaven:
+        controls.verify_skyhaven(before, after, conditions["candidate"][0])
+    else:
+        controls.compare_inputs(before, after)
+        controls.verify_inputs(target, "apps/load-test/", before)
+        controls.verify_inputs(control, "testing/load-test/", after)
     print(f"Original target {target} observations verified. Matched control {control}.")
     return matched
